@@ -1,0 +1,49 @@
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+Persistent()
+
+; =============================================================================
+; JoystickPxg — Simulador de Teclado, Mouse e Macros para Controles (DualShock 3 e Universal)
+; =============================================================================
+
+#Include "src\utils\Json.ahk"
+#Include "src\input\HidRawInput.ahk"
+#Include "src\input\XInputEngine.ahk"
+#Include "src\input\WinMMJoystick.ahk"
+#Include "src\core\ConfigManager.ahk"
+#Include "src\core\ActionExecutor.ahk"
+#Include "src\core\InputManager.ahk"
+#Include "src\ui\DetectDialog.ahk"
+#Include "src\ui\ActionEditor.ahk"
+#Include "src\ui\DeviceMonitor.ahk"
+#Include "src\ui\MainWindow.ahk"
+
+; Melhora resposta em segundo plano enquanto jogos estão rodando
+try ProcessSetPriority("AboveNormal")
+
+global gConfig := ConfigManager(A_ScriptDir)
+global gExecutor := ActionExecutor()
+global gMainWin := MainWindow(gConfig, gExecutor)
+global gInputMgr := InputManager(gMainWin.gui.Hwnd, gConfig, gExecutor)
+
+gMainWin.AttachInputManager(gInputMgr)
+gInputMgr.Start()
+gMainWin.Show()
+
+OnExit((*) => AppCleanup())
+
+; Atalho global: Ctrl+Alt+P pausa ou retoma o mapeamento a qualquer momento
+^!p:: {
+    global gMainWin
+    gMainWin.ToggleActive()
+}
+
+AppCleanup() {
+    global gInputMgr, gExecutor
+    try {
+        if (gInputMgr)
+            gInputMgr.Stop()
+        else if (gExecutor)
+            gExecutor.ReleaseAll()
+    }
+}
