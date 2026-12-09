@@ -12,6 +12,7 @@ class InputManager {
     hid := ""
     xinput := ""
     winmm := ""
+    kbdSync := ""
 
     isActive := true            ; Liga/Desliga execução de mapeamentos
     detectCallback := ""        ; Callback ativo durante modal "Detectar e Adicionar"
@@ -19,6 +20,7 @@ class InputManager {
     monitorCallback := ""       ; Callback para janela Monitor ao Vivo
     rawPacketCallback := ""     ; Callback para dump hex ao vivo do HID
     uiHighlightCallback := ""   ; Callback(mappingIndex, isDown) para feedback na ListView
+    mappingTriggerCallback := "" ; Callback(mapping) ao pressionar botão mapeado habilitado
     _savedWinMMState := false
 
     __New(hwnd, config, executor) {
@@ -31,6 +33,7 @@ class InputManager {
         this.hid := HidRawInput(hwnd, evtHandler, rawHandler)
         this.xinput := XInputEngine(evtHandler)
         this.winmm := WinMMJoystick(evtHandler)
+        this.kbdSync := KeyboardSync(config, executor, ObjBindMethod(this, "_CanSyncKeyboard"))
 
         this.ApplySettings()
     }
@@ -43,6 +46,8 @@ class InputManager {
     }
 
     Stop() {
+        if (this.kbdSync)
+            this.kbdSync.Stop()
         this.executor.ReleaseAll()
         this.hid.Stop()
         this.xinput.Stop()
@@ -74,6 +79,9 @@ class InputManager {
         }
         if (hasWinMM)
             this.winmm.enabled := true
+
+        if (this.kbdSync)
+            this.kbdSync.SyncFromConfig()
     }
 
     SetActive(enabled) {
@@ -166,6 +174,10 @@ class InputManager {
             if (this.uiHighlightCallback)
                 SetTimer(this.uiHighlightCallback.Bind(idx, evt.isDown), -1)
 
+            ; Notifica observadores de mapeamento (ex: janela de Rotação)
+            if (evt.isDown && m.Get("enabled", 1) && this.mappingTriggerCallback)
+                SetTimer(this.mappingTriggerCallback.Bind(m), -1)
+
             if (!this.isActive)
                 continue
 
@@ -176,6 +188,16 @@ class InputManager {
             ; Despacha execução de ação fora do thread WM_INPUT
             SetTimer(ObjBindMethod(this.executor, "HandleMapping", m, evt.isDown), -1)
         }
+    }
+
+    _CanSyncKeyboard() {
+        if (!this.isActive || this.detectCallback != "")
+            return false
+        try {
+            if WinActive("ahk_pid " DllCall("GetCurrentProcessId", "UInt"))
+                return false
+        }
+        return this._MatchesTargetWindow()
     }
 
     _MatchesTargetWindow() {

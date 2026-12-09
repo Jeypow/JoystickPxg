@@ -1,5 +1,758 @@
 {
+  "activeRotationLayout": "",
+  "mappings": [
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "XButton2",
+        "steps": [],
+        "syncRotation": 0,
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "mouse"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104654125_6512",
+      "inputId": "X",
+      "inputLabel": "Quadrado / X",
+      "name": "Quadrado / X"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "",
+            "circleColor": "FACC15",
+            "circleText": "LURER",
+            "circleTextColor": "",
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F1",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ],
+            "overrides": []
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro",
+        "widgetShape": "square"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104660890_1189",
+      "inputId": "Y",
+      "inputLabel": "Triângulo / Y",
+      "name": "Triângulo / Y"
+    },
+    {
+      "action": {
+        "cooldownSec": 0,
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "",
+            "circleColor": "",
+            "circleImage": "",
+            "circleImageFit": "cover",
+            "circleText": "2",
+            "circleTextColor": "",
+            "cooldownSec": 0,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F2",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ],
+            "overrides": []
+          },
+          {
+            "circleActiveColor": "",
+            "circleColor": "",
+            "circleImage": "",
+            "circleImageFit": "cover",
+            "circleText": "3",
+            "circleTextColor": "",
+            "cooldownSec": 0,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F3",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ]
+          },
+          {
+            "circleActiveColor": "",
+            "circleColor": "",
+            "circleImage": "",
+            "circleImageFit": "cover",
+            "circleText": "4",
+            "circleTextColor": "",
+            "cooldownSec": 0,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F4",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ]
+          },
+          {
+            "circleActiveColor": "",
+            "circleColor": "",
+            "circleImage": "",
+            "circleImageFit": "cover",
+            "circleText": "5",
+            "circleTextColor": "",
+            "cooldownSec": 0,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F5",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ]
+          },
+          {
+            "circleActiveColor": "",
+            "circleColor": "",
+            "circleImage": "",
+            "circleImageFit": "cover",
+            "circleText": "6",
+            "circleTextColor": "",
+            "cooldownSec": 0,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F6",
+            "kind": "tap",
+            "modifiers": [
+              "Shift"
+            ]
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104714328_3795",
+      "inputId": "B",
+      "inputLabel": "Bola / B",
+      "name": "Bola / B"
+    },
+    {
+      "action": {
+        "key": "Space",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104720906_8339",
+      "inputId": "A",
+      "inputLabel": "X / A",
+      "name": "X / A"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "XButton1",
+        "steps": [],
+        "syncRotation": 0,
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "mouse"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104788328_2440",
+      "inputId": "RB",
+      "inputLabel": "R1 / RB",
+      "name": "R1 / RB"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [
+          {
+            "delayAfterMs": 310,
+            "holdMs": 35,
+            "key": "F5",
+            "kind": "tap",
+            "modifiers": []
+          },
+          {
+            "delayAfterMs": 310,
+            "holdMs": 35,
+            "key": "F6",
+            "kind": "tap",
+            "modifiers": []
+          },
+          {
+            "delayAfterMs": 310,
+            "holdMs": 35,
+            "key": "F7",
+            "kind": "tap",
+            "modifiers": []
+          },
+          {
+            "delayAfterMs": 310,
+            "holdMs": 35,
+            "key": "F8",
+            "kind": "tap",
+            "modifiers": []
+          },
+          {
+            "delayAfterMs": 310,
+            "holdMs": 35,
+            "key": "F9",
+            "kind": "tap",
+            "modifiers": []
+          }
+        ],
+        "syncRotation": 0,
+        "triggerMode": "once",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_104793937_2320",
+      "inputId": "RT",
+      "inputLabel": "R2 / RT",
+      "name": "R2 / RT"
+    },
+    {
+      "action": {
+        "key": "Up",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_106537312_3542",
+      "inputId": "LY_POS",
+      "inputLabel": "Analógico Esq. Cima",
+      "name": "Analógico Esq. Cima"
+    },
+    {
+      "action": {
+        "key": "Down",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_106576953_9773",
+      "inputId": "LY_NEG",
+      "inputLabel": "Analógico Esq. Baixo",
+      "name": "Analógico Esq. Baixo"
+    },
+    {
+      "action": {
+        "key": "Left",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_106593109_1936",
+      "inputId": "LX_NEG",
+      "inputLabel": "Analógico Esq. Esquerda",
+      "name": "Analógico Esq. Esquerda"
+    },
+    {
+      "action": {
+        "key": "Right",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_106605203_3062",
+      "inputId": "LX_POS",
+      "inputLabel": "Analógico Esq. Direita",
+      "name": "Analógico Esq. Direita"
+    },
+    {
+      "action": {
+        "key": "F11",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "combo"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_106856656_9056",
+      "inputId": "L3",
+      "inputLabel": "L3 (Analógico Esq.)",
+      "name": "L3 (Analógico Esq.)"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "",
+            "circleColor": "EF4444",
+            "circleImage": "C:\\Users\\JP_BR\\Desktop\\Swordsmans.png",
+            "circleImageFit": "cover",
+            "circleShape": "",
+            "circleText": "",
+            "circleTextColor": "",
+            "cooldownSec": 240,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "NumpadAdd",
+            "kind": "tap",
+            "modifiers": []
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_107474218_7106",
+      "inputId": "DPAD_UP",
+      "inputLabel": "D-Pad Cima",
+      "name": "D-Pad Cima"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "",
+            "circleColor": "A855F7",
+            "circleImage": "C:\\Users\\JP_BR\\Desktop\\Healing.png",
+            "circleImageFit": "cover",
+            "circleText": "",
+            "circleTextColor": "",
+            "cooldownSec": 180,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "NumpadSub",
+            "kind": "tap",
+            "modifiers": []
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_107477968_2849",
+      "inputId": "DPAD_DOWN",
+      "inputLabel": "D-Pad Baixo",
+      "name": "D-Pad Baixo"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "",
+            "circleColor": "06B6D4",
+            "circleImage": "C:\\Users\\JP_BR\\Desktop\\Shielders.png",
+            "circleImageFit": "cover",
+            "circleText": "",
+            "circleTextColor": "",
+            "cooldownSec": 210,
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "NumpadMult",
+            "kind": "tap",
+            "modifiers": []
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_107484703_1673",
+      "inputId": "DPAD_RIGHT",
+      "inputLabel": "D-Pad Direita",
+      "name": "D-Pad Direita"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_107494609_5776",
+      "inputId": "DPAD_LEFT",
+      "inputLabel": "D-Pad Esquerda",
+      "name": "D-Pad Esquerda"
+    },
+    {
+      "action": {
+        "key": "",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 36,
+        "rotationOrientation": "vertical",
+        "steps": [
+          {
+            "circleActiveColor": "D70000",
+            "circleColor": "C0C0C0",
+            "circleText": "ATTACK",
+            "circleTextColor": "",
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F4",
+            "kind": "tap",
+            "modifiers": [
+              "Ctrl"
+            ]
+          },
+          {
+            "circleActiveColor": "40A862",
+            "circleColor": "",
+            "circleText": "DEFF",
+            "circleTextColor": "",
+            "delayAfterMs": 100,
+            "holdMs": 35,
+            "key": "F8",
+            "kind": "tap",
+            "modifiers": [
+              "Ctrl"
+            ]
+          }
+        ],
+        "syncRotation": 1,
+        "triggerMode": "step_cycle",
+        "turboMs": 120,
+        "type": "macro"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_30473578_7079",
+      "inputId": "LT",
+      "inputLabel": "L2 / LT",
+      "name": "L2 / LT"
+    },
+    {
+      "action": {
+        "key": "End",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "steps": [],
+        "syncRotation": 0,
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_45463312_7175",
+      "inputId": "R3",
+      "inputLabel": "R3 (Analógico Dir.)",
+      "name": "R3 (Analógico Dir.)"
+    },
+    {
+      "action": {
+        "key": "F11",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 0,
+        "triggerMode": "hold",
+        "turboMs": 120,
+        "type": "key"
+      },
+      "backend": "XInput",
+      "deviceId": "XINPUT_0",
+      "deviceName": "Controle XInput #1",
+      "enabled": 1,
+      "id": "m_91143750_5784",
+      "inputId": "LB",
+      "inputLabel": "L1 / LB",
+      "name": "L1 / LB"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleText": "mahogany",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "Numpad9",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_80896921_3359",
+      "inputId": "HUD_80872875_678",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #19"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleText": "new bark",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "NumpadAdd",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_80971843_5797",
+      "inputId": "HUD_80954125_276",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #20"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleShape": "",
+        "circleText": "mt.ember",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "Numpad3",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_81033109_4151",
+      "inputId": "HUD_81023906_104",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #21"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "22C55E",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleShape": "",
+        "circleText": "golderod",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "Numpad1",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_81202484_9612",
+      "inputId": "HUD_81170453_842",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #22"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleShape": "",
+        "circleText": "alto mare",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "Numpad7",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_81416531_5796",
+      "inputId": "HUD_81404671_642",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "altomare"
+    }
+  ],
   "name": "default",
-  "targetWindow": "",
-  "mappings": []
+  "rotation": {
+    "slots": [
+      "m_104654125_6512",
+      "m_104660890_1189",
+      "m_104714328_3795",
+      "m_104720906_8339",
+      "m_104788328_2440",
+      "m_104793937_2320"
+    ]
+  },
+  "rotationLayouts": {},
+  "targetWindow": "pxgme.exe"
 }

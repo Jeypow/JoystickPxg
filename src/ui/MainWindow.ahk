@@ -22,11 +22,23 @@ class MainWindow {
     _detectDlg := ""
     _actionEd := ""
     _monitorDlg := ""
+    rotationMgr := ""
+    rotationMenu := ""
     _pressedRows := Map()
 
     __New(config, executor) {
         this.config := config
         this.executor := executor
+        this.rotationMgr := RotationManager(
+            this.config,
+            this.executor,
+            ObjBindMethod(this, "_RefreshRotationMenu"),
+            ObjBindMethod(this, "_CreateNewWidget")
+        )
+        if (this.executor) {
+            this.executor.stepCycleCallback := ObjBindMethod(this, "_OnMacroStepExecuted")
+            this.executor.overridesChangedCallback := ObjBindMethod(this, "_OnOverridesChanged")
+        }
         this._BuildGui()
         this._SetupTray()
     }
@@ -34,6 +46,7 @@ class MainWindow {
     AttachInputManager(inputMgr) {
         this.inputMgr := inputMgr
         this.inputMgr.uiHighlightCallback := ObjBindMethod(this, "_OnRowHighlight")
+        this.inputMgr.mappingTriggerCallback := ObjBindMethod(this, "_OnMappingTriggered")
         this.RefreshUI()
     }
 
@@ -69,6 +82,15 @@ class MainWindow {
         g.SetFont("s9", "Segoe UI")
         g.BackColor := "F8FAFC"
         g.OnEvent("Close", (*) => this._OnExitApp())
+
+        ; =====================================================================
+        ; BARRA DE MENU
+        ; =====================================================================
+        this.rotationMenu := Menu()
+        this._RefreshRotationMenu()
+        mb := MenuBar()
+        mb.Add("Widgets", this.rotationMenu)
+        g.MenuBar := mb
 
         ; =====================================================================
         ; LINHA 1: PERFIS E CONFIGURAÇÕES RÁPIDAS
@@ -115,23 +137,26 @@ class MainWindow {
         ; LINHA 3: BARRA DE AÇÕES PRINCIPAIS
         ; =====================================================================
         g.SetFont("s9 Bold", "Segoe UI")
-        btnDetect := g.AddButton("x12 y120 w195 h32", "+ Detectar e Adicionar Botão")
+        btnDetect := g.AddButton("x12 y120 w178 h32", "+ Detectar Botão")
         btnDetect.OnEvent("Click", (*) => this._OpenDetectDialog())
+
+        btnNewWidget := g.AddButton("x196 y120 w128 h32", "+ Novo Widget")
+        btnNewWidget.OnEvent("Click", (*) => this._CreateNewWidget())
         g.SetFont("s9 Norm", "Segoe UI")
 
-        btnEdit := g.AddButton("x215 y120 w105 h32", "Editar Ação")
+        btnEdit := g.AddButton("x330 y120 w92 h32", "Editar Ação")
         btnEdit.OnEvent("Click", (*) => this._EditSelectedMapping())
 
-        btnToggleRow := g.AddButton("x326 y120 w115 h32", "Ativar / Desativar")
+        btnToggleRow := g.AddButton("x428 y120 w108 h32", "Ativar / Desativar")
         btnToggleRow.OnEvent("Click", (*) => this._ToggleSelectedMapping())
 
-        btnDup := g.AddButton("x447 y120 w82 h32", "Duplicar")
+        btnDup := g.AddButton("x542 y120 w72 h32", "Duplicar")
         btnDup.OnEvent("Click", (*) => this._DuplicateSelectedMapping())
 
-        btnDel := g.AddButton("x535 y120 w82 h32", "Remover")
+        btnDel := g.AddButton("x620 y120 w74 h32", "Remover")
         btnDel.OnEvent("Click", (*) => this._RemoveSelectedMapping())
 
-        btnMonitor := g.AddButton("x720 y120 w188 h32", "Monitor ao Vivo (Debug HID)")
+        btnMonitor := g.AddButton("x710 y120 w198 h32", "Monitor ao Vivo (Debug HID)")
         btnMonitor.OnEvent("Click", (*) => this._OpenDeviceMonitor())
 
         ; =====================================================================
@@ -193,6 +218,11 @@ class MainWindow {
         mappings := this.config.GetMappings()
         for idx, m in mappings {
             act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
+            ovAct := this.executor ? this.executor.GetActiveOverrideAction(m.Get("id", "")) : ""
+            shownAct := (ovAct is Map) ? ovAct : act
+            actionSummary := (ovAct is Map)
+                ? ("⚡ [Troca] " ConfigManager.FormatActionSummary(shownAct))
+                : ConfigManager.FormatActionSummary(shownAct)
             enabledTxt := m.Get("enabled", 1) ? "Sim" : "Não"
             sigTxt := m.Get("backend", "") ": " m.Get("inputId", "")
             this.lvMappings.Add(,
@@ -201,13 +231,21 @@ class MainWindow {
                 m.Get("name", ""),
                 m.Get("deviceName", ""),
                 sigTxt,
-                ConfigManager.FormatActionType(act),
-                ConfigManager.FormatActionSummary(act)
+                ConfigManager.FormatActionType(shownAct),
+                actionSummary
             )
         }
         if (selectRow >= 1 && selectRow <= mappings.Length)
             this.lvMappings.Modify(selectRow, "Select Focus Vis")
         this._UpdateStatusBar()
+        if (this.rotationMgr)
+            this.rotationMgr.SyncAllFromConfig()
+        this._RefreshRotationMenu()
+    }
+
+    _RefreshRotationMenu() {
+        if (this.rotationMenu && this.rotationMgr)
+            this.rotationMgr.BuildMenu(this.rotationMenu)
     }
 
     _UpdateActiveBanner() {
@@ -242,6 +280,34 @@ class MainWindow {
         this.lvMappings.Modify(rowIdx, "Col1", isDown ? "● ON" : "")
     }
 
+    _OnMappingTriggered(mapping) {
+        ; Eventos de rotação de macros cíclicas são notificados via _OnMacroStepExecuted
+    }
+
+    _OnMacroStepExecuted(mappingId, executedStepIdx, totalSteps) {
+        if (this.rotationMgr)
+            this.rotationMgr.OnMacroStepExecuted(mappingId, executedStepIdx)
+    }
+
+    _OnOverridesChanged() {
+        if (!this.gui || !this.lvMappings)
+            return
+        mappings := this.config.GetMappings()
+        rowCount := this.lvMappings.GetCount()
+        limit := Min(mappings.Length, rowCount)
+        loop limit {
+            m := mappings[A_Index]
+            act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
+            ovAct := this.executor ? this.executor.GetActiveOverrideAction(m.Get("id", "")) : ""
+            shownAct := (ovAct is Map) ? ovAct : act
+            actionSummary := (ovAct is Map)
+                ? ("⚡ [Troca] " ConfigManager.FormatActionSummary(shownAct))
+                : ConfigManager.FormatActionSummary(shownAct)
+            this.lvMappings.Modify(A_Index, "Col6", ConfigManager.FormatActionType(shownAct))
+            this.lvMappings.Modify(A_Index, "Col7", actionSummary)
+        }
+    }
+
     ; =========================================================================
     ; AÇÕES DE PERFIL E CONFIGURAÇÕES
     ; =========================================================================
@@ -249,6 +315,8 @@ class MainWindow {
         newName := this.ddlProfile.Text
         if (newName = "" || newName = this.config.currentProfileName)
             return
+        if (this.rotationMgr)
+            this.rotationMgr.CloseAll()
         this.executor.ReleaseAll()
         this.config.LoadProfile(newName)
         if (this.inputMgr)
@@ -265,6 +333,8 @@ class MainWindow {
             MsgBox("Nome de perfil inválido.", "Perfil", "Icon!")
             return
         }
+        if (this.rotationMgr)
+            this.rotationMgr.CloseAll()
         this.executor.ReleaseAll()
         this.config.CreateProfile(name)
         if (this.inputMgr)
@@ -281,6 +351,8 @@ class MainWindow {
         res := MsgBox("Deseja excluir o perfil '" cur "' permanentemente?", "Excluir Perfil", "YesNo Icon?")
         if (res != "Yes")
             return
+        if (this.rotationMgr)
+            this.rotationMgr.CloseAll()
         this.executor.ReleaseAll()
         this.config.DeleteProfile(cur)
         if (this.inputMgr)
@@ -320,6 +392,32 @@ class MainWindow {
         this._detectDlg.Show()
     }
 
+    _CreateNewWidget() {
+        if (this._actionEd)
+            this._actionEd.Close()
+
+        nextNum := this.config.GetMappings().Length + 1
+        newWidget := ConfigManager.CreateStandaloneWidgetMapping("Widget #" nextNum)
+        this._actionEd := ActionEditor(
+            this.gui.Hwnd,
+            newWidget,
+            (savedMapping) => this._OnNewWidgetSaved(savedMapping),
+            this.config
+        )
+        this._actionEd.Show()
+    }
+
+    _OnNewWidgetSaved(savedMapping) {
+        this._actionEd := ""
+        added := this.config.AddMapping(savedMapping)
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        newIdx := this.config.GetMappings().Length
+        this._RefreshMappingsList(newIdx)
+        if (ConfigManager.IsRotationSyncedMacro(added) && this.rotationMgr)
+            this.rotationMgr.OpenWindow(added["id"])
+    }
+
     _OnNewButtonDetected(newMapping, openEditor) {
         this._detectDlg := ""
         this.config.AddMapping(newMapping)
@@ -351,7 +449,8 @@ class MainWindow {
         this._actionEd := ActionEditor(
             this.gui.Hwnd,
             mappings[rowIndex],
-            (updatedMapping) => this._OnActionSaved(rowIndex, updatedMapping)
+            (updatedMapping) => this._OnActionSaved(rowIndex, updatedMapping),
+            this.config
         )
         this._actionEd.Show()
     }
@@ -373,6 +472,8 @@ class MainWindow {
         m["enabled"] := m.Get("enabled", 1) ? 0 : 1
         this.executor.ReleaseAll()
         this.config.UpdateMapping(row, m)
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
         this._RefreshMappingsList(row)
     }
 
@@ -417,6 +518,8 @@ class MainWindow {
     }
 
     _OnExitApp() {
+        if (this.rotationMgr)
+            this.rotationMgr.CloseAll()
         if (this.inputMgr)
             this.inputMgr.Stop()
         else if (this.executor)

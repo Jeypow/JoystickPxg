@@ -13,6 +13,17 @@ class ActionExecutor {
     _toggleStates := Map()    ; mappingId -> Bool
     _turboTimers := Map()     ; mappingId -> BoundFunc timer
     _macroRuns := Map()       ; mappingId -> { active, loop, stepIdx, steps, heldKeys, timerFn, btnDown }
+    _macroCycleIndices := Map() ; mappingId -> próximo índice (1..N) no modo step_cycle
+    _macroOverrides := Map()    ; sourceMappingId -> Map(targetMappingId -> actionMap)
+    _activeOverrides := Map()   ; targetMappingId -> actionMap (ativo no momento)
+    _mappingCooldowns := Map()  ; mappingId -> { until, totalMs }
+    _stepCooldowns := Map()     ; "mappingId:stepIdx" -> { until, totalMs }
+    stepCycleCallback := ""     ; Callback(mappingId, executedStepIdx, totalSteps) no modo step_cycle
+    overridesChangedCallback := "" ; Callback() ao alterar/limpar overrides ativos
+
+    NowMs() {
+        return A_TickCount
+    }
 
     Configure(sendMode := "Event", pressDuration := 35) {
         this.sendMode := (sendMode = "Input") ? "Input" : "Event"
@@ -29,8 +40,19 @@ class ActionExecutor {
             return
 
         mappingId := mapping.Get("id", "tmp")
-        action := mapping["action"]
+        action := this.GetActiveOverrideAction(mappingId)
+        if !(action is Map)
+            action := mapping["action"]
         actionType := action.Get("type", "key")
+
+        ; Cooldown do botão geral bloqueia apenas novos acionamentos (key-up sempre passa!)
+        if (isDown && this.GetMappingCooldownRemainingMs(mappingId) > 0)
+            return
+
+        cdSec := Max(0, Integer(action.Get("cooldownSec", 0)))
+        isStepCycle := (actionType = "macro" && action.Get("triggerMode", "once") = "step_cycle")
+        if (isDown && cdSec > 0 && !isStepCycle)
+            this._StartMappingCooldown(mappingId, cdSec)
 
         switch actionType {
             case "key":
@@ -42,6 +64,9 @@ class ActionExecutor {
             case "macro":
                 this._HandleMacro(mappingId, action, isDown)
         }
+
+        if (isDown && !isStepCycle && action.Get("syncRotation", 0) && this.stepCycleCallback)
+            this.stepCycleCallback.Call(mappingId, 1, 1)
     }
 
     /**
@@ -65,6 +90,141 @@ class ActionExecutor {
             this._ReleaseKeyList(keyList)
         this._heldKeys := Map()
         this._toggleStates := Map()
+        this._macroCycleIndices := Map()
+        this.ClearCooldowns()
+
+        hadOverrides := (this._activeOverrides.Count > 0)
+        this._macroOverrides := Map()
+        this._activeOverrides := Map()
+        if (hadOverrides && this.overridesChangedCallback)
+            this.overridesChangedCallback.Call()
+    }
+
+    ClearCooldowns() {
+        this._mappingCooldowns := Map()
+        this._stepCooldowns := Map()
+    }
+
+    GetMappingCooldownInfo(mappingId) {
+        if (mappingId = "" || !this._mappingCooldowns.Has(mappingId))
+            return { remainingMs: 0, totalMs: 0 }
+        entry := this._mappingCooldowns[mappingId]
+        rem := entry.until - this.NowMs()
+        if (rem <= 0) {
+            this._mappingCooldowns.Delete(mappingId)
+            return { remainingMs: 0, totalMs: 0 }
+        }
+        return { remainingMs: rem, totalMs: entry.totalMs }
+    }
+
+    GetMappingCooldownRemainingMs(mappingId) {
+        return this.GetMappingCooldownInfo(mappingId).remainingMs
+    }
+
+    GetStepCooldownInfo(mappingId, stepIdx) {
+        key := mappingId ":" stepIdx
+        if (mappingId = "" || !this._stepCooldowns.Has(key))
+            return { remainingMs: 0, totalMs: 0 }
+        entry := this._stepCooldowns[key]
+        rem := entry.until - this.NowMs()
+        if (rem <= 0) {
+            this._stepCooldowns.Delete(key)
+            return { remainingMs: 0, totalMs: 0 }
+        }
+        return { remainingMs: rem, totalMs: entry.totalMs }
+    }
+
+    GetStepCooldownRemainingMs(mappingId, stepIdx) {
+        return this.GetStepCooldownInfo(mappingId, stepIdx).remainingMs
+    }
+
+    _StartMappingCooldown(mappingId, sec) {
+        s := Max(0, Integer(sec))
+        if (mappingId = "" || s <= 0)
+            return
+        totalMs := s * 1000
+        this._mappingCooldowns[mappingId] := { until: this.NowMs() + totalMs, totalMs: totalMs }
+    }
+
+    _StartStepCooldown(mappingId, stepIdx, sec) {
+        s := Max(0, Integer(sec))
+        if (mappingId = "" || s <= 0)
+            return
+        totalMs := s * 1000
+        this._stepCooldowns[mappingId ":" stepIdx] := { until: this.NowMs() + totalMs, totalMs: totalMs }
+    }
+
+    /**
+     * Libera com segurança teclas seguradas, turbo, toggle e macros de um único mapeamento.
+     */
+    ReleaseMapping(mappingId) {
+        if (mappingId = "")
+            return
+        this._StopTurbo(mappingId)
+        this._StopMacroRun(mappingId)
+        if this._heldKeys.Has(mappingId) {
+            this._ReleaseKeyList(this._heldKeys[mappingId])
+            this._heldKeys.Delete(mappingId)
+        }
+        if this._toggleStates.Has(mappingId)
+            this._toggleStates.Delete(mappingId)
+    }
+
+    GetActiveOverrideAction(mappingId) {
+        if (mappingId != "" && this._activeOverrides.Has(mappingId))
+            return this._activeOverrides[mappingId]
+        return ""
+    }
+
+    /**
+     * Aplica as trocas de botão (overrides) definidas em um passo de macro, substituindo
+     * as trocas anteriores da mesma macro fonte e liberando com segurança teclas presas.
+     */
+    ApplyStepOverrides(sourceMappingId, step) {
+        if (sourceMappingId = "")
+            return
+
+        affected := Map()
+        if (this._macroOverrides.Has(sourceMappingId)) {
+            for targetId, _ in this._macroOverrides[sourceMappingId]
+                affected[targetId] := true
+        }
+
+        newMap := Map()
+        if (step is Map && step.Has("overrides") && step["overrides"] is Array) {
+            for ov in step["overrides"] {
+                if !(ov is Map)
+                    continue
+                targetId := ov.Get("targetMappingId", "")
+                act := ov.Has("action") ? ov["action"] : ""
+                if (targetId != "" && targetId != sourceMappingId && act is Map) {
+                    newMap[targetId] := act
+                    affected[targetId] := true
+                }
+            }
+        }
+
+        for targetId, _ in affected
+            this.ReleaseMapping(targetId)
+
+        if (newMap.Count > 0)
+            this._macroOverrides[sourceMappingId] := newMap
+        else if (this._macroOverrides.Has(sourceMappingId))
+            this._macroOverrides.Delete(sourceMappingId)
+
+        this._RebuildActiveOverrides()
+
+        if (this.overridesChangedCallback)
+            this.overridesChangedCallback.Call()
+    }
+
+    _RebuildActiveOverrides() {
+        merged := Map()
+        for _, ovMap in this._macroOverrides {
+            for targetId, act in ovMap
+                merged[targetId] := act
+        }
+        this._activeOverrides := merged
     }
 
     ; =========================================================================
@@ -292,6 +452,230 @@ class ActionExecutor {
                     this._StopMacroRun(id)
                 } else {
                     this._StartMacroRun(id, steps, true)
+                }
+
+            case "step_cycle":
+                if (!isDown)
+                    return
+                this._ExecuteStepCycle(id, steps, Max(0, Integer(action.Get("cooldownSec", 0))))
+        }
+    }
+
+    /**
+     * Reposiciona o próximo passo (1..N) de uma macro em modo step_cycle.
+     */
+    SetMacroCycleIndex(id, nextIdx) {
+        if (id = "")
+            return
+        this._macroCycleIndices[id] := Max(1, Integer(nextIdx))
+    }
+
+    /**
+     * Executa diretamente um item específico (1..N) de um Widget (macro step_cycle ou ação única),
+     * respeitando cooldown do botão geral e do passo individual.
+     */
+    TriggerStepAt(mapping, stepIndex) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return false
+        id := mapping.Get("id", "tmp")
+        action := mapping["action"]
+        actType := action.Get("type", "key")
+
+        ; Widget de ação única (Tecla Simples, Combinação ou Mouse)
+        if (actType != "macro") {
+            if (stepIndex != 1)
+                return false
+            if (this.GetMappingCooldownRemainingMs(id) > 0)
+                return false
+            this._ExecuteSingleActionWidget(action)
+            mapCd := Max(0, Integer(action.Get("cooldownSec", 0)))
+            if (mapCd > 0)
+                this._StartMappingCooldown(id, mapCd)
+            if (this.stepCycleCallback)
+                this.stepCycleCallback.Call(id, 1, 1)
+            return true
+        }
+
+        actionable := ConfigManager.GetActionableSteps(action.Get("steps", []))
+        if (stepIndex < 1 || stepIndex > actionable.Length)
+            return false
+
+        if (this.GetMappingCooldownRemainingMs(id) > 0 || this.GetStepCooldownRemainingMs(id, stepIndex) > 0)
+            return false
+
+        step := actionable[stepIndex]
+        nextIdx := (stepIndex >= actionable.Length) ? 1 : (stepIndex + 1)
+        this._macroCycleIndices[id] := nextIdx
+
+        this._ExecuteSingleMacroStep(id, step)
+        this.ApplyStepOverrides(id, step)
+
+        stepCd := Max(0, Integer(step.Get("cooldownSec", 0)))
+        if (stepCd > 0)
+            this._StartStepCooldown(id, stepIndex, stepCd)
+
+        mapCd := Max(0, Integer(action.Get("cooldownSec", 0)))
+        if (mapCd > 0)
+            this._StartMappingCooldown(id, mapCd)
+
+        if (this.stepCycleCallback)
+            this.stepCycleCallback.Call(id, stepIndex, actionable.Length)
+        return true
+    }
+
+    _ExecuteSingleActionWidget(action) {
+        t := action.Get("type", "key")
+        switch t {
+            case "key":
+                k := Trim(action.Get("key", ""))
+                if (k != "")
+                    this._SendKeyTap(k, [], this.pressDuration)
+            case "combo":
+                k := Trim(action.Get("key", ""))
+                mods := action.Get("modifiers", [])
+                if (k != "" || mods.Length > 0)
+                    this._SendKeyTap(k, mods, this.pressDuration)
+            case "mouse":
+                btn := action.Get("mouseButton", "LButton")
+                if (btn = "WheelUp" || btn = "WheelDown")
+                    this._SendRaw("{" btn "}")
+                else
+                    this._SendKeyTap(btn, [], 30)
+        }
+    }
+
+    /**
+     * Sincroniza o estado de um passo (círculo, próximo passo, overrides e cooldown)
+     * quando a sequência de teclas foi pressionada fisicamente no teclado, sem reenviar a tecla.
+     */
+    SyncStepFromExternalTrigger(mapping, stepIndex) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return false
+        id := mapping.Get("id", "tmp")
+        action := mapping["action"]
+        actionable := ConfigManager.GetActionableSteps(action.Get("steps", []))
+        if (stepIndex < 1 || stepIndex > actionable.Length)
+            return false
+
+        step := actionable[stepIndex]
+        nextIdx := (stepIndex >= actionable.Length) ? 1 : (stepIndex + 1)
+        this._macroCycleIndices[id] := nextIdx
+
+        this.ApplyStepOverrides(id, step)
+
+        stepCd := Max(0, Integer(step.Get("cooldownSec", 0)))
+        if (stepCd > 0 && this.GetStepCooldownRemainingMs(id, stepIndex) = 0)
+            this._StartStepCooldown(id, stepIndex, stepCd)
+
+        mapCd := Max(0, Integer(action.Get("cooldownSec", 0)))
+        if (mapCd > 0 && this.GetMappingCooldownRemainingMs(id) = 0)
+            this._StartMappingCooldown(id, mapCd)
+
+        if (this.stepCycleCallback)
+            this.stepCycleCallback.Call(id, stepIndex, actionable.Length)
+        return true
+    }
+
+    /**
+     * Sincroniza cooldown e destaque visual de um botão/widget de ação única
+     * quando sua tecla é pressionada fisicamente no teclado.
+     */
+    SyncMappingCooldownFromExternalTrigger(mapping) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return false
+        id := mapping.Get("id", "tmp")
+        act := mapping["action"]
+        changed := false
+        cdSec := Max(0, Integer(act.Get("cooldownSec", 0)))
+        if (cdSec > 0 && this.GetMappingCooldownRemainingMs(id) = 0) {
+            this._StartMappingCooldown(id, cdSec)
+            changed := true
+        }
+        if (act.Get("syncRotation", 0) && this.stepCycleCallback) {
+            this.stepCycleCallback.Call(id, 1, 1)
+            changed := true
+        }
+        return changed
+    }
+
+    /**
+     * Executa 1 passo acionável por clique em ordem sequencial, voltando ao 1º ao terminar.
+     * Passos em cooldown são pulados automaticamente; se todos estiverem em recarga, não dispara.
+     */
+    _ExecuteStepCycle(id, steps, mappingCooldownSec := 0) {
+        actionable := ConfigManager.GetActionableSteps(steps)
+        if (actionable.Length = 0)
+            return false
+
+        startIdx := this._macroCycleIndices.Get(id, 1)
+        if (startIdx < 1 || startIdx > actionable.Length)
+            startIdx := 1
+
+        chosenIdx := 0
+        loop actionable.Length {
+            candIdx := Mod(startIdx + A_Index - 2, actionable.Length) + 1
+            if (this.GetStepCooldownRemainingMs(id, candIdx) = 0) {
+                chosenIdx := candIdx
+                break
+            }
+        }
+        if (chosenIdx = 0)
+            return false
+
+        step := actionable[chosenIdx]
+        nextIdx := (chosenIdx >= actionable.Length) ? 1 : (chosenIdx + 1)
+        this._macroCycleIndices[id] := nextIdx
+
+        this._ExecuteSingleMacroStep(id, step)
+        this.ApplyStepOverrides(id, step)
+
+        stepCd := Max(0, Integer(step.Get("cooldownSec", 0)))
+        if (stepCd > 0)
+            this._StartStepCooldown(id, chosenIdx, stepCd)
+
+        if (mappingCooldownSec > 0)
+            this._StartMappingCooldown(id, mappingCooldownSec)
+
+        if (this.stepCycleCallback)
+            this.stepCycleCallback.Call(id, chosenIdx, actionable.Length)
+        return true
+    }
+
+    _ExecuteSingleMacroStep(id, step) {
+        kind := step.Get("kind", "tap")
+        switch kind {
+            case "tap":
+                key := Trim(step.Get("key", ""))
+                mods := step.Get("modifiers", [])
+                holdMs := Max(10, Integer(step.Get("holdMs", this.pressDuration)))
+                this._SendKeyTap(key, mods, holdMs)
+
+            case "keydown":
+                key := Trim(step.Get("key", ""))
+                mods := step.Get("modifiers", [])
+                seq := this._BuildComboKeyList(mods, key)
+                if !this._heldKeys.Has(id)
+                    this._heldKeys[id] := []
+                for k in seq {
+                    this._SendKeyDown(k, false)
+                    this._heldKeys[id].Push(k)
+                }
+
+            case "keyup":
+                key := Trim(step.Get("key", ""))
+                mods := step.Get("modifiers", [])
+                seq := this._BuildComboKeyList(mods, key)
+                this._ReleaseKeyList(seq)
+                if this._heldKeys.Has(id)
+                    this._RemoveFromList(this._heldKeys[id], seq)
+
+            case "mouse":
+                btn := step.Get("mouseButton", "LButton")
+                holdMs := Max(10, Integer(step.Get("holdMs", 30)))
+                if (btn = "WheelUp" || btn = "WheelDown") {
+                    this._SendRaw("{" btn "}")
+                } else {
+                    this._SendKeyTap(btn, [], holdMs)
                 }
         }
     }

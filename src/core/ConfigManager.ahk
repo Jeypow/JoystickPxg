@@ -4,6 +4,10 @@
  * Gerenciador de perfis e configurações em JSON.
  */
 class ConfigManager {
+    static ROTATION_SLOT_COUNT := 6
+    static SHAPE_CODES := ["circle", "square", "rounded_square", "triangle", "diamond", "hexagon"]
+    static SHAPE_LABELS := ["Círculo", "Quadrado", "Quadrado Arredondado", "Triângulo", "Losango", "Hexágono"]
+
     baseDir := ""
     profilesDir := ""
     settingsPath := ""
@@ -28,7 +32,9 @@ class ConfigManager {
             "keyPressDuration", 35,
             "deadzonePercent", 35,
             "enableWinMM", 0,
-            "ignoreXInputHid", 1
+            "ignoreXInputHid", 1,
+            "rotationLocked", 0,
+            "gridSize", 20
         )
         if FileExist(this.settingsPath) {
             try {
@@ -76,6 +82,7 @@ class ConfigManager {
                         this.currentProfile["targetWindow"] := ""
                     if !this.currentProfile.Has("mappings") || !(this.currentProfile["mappings"] is Array)
                         this.currentProfile["mappings"] := []
+                    this._EnsureRotationConfig()
                     this.SaveSettings()
                     return this.currentProfile
                 }
@@ -88,6 +95,7 @@ class ConfigManager {
             "targetWindow", "",
             "mappings", []
         )
+        this._EnsureRotationConfig()
         this.SaveProfile()
         this.SaveSettings()
         return this.currentProfile
@@ -109,6 +117,7 @@ class ConfigManager {
             "targetWindow", "",
             "mappings", []
         )
+        this._EnsureRotationConfig()
         this.SaveProfile()
         this.SaveSettings()
         return true
@@ -151,11 +160,298 @@ class ConfigManager {
     RemoveMapping(index) {
         arr := this.currentProfile["mappings"]
         if (index >= 1 && index <= arr.Length) {
+            removedId := arr[index].Get("id", "")
             arr.RemoveAt(index)
+            if (removedId != "") {
+                slots := this.GetRotationSlots()
+                for i, sid in slots {
+                    if (sid = removedId)
+                        slots[i] := ""
+                }
+                this._RemoveOverrideReferences(removedId)
+                this.RemoveRotationWindowPos(removedId)
+                this._RemoveLayoutReferences(removedId)
+            }
             this.SaveProfile()
             return true
         }
         return false
+    }
+
+    _RemoveOverrideReferences(removedId) {
+        for m in this.currentProfile["mappings"] {
+            if !(m is Map) || !m.Has("action") || !(m["action"] is Map)
+                continue
+            steps := m["action"].Get("steps", [])
+            if !(steps is Array)
+                continue
+            for step in steps {
+                if !(step is Map) || !step.Has("overrides") || !(step["overrides"] is Array)
+                    continue
+                ovs := step["overrides"]
+                idx := ovs.Length
+                while (idx >= 1) {
+                    ov := ovs[idx]
+                    if (ov is Map && ov.Get("targetMappingId", "") = removedId)
+                        ovs.RemoveAt(idx)
+                    idx -= 1
+                }
+            }
+        }
+    }
+
+    FindMappingById(mappingId) {
+        if (mappingId = "")
+            return ""
+        for m in this.currentProfile["mappings"] {
+            if (m.Get("id", "") = mappingId)
+                return m
+        }
+        return ""
+    }
+
+    FindRotationSyncedMacros() {
+        out := []
+        for m in this.currentProfile["mappings"] {
+            if (ConfigManager.IsRotationSyncedMacro(m))
+                out.Push(m)
+        }
+        return out
+    }
+
+    FindRotationSyncedMacro() {
+        arr := this.FindRotationSyncedMacros()
+        return (arr.Length > 0) ? arr[1] : ""
+    }
+
+    static IsRotationSyncedMacro(mapping) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return false
+        act := mapping["action"]
+        if !act.Get("syncRotation", 0)
+            return false
+        t := act.Get("type", "key")
+        if (t = "macro")
+            return (act.Get("triggerMode", "") = "step_cycle")
+        return (t = "key" || t = "combo" || t = "mouse")
+    }
+
+    static IsSingleActionWidget(mapping) {
+        return (ConfigManager.IsRotationSyncedMacro(mapping) && mapping["action"].Get("type", "key") != "macro")
+    }
+
+    /**
+     * Retorna os itens (símbolos) que compõem um Widget:
+     * - Macro step_cycle: lista de passos acionáveis (1..N)
+     * - Ação única (key/combo/mouse): array de 1 elemento contendo a própria action
+     */
+    static GetWidgetItems(mapping) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return []
+        act := mapping["action"]
+        if (act.Get("type", "key") = "macro")
+            return ConfigManager.GetActionableSteps(act.Get("steps", []))
+        return [act]
+    }
+
+    static NormalizeShape(shape, allowEmpty := false) {
+        s := StrLower(Trim(String(shape)))
+        for code in ConfigManager.SHAPE_CODES {
+            if (code = s)
+                return code
+        }
+        return allowEmpty ? "" : "circle"
+    }
+
+    static CreateStandaloneWidgetMapping(name := "Novo Widget") {
+        act := ConfigManager.CreateDefaultAction()
+        act["triggerMode"] := "tap"
+        act["syncRotation"] := 1
+        return Map(
+            "id", "",
+            "name", name,
+            "backend", "Widget",
+            "deviceId", "WIDGET",
+            "deviceName", "Widget (Tela / Teclado)",
+            "inputId", "HUD_" A_TickCount "_" Random(100, 999),
+            "inputLabel", "Somente Tela/Teclado",
+            "enabled", 1,
+            "action", act
+        )
+    }
+
+    static GetActionableSteps(steps) {
+        out := []
+        if !(steps is Array)
+            return out
+        for s in steps {
+            if (s is Map && s.Get("kind", "tap") != "wait")
+                out.Push(s)
+        }
+        return out
+    }
+
+    GetRotationSlots() {
+        this._EnsureRotationConfig()
+        return this.currentProfile["rotation"]["slots"]
+    }
+
+    SetRotationSlot(slotIndex, mappingId) {
+        if (slotIndex < 1 || slotIndex > ConfigManager.ROTATION_SLOT_COUNT)
+            return false
+        slots := this.GetRotationSlots()
+        slots[slotIndex] := String(mappingId)
+        this.SaveProfile()
+        return true
+    }
+
+    ClearRotationSlot(slotIndex) {
+        return this.SetRotationSlot(slotIndex, "")
+    }
+
+    GetRotationWindowRect() {
+        if !this.settings.Has("rotationWindow")
+            return ""
+        r := this.settings["rotationWindow"]
+        if !(r is Map)
+            return ""
+        if (!r.Has("x") || !r.Has("y") || !r.Has("w") || !r.Has("h"))
+            return ""
+        return Map(
+            "x", Integer(r["x"]),
+            "y", Integer(r["y"]),
+            "w", Integer(r["w"]),
+            "h", Integer(r["h"])
+        )
+    }
+
+    SetRotationWindowRect(x, y, w, h) {
+        this.settings["rotationWindow"] := Map(
+            "x", Integer(x),
+            "y", Integer(y),
+            "w", Integer(w),
+            "h", Integer(h)
+        )
+        this.SaveSettings()
+    }
+
+    GetRotationWindowPos(mappingId) {
+        if (mappingId = "" || !this.settings.Has("rotationWindows"))
+            return ""
+        wins := this.settings["rotationWindows"]
+        if !(wins is Map) || !wins.Has(mappingId)
+            return ""
+        p := wins[mappingId]
+        if !(p is Map) || !p.Has("x") || !p.Has("y")
+            return ""
+        return Map("x", Integer(p["x"]), "y", Integer(p["y"]))
+    }
+
+    SetRotationWindowPos(mappingId, x, y) {
+        if (mappingId = "")
+            return
+        if !this.settings.Has("rotationWindows") || !(this.settings["rotationWindows"] is Map)
+            this.settings["rotationWindows"] := Map()
+        this.settings["rotationWindows"][mappingId] := Map("x", Integer(x), "y", Integer(y))
+        this.SaveSettings()
+    }
+
+    RemoveRotationWindowPos(mappingId) {
+        if (mappingId = "" || !this.settings.Has("rotationWindows"))
+            return
+        wins := this.settings["rotationWindows"]
+        if (wins is Map && wins.Has(mappingId)) {
+            wins.Delete(mappingId)
+            this.SaveSettings()
+        }
+    }
+
+    IsRotationLocked() {
+        return !!this.settings.Get("rotationLocked", 0)
+    }
+
+    SetRotationLocked(locked) {
+        this.settings["rotationLocked"] := locked ? 1 : 0
+        this.SaveSettings()
+    }
+
+    GetGridSize() {
+        return Max(5, Min(100, Integer(this.settings.Get("gridSize", 20))))
+    }
+
+    ListRotationLayouts() {
+        this._EnsureRotationConfig()
+        names := []
+        for k, _ in this.currentProfile["rotationLayouts"]
+            names.Push(k)
+        return names
+    }
+
+    GetRotationLayout(name) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !this.currentProfile["rotationLayouts"].Has(clean))
+            return ""
+        return this.currentProfile["rotationLayouts"][clean]
+    }
+
+    SaveRotationLayout(name, layoutData) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !(layoutData is Map))
+            return false
+        this.currentProfile["rotationLayouts"][clean] := ConfigManager.DeepClone(layoutData)
+        this.currentProfile["activeRotationLayout"] := clean
+        this.SaveProfile()
+        return true
+    }
+
+    DeleteRotationLayout(name) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !this.currentProfile["rotationLayouts"].Has(clean))
+            return false
+        this.currentProfile["rotationLayouts"].Delete(clean)
+        if (this.currentProfile.Get("activeRotationLayout", "") = clean)
+            this.currentProfile["activeRotationLayout"] := ""
+        this.SaveProfile()
+        return true
+    }
+
+    GetActiveRotationLayoutName() {
+        this._EnsureRotationConfig()
+        return this.currentProfile.Get("activeRotationLayout", "")
+    }
+
+    SetActiveRotationLayoutName(name) {
+        this._EnsureRotationConfig()
+        this.currentProfile["activeRotationLayout"] := Trim(String(name))
+        this.SaveProfile()
+    }
+
+    _RemoveLayoutReferences(removedId) {
+        this._EnsureRotationConfig()
+        for _, lay in this.currentProfile["rotationLayouts"] {
+            if (lay is Map && lay.Has("windows") && lay["windows"] is Map && lay["windows"].Has(removedId))
+                lay["windows"].Delete(removedId)
+        }
+    }
+
+    _EnsureRotationConfig() {
+        if !this.currentProfile.Has("rotation") || !(this.currentProfile["rotation"] is Map)
+            this.currentProfile["rotation"] := Map()
+        rot := this.currentProfile["rotation"]
+        if !rot.Has("slots") || !(rot["slots"] is Array)
+            rot["slots"] := []
+        slots := rot["slots"]
+        while (slots.Length < ConfigManager.ROTATION_SLOT_COUNT)
+            slots.Push("")
+        while (slots.Length > ConfigManager.ROTATION_SLOT_COUNT)
+            slots.Pop()
+        if !this.currentProfile.Has("rotationLayouts") || !(this.currentProfile["rotationLayouts"] is Map)
+            this.currentProfile["rotationLayouts"] := Map()
+        if !this.currentProfile.Has("activeRotationLayout")
+            this.currentProfile["activeRotationLayout"] := ""
     }
 
     FindMappingIndexBySignal(backend, deviceId, inputId) {
@@ -176,7 +472,18 @@ class ConfigManager {
             "triggerMode", "hold",
             "turboMs", 120,
             "mouseButton", "LButton",
-            "steps", []
+            "steps", [],
+            "syncRotation", 0,
+            "rotationCircleSize", 50,
+            "rotationOrientation", "vertical",
+            "widgetShape", "circle",
+            "cooldownSec", 0,
+            "circleText", "",
+            "circleColor", "",
+            "circleActiveColor", "",
+            "circleTextColor", "",
+            "circleImage", "",
+            "circleImageFit", "cover"
         )
     }
 
@@ -211,11 +518,15 @@ class ConfigManager {
         t := action.Get("type", "key")
         mode := action.Get("triggerMode", "hold")
         modeLabel := ConfigManager.FormatTriggerMode(mode, action.Get("turboMs", 120))
+        isWidget := !!action.Get("syncRotation", 0)
+        widgetTag := isWidget ? " • Widget" : ""
+        cdTxt := ConfigManager.FormatCooldownShort(action.Get("cooldownSec", 0))
+        cdSuffix := (cdTxt != "") ? (" | CD " cdTxt) : ""
 
         switch t {
             case "key":
                 k := action.Get("key", "")
-                return (k = "" ? "(Sem tecla)" : k) "  [" modeLabel "]"
+                return (k = "" ? "(Sem tecla)" : k) "  [" modeLabel widgetTag "]" cdSuffix
 
             case "combo":
                 mods := action.Get("modifiers", [])
@@ -224,11 +535,11 @@ class ConfigManager {
                 for mod in mods
                     comboStr .= mod "+"
                 comboStr .= (k = "" ? "?" : k)
-                return comboStr "  [" modeLabel "]"
+                return comboStr "  [" modeLabel widgetTag "]" cdSuffix
 
             case "mouse":
                 mb := action.Get("mouseButton", "LButton")
-                return ConfigManager.MouseFriendlyName(mb) "  [" modeLabel "]"
+                return ConfigManager.MouseFriendlyName(mb) "  [" modeLabel widgetTag "]" cdSuffix
 
             case "macro":
                 steps := action.Get("steps", [])
@@ -243,9 +554,32 @@ class ConfigManager {
                 }
                 if (steps.Length > 4)
                     preview .= " -> (+" (steps.Length - 4) ")"
-                return preview "  [" modeLabel "]"
+                if (mode = "step_cycle" && isWidget)
+                    return preview "  [" modeLabel " • Widget]" cdSuffix
+                return preview "  [" modeLabel "]" cdSuffix
         }
         return "(Não configurado)"
+    }
+
+    static FormatCooldownShort(sec) {
+        s := Max(0, Integer(sec != "" ? sec : 0))
+        if (s = 0)
+            return ""
+        if (s >= 60) {
+            mins := s // 60
+            rem := Mod(s, 60)
+            return (rem = 0) ? (mins "m") : (mins "m" rem "s")
+        }
+        return s "s"
+    }
+
+    static FormatCooldownRemaining(ms) {
+        if (ms <= 0)
+            return ""
+        sec := Ceil(ms / 1000.0)
+        if (sec >= 60)
+            return Format("{}:{:02}", sec // 60, Mod(sec, 60))
+        return sec "s"
     }
 
     static FormatStepShort(step) {
@@ -284,6 +618,7 @@ class ConfigManager {
             case "once":        return "1x"
             case "repeat_hold": return "Repetir Segurando"
             case "toggle_loop": return "Loop Alternar"
+            case "step_cycle":  return "Ciclo por Clique"
             default:            return mode
         }
     }

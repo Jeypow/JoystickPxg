@@ -33,13 +33,19 @@ class ActionEditor {
     parentHwnd := 0
     mapping := ""
     onSaveCallback := ""
+    config := ""
+    isOverrideMode := false
     gui := ""
     activeHook := ""
+    _overridesDlg := ""
+    _styleDlg := ""
 
     ; Campos gerais
     edtName := ""
     chkEnabled := ""
     tab := ""
+    edtCooldown := ""
+    ddlCooldownUnit := ""
 
     ; Aba 1: Tecla Simples
     edtKey := ""
@@ -76,22 +82,45 @@ class ActionEditor {
     edtStepMs := ""
     lblStepMs := ""
     ddlMacroMode := ""
+    chkMacroRotation := ""
+    btnStepStyle := ""
+    btnStepOverrides := ""
+    grpWidget := ""
+    lblShape := ""
+    ddlWidgetShape := ""
+    lblRotOrient := ""
+    ddlRotationOrientation := ""
+    lblCircleSize := ""
+    sldCircleSize := ""
+    lblCircleSizeVal := ""
+    btnWidgetStyle := ""
+    singleWidgetStyle := Map()
 
-    __New(parentHwnd, mapping, onSaveCallback) {
+    __New(parentHwnd, mapping, onSaveCallback, config := "", isOverrideMode := false) {
         this.parentHwnd := parentHwnd
         this.mapping := ConfigManager.DeepClone(mapping)
         if !this.mapping.Has("action")
             this.mapping["action"] := ConfigManager.CreateDefaultAction()
         this.onSaveCallback := onSaveCallback
+        this.config := config
+        this.isOverrideMode := !!isOverrideMode
         this._BuildGui()
         this._PopulateFromMapping()
     }
 
     Show() {
-        this.gui.Show("w580 h495")
+        this.gui.Show("w580 h558")
     }
 
     Close() {
+        if (this._styleDlg) {
+            try this._styleDlg.Close()
+            this._styleDlg := ""
+        }
+        if (this._overridesDlg) {
+            try this._overridesDlg.Close()
+            this._overridesDlg := ""
+        }
         if (this.activeHook) {
             try this.activeHook.Stop()
             this.activeHook := ""
@@ -106,7 +135,10 @@ class ActionEditor {
         opts := "+ToolWindow"
         if (this.parentHwnd)
             opts .= " +Owner" this.parentHwnd
-        g := Gui(opts, "Configurar Ação do Botão")
+        title := this.isOverrideMode
+            ? ("Ação Alternativa — " this.mapping.Get("name", "Botão"))
+            : "Configurar Ação do Botão"
+        g := Gui(opts, title)
         g.SetFont("s9", "Segoe UI")
         g.BackColor := "FFFFFF"
         g.OnEvent("Close", (*) => this.Close())
@@ -114,8 +146,11 @@ class ActionEditor {
 
         ; Cabeçalho do botão
         g.AddText("x16 y14 w95", "Nome do botão:")
-        this.edtName := g.AddEdit("x114 y11 w335", this.mapping.Get("name", ""))
+        nameOpts := this.isOverrideMode ? "x114 y11 w335 ReadOnly" : "x114 y11 w335"
+        this.edtName := g.AddEdit(nameOpts, this.mapping.Get("name", ""))
         this.chkEnabled := g.AddCheckBox("x462 y14 w100 Checked", "Ativado")
+        if (this.isOverrideMode)
+            this.chkEnabled.Visible := false
 
         sigText := Format("Sinal: {}  |  {}  |  {}",
             this.mapping.Get("deviceName", ""),
@@ -124,7 +159,8 @@ class ActionEditor {
         g.AddText("x16 y40 w548 h20 c555555", sigText)
 
         ; Abas de tipo de ação
-        this.tab := g.AddTab3("x14 y66 w552 h376", ["Tecla Simples", "Combinação", "Mouse", "Macro / Sequência"])
+        this.tab := g.AddTab3("x14 y66 w552 h348", ["Tecla Simples", "Combinação", "Mouse", "Macro / Sequência"])
+        this.tab.OnEvent("Change", (*) => this._UpdateModeStates())
 
         ; =====================================================================
         ; ABA 1: TECLA SIMPLES
@@ -209,27 +245,36 @@ class ActionEditor {
         ; ABA 4: MACRO / SEQUÊNCIA TEMPORIZADA
         ; =====================================================================
         this.tab.UseTab(4)
-        this.lvSteps := g.AddListView("x28 y98 w522 h148 Grid -Multi NoSortHdr", ["#", "Ação", "Tecla / Botão", "Tempo / Info"])
+        this.lvSteps := g.AddListView("x28 y96 w522 h122 Grid -Multi NoSortHdr", ["#", "Ação", "Tecla / Botão", "Tempo / Info"])
         this.lvSteps.ModifyCol(1, 35)
         this.lvSteps.ModifyCol(2, 115)
         this.lvSteps.ModifyCol(3, 180)
         this.lvSteps.ModifyCol(4, 175)
+        this.lvSteps.OnEvent("DoubleClick", (ctrl, row) => this._OnStepDoubleClick(row))
 
         ; Controles da lista de passos
-        btnUp := g.AddButton("x28 y250 w72 h24", "Subir")
+        btnUp := g.AddButton("x28 y222 w50 h24", "Subir")
         btnUp.OnEvent("Click", (*) => this._MoveStep(-1))
-        btnDown := g.AddButton("x106 y250 w72 h24", "Descer")
+        btnDown := g.AddButton("x82 y222 w54 h24", "Descer")
         btnDown.OnEvent("Click", (*) => this._MoveStep(1))
-        btnRem := g.AddButton("x184 y250 w105 h24", "Remover Passo")
+        btnRem := g.AddButton("x140 y222 w68 h24", "Remover")
         btnRem.OnEvent("Click", (*) => this._RemoveStep())
-        btnClear := g.AddButton("x295 y250 w85 h24", "Limpar")
+        btnClear := g.AddButton("x212 y222 w54 h24", "Limpar")
         btnClear.OnEvent("Click", (*) => this._ClearSteps())
+        this.btnStepStyle := g.AddButton("x272 y222 w96 h24", "Estilo...")
+        this.btnStepStyle.OnEvent("Click", (*) => this._OpenStepStyleDialog())
+        this.btnStepOverrides := g.AddButton("x372 y222 w178 h24", "Trocas de Botão...")
+        this.btnStepOverrides.OnEvent("Click", (*) => this._OpenStepOverridesDialog())
+        if (this.isOverrideMode) {
+            this.btnStepStyle.Visible := false
+            this.btnStepOverrides.Visible := false
+        }
 
         ; Construtor de novo passo
-        g.AddGroupBox("x28 y278 w522 h112", "Adicionar Passo na Sequência")
+        g.AddGroupBox("x28 y250 w522 h112", "Adicionar Passo na Sequência")
 
-        g.AddText("x38 y298 w40", "Tipo:")
-        this.ddlStepKind := g.AddDropDownList("x80 y295 w165 Choose1", [
+        g.AddText("x38 y270 w40", "Tipo:")
+        this.ddlStepKind := g.AddDropDownList("x80 y267 w165 Choose1", [
             "Clicar Tecla (Tap)",
             "Aguardar Tempo (ms)",
             "Segurar Tecla (Down)",
@@ -238,40 +283,82 @@ class ActionEditor {
         ])
         this.ddlStepKind.OnEvent("Change", (*) => this._UpdateStepBuilderUI())
 
-        this.chkStepCtrl := g.AddCheckBox("x258 y298 w48", "Ctrl")
-        this.chkStepShift := g.AddCheckBox("x310 y298 w52", "Shift")
-        this.chkStepAlt := g.AddCheckBox("x366 y298 w45", "Alt")
+        this.chkStepCtrl := g.AddCheckBox("x258 y270 w48", "Ctrl")
+        this.chkStepShift := g.AddCheckBox("x310 y270 w52", "Shift")
+        this.chkStepAlt := g.AddCheckBox("x366 y270 w45", "Alt")
 
-        g.AddText("x38 y330 w40", "Tecla:")
-        this.edtStepKey := g.AddEdit("x80 y327 w110", "")
-        this.btnCaptureStep := g.AddButton("x196 y326 w75 h24", "Capturar")
+        g.AddText("x38 y302 w40", "Tecla:")
+        this.edtStepKey := g.AddEdit("x80 y299 w110", "")
+        this.btnCaptureStep := g.AddButton("x196 y298 w75 h24", "Capturar")
         this.btnCaptureStep.OnEvent("Click", (*) => this._CaptureSingleKey(this.edtStepKey, this.btnCaptureStep))
 
-        this.ddlStepMouse := g.AddDropDownList("x80 y327 w190 Choose1 Hidden", ActionEditor.MOUSE_LABELS)
+        this.ddlStepMouse := g.AddDropDownList("x80 y299 w190 Choose1 Hidden", ActionEditor.MOUSE_LABELS)
 
-        this.lblStepMs := g.AddText("x282 y330 w115", "Atraso após (ms):")
-        this.edtStepMs := g.AddEdit("x400 y327 w60 Number", "100")
+        this.lblStepMs := g.AddText("x282 y302 w115", "Atraso após (ms):")
+        this.edtStepMs := g.AddEdit("x400 y299 w60 Number", "100")
 
-        btnAddStep := g.AddButton("x468 y325 w72 h26", "+ Add")
+        btnAddStep := g.AddButton("x468 y297 w72 h26", "+ Add")
         btnAddStep.OnEvent("Click", (*) => this._AddStep())
 
-        g.AddText("x38 y360 w495 c666666", "Dica: Em 'Clicar Tecla', o campo ms adiciona pausa automática depois do clique (0 = imediato).")
+        g.AddText("x38 y332 w495 c666666", "Dica: Em 'Clicar Tecla', o campo ms adiciona pausa automática depois do clique (0 = imediato).")
 
         ; Modo de execução da macro
-        g.AddText("x28 y400 w130", "Execução da Macro:")
-        this.ddlMacroMode := g.AddDropDownList("x162 y397 w260 Choose1", [
+        g.AddText("x28 y374 w130", "Execução da Macro:")
+        this.ddlMacroMode := g.AddDropDownList("x162 y371 w300 Choose1", [
             "Executar 1 vez ao pressionar",
             "Repetir enquanto segurar o botão",
-            "Alternar Loop Liga/Desliga (Toggle)"
+            "Alternar Loop Liga/Desliga (Toggle)",
+            "1 ação por clique (sequência cíclica)"
         ])
+        this.ddlMacroMode.OnEvent("Change", (*) => this._UpdateModeStates())
 
-        ; Sai das abas para botões inferiores
+        ; =====================================================================
+        ; SEÇÃO COMPARTILHADA: WIDGET NA TELA (HUD) — VALE PARA TODAS AS ABAS
+        ; =====================================================================
         this.tab.UseTab()
 
-        btnSave := g.AddButton("x358 y452 w110 h30 Default", "Salvar Ação")
+        this.grpWidget := g.AddGroupBox("x14 y420 w552 h86", "Widget na Tela (HUD)")
+
+        this.chkMacroRotation := g.AddCheckBox("x26 y443 w138", "Exibir como Widget")
+        this.chkMacroRotation.OnEvent("Click", (*) => this._UpdateModeStates())
+
+        this.lblShape := g.AddText("x170 y445 w42", "Forma:")
+        this.ddlWidgetShape := g.AddDropDownList("x214 y441 w144 Choose1", ConfigManager.SHAPE_LABELS)
+
+        this.lblRotOrient := g.AddText("x366 y445 w66", "Orientação:")
+        this.ddlRotationOrientation := g.AddDropDownList("x434 y441 w120 Choose1", ["Vertical", "Horizontal"])
+
+        this.lblCircleSize := g.AddText("x26 y476 w62", "Tamanho:")
+        this.sldCircleSize := g.AddSlider("x92 y470 w220 Range22-100 TickInterval10 ToolTip", 50)
+        this.sldCircleSize.OnEvent("Change", (*) => this._OnCircleSizeChanged())
+        this.lblCircleSizeVal := g.AddText("x318 y476 w46", "50 px")
+
+        this.btnWidgetStyle := g.AddButton("x370 y471 w184 h26", "Estilo / Foto do Widget...")
+        this.btnWidgetStyle.OnEvent("Click", (*) => this._OpenSingleWidgetStyleDialog())
+
+        if (this.isOverrideMode) {
+            this.grpWidget.Visible := false
+            this.chkMacroRotation.Visible := false
+            this.lblShape.Visible := false
+            this.ddlWidgetShape.Visible := false
+            this.lblRotOrient.Visible := false
+            this.ddlRotationOrientation.Visible := false
+            this.lblCircleSize.Visible := false
+            this.sldCircleSize.Visible := false
+            this.lblCircleSizeVal.Visible := false
+            this.btnWidgetStyle.Visible := false
+        }
+
+        ; Rodapé: Cooldown geral do botão + Salvar / Cancelar
+        g.AddText("x14 y521 w62", "Cooldown:")
+        this.edtCooldown := g.AddEdit("x78 y518 w58 Number", "0")
+        this.ddlCooldownUnit := g.AddDropDownList("x140 y517 w62 Choose1", ["seg", "min"])
+        g.AddText("x208 y521 w135 c64748B", "(0 = sem recarga)")
+
+        btnSave := g.AddButton("x358 y514 w110 h30 Default", "Salvar Ação")
         btnSave.OnEvent("Click", (*) => this._OnSave())
 
-        btnCancel := g.AddButton("x476 y452 w90 h30", "Cancelar")
+        btnCancel := g.AddButton("x476 y514 w90 h30", "Cancelar")
         btnCancel.OnEvent("Click", (*) => this.Close())
 
         this.gui := g
@@ -284,6 +371,15 @@ class ActionEditor {
         act := this.mapping["action"]
         t := act.Get("type", "key")
         mode := act.Get("triggerMode", "hold")
+
+        cdSec := Max(0, Integer(act.Get("cooldownSec", 0)))
+        if (cdSec >= 60 && Mod(cdSec, 60) = 0) {
+            this.edtCooldown.Value := String(cdSec // 60)
+            this.ddlCooldownUnit.Choose(2)
+        } else {
+            this.edtCooldown.Value := String(cdSec)
+            this.ddlCooldownUnit.Choose(1)
+        }
 
         ; Preenche dados de todas as abas com valores sensatos
         this.edtKey.Value := act.Get("key", "")
@@ -320,6 +416,33 @@ class ActionEditor {
 
         this.macroSteps := ConfigManager.DeepClone(act.Get("steps", []))
         this.ddlMacroMode.Choose(ActionEditor._MacroModeToIdx(mode))
+        this.chkMacroRotation.Value := act.Get("syncRotation", 0) ? 1 : 0
+        cSize := Max(22, Min(100, Integer(act.Get("rotationCircleSize", 50))))
+        this.sldCircleSize.Value := cSize
+        this.lblCircleSizeVal.Text := cSize " px"
+        orient := StrLower(Trim(act.Get("rotationOrientation", "vertical")))
+        this.ddlRotationOrientation.Choose(orient = "horizontal" ? 2 : 1)
+
+        wShape := ConfigManager.NormalizeShape(act.Get("widgetShape", "circle"))
+        shapeIdx := 1
+        for i, code in ConfigManager.SHAPE_CODES {
+            if (code = wShape) {
+                shapeIdx := i
+                break
+            }
+        }
+        this.ddlWidgetShape.Choose(shapeIdx)
+
+        this.singleWidgetStyle := Map(
+            "circleText", act.Get("circleText", ""),
+            "circleColor", act.Get("circleColor", ""),
+            "circleActiveColor", act.Get("circleActiveColor", ""),
+            "circleTextColor", act.Get("circleTextColor", ""),
+            "circleImage", act.Get("circleImage", ""),
+            "circleImageFit", act.Get("circleImageFit", "cover"),
+            "cooldownSec", cdSec,
+            "circleShape", ""
+        )
         this._RefreshStepList()
 
         ; Seleciona aba correspondente
@@ -341,10 +464,96 @@ class ActionEditor {
             this.edtKey.Value := txt
     }
 
+    _OnCircleSizeChanged() {
+        this.lblCircleSizeVal.Text := Integer(this.sldCircleSize.Value) " px"
+    }
+
+    GetSelectedWidgetShape() {
+        if (!this.ddlWidgetShape)
+            return "circle"
+        idx := this.ddlWidgetShape.Value
+        if (idx >= 1 && idx <= ConfigManager.SHAPE_CODES.Length)
+            return ConfigManager.SHAPE_CODES[idx]
+        return "circle"
+    }
+
     _UpdateModeStates() {
         this.edtKeyTurbo.Enabled := (this.ddlKeyMode.Value = 4)
         this.edtComboTurbo.Enabled := (this.ddlComboMode.Value = 4)
         this.edtMouseTurbo.Enabled := (this.ddlMouseMode.Value = 5)
+
+        isMacroTab := (this.tab.Value = 4)
+        isStepCycle := (!this.isOverrideMode && this.ddlMacroMode.Value = 4)
+        canBeWidget := (!this.isOverrideMode && (!isMacroTab || isStepCycle))
+
+        this.chkMacroRotation.Enabled := canBeWidget
+        widgetActive := (canBeWidget && !!this.chkMacroRotation.Value)
+
+        if (this.ddlWidgetShape)
+            this.ddlWidgetShape.Enabled := widgetActive
+        if (this.sldCircleSize)
+            this.sldCircleSize.Enabled := widgetActive
+        if (this.ddlRotationOrientation)
+            this.ddlRotationOrientation.Enabled := (widgetActive && isMacroTab)
+        if (this.btnWidgetStyle)
+            this.btnWidgetStyle.Enabled := (widgetActive && !isMacroTab)
+        if (this.btnStepStyle)
+            this.btnStepStyle.Enabled := isStepCycle
+        if (this.btnStepOverrides)
+            this.btnStepOverrides.Enabled := (isStepCycle && this.config != "")
+    }
+
+    _OpenSingleWidgetStyleDialog() {
+        if (this.isOverrideMode)
+            return
+        if (this._styleDlg)
+            this._styleDlg.Close()
+
+        rawCd := (this.edtCooldown.Value != "") ? Max(0, Integer(this.edtCooldown.Value)) : 0
+        this.singleWidgetStyle["cooldownSec"] := (this.ddlCooldownUnit.Value = 2) ? (rawCd * 60) : rawCd
+
+        this._styleDlg := StepStyleDialog(
+            this.gui.Hwnd,
+            1,
+            this.singleWidgetStyle,
+            (styleMap) => this._OnSingleWidgetStyleSaved(styleMap)
+        )
+        this._styleDlg.Show()
+    }
+
+    _OnSingleWidgetStyleSaved(styleMap) {
+        this._styleDlg := ""
+        this.singleWidgetStyle["circleText"] := styleMap.Get("circleText", "")
+        this.singleWidgetStyle["circleColor"] := styleMap.Get("circleColor", "")
+        this.singleWidgetStyle["circleActiveColor"] := styleMap.Get("circleActiveColor", "")
+        this.singleWidgetStyle["circleTextColor"] := styleMap.Get("circleTextColor", "")
+        this.singleWidgetStyle["circleImage"] := styleMap.Get("circleImage", "")
+        this.singleWidgetStyle["circleImageFit"] := styleMap.Get("circleImageFit", "cover")
+        sh := ConfigManager.NormalizeShape(styleMap.Get("circleShape", ""), true)
+        if (sh != "") {
+            for i, code in ConfigManager.SHAPE_CODES {
+                if (code = sh) {
+                    this.ddlWidgetShape.Choose(i)
+                    break
+                }
+            }
+        }
+        cdSec := Max(0, Integer(styleMap.Get("cooldownSec", 0)))
+        if (cdSec >= 60 && Mod(cdSec, 60) = 0) {
+            this.edtCooldown.Value := String(cdSec // 60)
+            this.ddlCooldownUnit.Choose(2)
+        } else {
+            this.edtCooldown.Value := String(cdSec)
+            this.ddlCooldownUnit.Choose(1)
+        }
+    }
+
+    CountActionableSteps() {
+        return ConfigManager.GetActionableSteps(this.macroSteps).Length
+    }
+
+    CanAddActionableStep() {
+        return true
     }
 
     _UpdateStepBuilderUI() {
@@ -502,6 +711,96 @@ class ActionEditor {
         this._RefreshStepList()
     }
 
+    _OnStepDoubleClick(row) {
+        if (this.isOverrideMode || this.ddlMacroMode.Value != 4 || !this.config)
+            return
+        if (row >= 1 && row <= this.macroSteps.Length)
+            this._OpenStepOverridesForRow(row)
+    }
+
+    _OpenStepStyleDialog() {
+        if (this.isOverrideMode)
+            return
+        row := this.lvSteps.GetNext()
+        if (row <= 0 || row > this.macroSteps.Length) {
+            MsgBox("Selecione um passo na lista para personalizar a cor e o texto do círculo.", "Estilo do Círculo", "Iconi")
+            return
+        }
+        step := this.macroSteps[row]
+        if (step.Get("kind", "tap") = "wait") {
+            MsgBox("Passos de espera (wait) não viram círculo. Selecione um passo de tecla ou mouse.", "Estilo do Círculo", "Iconi")
+            return
+        }
+        if (this._styleDlg)
+            this._styleDlg.Close()
+
+        capturedRow := row
+        this._styleDlg := StepStyleDialog(
+            this.gui.Hwnd,
+            row,
+            step,
+            (styleMap) => this._OnStepStyleSaved(capturedRow, styleMap)
+        )
+        this._styleDlg.Show()
+    }
+
+    _OnStepStyleSaved(row, styleMap) {
+        this._styleDlg := ""
+        if (row >= 1 && row <= this.macroSteps.Length) {
+            s := this.macroSteps[row]
+            s["circleText"] := styleMap.Get("circleText", "")
+            s["circleColor"] := styleMap.Get("circleColor", "")
+            s["circleActiveColor"] := styleMap.Get("circleActiveColor", "")
+            s["circleTextColor"] := styleMap.Get("circleTextColor", "")
+            s["circleImage"] := styleMap.Get("circleImage", "")
+            s["circleImageFit"] := styleMap.Get("circleImageFit", "cover")
+            s["cooldownSec"] := Max(0, Integer(styleMap.Get("cooldownSec", 0)))
+            s["circleShape"] := styleMap.Get("circleShape", "")
+            this._RefreshStepList(row)
+        }
+    }
+
+    _OpenStepOverridesDialog() {
+        if (this.isOverrideMode || !this.config)
+            return
+        row := this.lvSteps.GetNext()
+        if (row <= 0 || row > this.macroSteps.Length) {
+            MsgBox("Selecione um passo na lista para configurar as trocas de botão.", "Trocas de Botão", "Iconi")
+            return
+        }
+        this._OpenStepOverridesForRow(row)
+    }
+
+    _OpenStepOverridesForRow(row) {
+        step := this.macroSteps[row]
+        if (step.Get("kind", "tap") = "wait") {
+            MsgBox("Passos de espera (wait) são pulados no modo '1 ação por clique'. Selecione um passo de tecla ou mouse.", "Trocas de Botão", "Iconi")
+            return
+        }
+        if (this._overridesDlg)
+            this._overridesDlg.Close()
+
+        existingOvs := step.Has("overrides") ? step["overrides"] : []
+        capturedRow := row
+        this._overridesDlg := StepOverridesDialog(
+            this.gui.Hwnd,
+            this.config,
+            this.mapping.Get("id", ""),
+            row,
+            existingOvs,
+            (updatedOvs) => this._OnStepOverridesSaved(capturedRow, updatedOvs)
+        )
+        this._overridesDlg.Show()
+    }
+
+    _OnStepOverridesSaved(row, updatedOvs) {
+        this._overridesDlg := ""
+        if (row >= 1 && row <= this.macroSteps.Length) {
+            this.macroSteps[row]["overrides"] := updatedOvs
+            this._RefreshStepList(row)
+        }
+    }
+
     _RefreshStepList(selectRow := 0) {
         this.lvSteps.Delete()
         for i, step in this.macroSteps {
@@ -533,6 +832,21 @@ class ActionEditor {
                     after := step.Get("delayAfterMs", 0)
                     infoLabel := (after > 0) ? "Atraso após: " after " ms" : "Imediato"
             }
+            if (step.Has("overrides") && step["overrides"] is Array && step["overrides"].Length > 0) {
+                cnt := step["overrides"].Length
+                infoLabel .= " | Trocas: " cnt
+            }
+            cTxt := Trim(step.Get("circleText", ""))
+            if (cTxt != "")
+                infoLabel .= " | Texto: " cTxt
+            cCol := StepStyleDialog.NormalizeHex(step.Get("circleColor", ""))
+            if (cCol != "")
+                infoLabel .= " | #" cCol
+            if (Trim(step.Get("circleImage", "")) != "")
+                infoLabel .= " | Foto"
+            cdTxt := ConfigManager.FormatCooldownShort(step.Get("cooldownSec", 0))
+            if (cdTxt != "")
+                infoLabel .= " | CD " cdTxt
             this.lvSteps.Add(, String(i), kindLabel, targetLabel, infoLabel)
         }
         if (selectRow >= 1 && selectRow <= this.macroSteps.Length)
@@ -594,10 +908,34 @@ class ActionEditor {
                     MsgBox("Adicione pelo menos um passo na sequência da macro.", "Macro vazia", "Icon!")
                     return
                 }
+                syncRot := (!this.isOverrideMode && this.ddlMacroMode.Value = 4 && this.chkMacroRotation.Value) ? 1 : 0
+                if (syncRot && this.CountActionableSteps() = 0) {
+                    MsgBox("Adicione pelo menos uma ação (tecla ou mouse) para exibir como Widget.", "Macro inválida", "Icon!")
+                    return
+                }
                 act["type"] := "macro"
                 act["steps"] := ConfigManager.DeepClone(this.macroSteps)
                 act["triggerMode"] := ActionEditor._IdxToMacroMode(this.ddlMacroMode.Value)
         }
+
+        isMacroTab := (tabIdx = 4)
+        canBeWidget := (!this.isOverrideMode && (!isMacroTab || this.ddlMacroMode.Value = 4))
+        act["syncRotation"] := (canBeWidget && this.chkMacroRotation.Value) ? 1 : 0
+        act["rotationCircleSize"] := Max(22, Min(100, Integer(this.sldCircleSize.Value)))
+        act["rotationOrientation"] := (this.ddlRotationOrientation.Value = 2) ? "horizontal" : "vertical"
+        act["widgetShape"] := this.GetSelectedWidgetShape()
+
+        if (!isMacroTab && this.singleWidgetStyle is Map) {
+            act["circleText"] := this.singleWidgetStyle.Get("circleText", "")
+            act["circleColor"] := this.singleWidgetStyle.Get("circleColor", "")
+            act["circleActiveColor"] := this.singleWidgetStyle.Get("circleActiveColor", "")
+            act["circleTextColor"] := this.singleWidgetStyle.Get("circleTextColor", "")
+            act["circleImage"] := this.singleWidgetStyle.Get("circleImage", "")
+            act["circleImageFit"] := this.singleWidgetStyle.Get("circleImageFit", "cover")
+        }
+
+        rawCd := (this.edtCooldown.Value != "") ? Max(0, Integer(this.edtCooldown.Value)) : 0
+        act["cooldownSec"] := (this.ddlCooldownUnit.Value = 2) ? (rawCd * 60) : rawCd
 
         this.mapping["action"] := act
         saved := this.mapping
@@ -659,12 +997,13 @@ class ActionEditor {
             case "once":        return 1
             case "repeat_hold": return 2
             case "toggle_loop": return 3
+            case "step_cycle":  return 4
             default:            return 1
         }
     }
 
     static _IdxToMacroMode(i) {
-        static arr := ["once", "repeat_hold", "toggle_loop"]
-        return arr[Max(1, Min(3, i))]
+        static arr := ["once", "repeat_hold", "toggle_loop", "step_cycle"]
+        return arr[Max(1, Min(4, i))]
     }
 }
