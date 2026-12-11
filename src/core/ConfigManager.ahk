@@ -7,6 +7,12 @@ class ConfigManager {
     static ROTATION_SLOT_COUNT := 6
     static SHAPE_CODES := ["circle", "square", "rounded_square", "triangle", "diamond", "hexagon"]
     static SHAPE_LABELS := ["Círculo", "Quadrado", "Quadrado Arredondado", "Triângulo", "Losango", "Hexágono"]
+    static COOLDOWN_DISPLAY_MODES := ["always", "only_when_ready", "fade_in_during_cd"]
+    static COOLDOWN_DISPLAY_LABELS := [
+        "Sempre visível (mostra contagem)",
+        "Exibir somente quando pronto (zerado)",
+        "Sumir ao acionar e voltar em fade carregando"
+    ]
 
     baseDir := ""
     profilesDir := ""
@@ -34,7 +40,8 @@ class ConfigManager {
             "enableWinMM", 0,
             "ignoreXInputHid", 1,
             "rotationLocked", 0,
-            "gridSize", 20
+            "gridSize", 20,
+            "mainWindowOpacity", 88
         )
         if FileExist(this.settingsPath) {
             try {
@@ -171,6 +178,8 @@ class ConfigManager {
                 this._RemoveOverrideReferences(removedId)
                 this.RemoveRotationWindowPos(removedId)
                 this._RemoveLayoutReferences(removedId)
+                this._RemoveWidgetPackReferences(removedId)
+                this._RemoveWidgetGroupReferences(removedId)
             }
             this.SaveProfile()
             return true
@@ -263,6 +272,15 @@ class ConfigManager {
         return allowEmpty ? "" : "circle"
     }
 
+    static NormalizeCooldownDisplayMode(mode) {
+        m := StrLower(Trim(String(mode)))
+        for code in ConfigManager.COOLDOWN_DISPLAY_MODES {
+            if (code = m)
+                return code
+        }
+        return "always"
+    }
+
     static CreateStandaloneWidgetMapping(name := "Novo Widget") {
         act := ConfigManager.CreateDefaultAction()
         act["triggerMode"] := "tap"
@@ -276,6 +294,8 @@ class ConfigManager {
             "inputId", "HUD_" A_TickCount "_" Random(100, 999),
             "inputLabel", "Somente Tela/Teclado",
             "enabled", 1,
+            "widgetIcon", "",
+            "widgetVisible", 0,
             "action", act
         )
     }
@@ -379,6 +399,16 @@ class ConfigManager {
         return Max(5, Min(100, Integer(this.settings.Get("gridSize", 20))))
     }
 
+    GetMainWindowOpacity() {
+        return Max(65, Min(100, Integer(this.settings.Get("mainWindowOpacity", 88))))
+    }
+
+    SetMainWindowOpacity(pct) {
+        this.settings["mainWindowOpacity"] := Max(65, Min(100, Integer(pct)))
+        this.SaveSettings()
+        return this.settings["mainWindowOpacity"]
+    }
+
     ListRotationLayouts() {
         this._EnsureRotationConfig()
         names := []
@@ -437,6 +467,280 @@ class ConfigManager {
         }
     }
 
+    ListWidgetPacks() {
+        this._EnsureRotationConfig()
+        names := []
+        for k, _ in this.currentProfile["widgetPacks"]
+            names.Push(k)
+        return names
+    }
+
+    GetWidgetPack(name) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !this.currentProfile["widgetPacks"].Has(clean))
+            return ""
+        return this.currentProfile["widgetPacks"][clean]
+    }
+
+    SaveWidgetPack(name, widgetIds) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !(widgetIds is Array))
+            return false
+        dedup := []
+        seen := Map()
+        for id in widgetIds {
+            sid := Trim(String(id))
+            if (sid != "" && !seen.Has(sid)) {
+                seen[sid] := true
+                dedup.Push(sid)
+            }
+        }
+        this.currentProfile["widgetPacks"][clean] := dedup
+        this.SaveProfile()
+        return true
+    }
+
+    RenameWidgetPack(oldName, newName) {
+        this._EnsureRotationConfig()
+        oldClean := Trim(String(oldName))
+        newClean := Trim(String(newName))
+        if (oldClean = "" || newClean = "" || oldClean = newClean)
+            return false
+        packs := this.currentProfile["widgetPacks"]
+        if (!packs.Has(oldClean) || packs.Has(newClean))
+            return false
+        packs[newClean] := packs[oldClean]
+        packs.Delete(oldClean)
+        if (this.currentProfile.Get("activeWidgetPack", "") = oldClean)
+            this.currentProfile["activeWidgetPack"] := newClean
+        this.SaveProfile()
+        return true
+    }
+
+    DeleteWidgetPack(name) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "" || !this.currentProfile["widgetPacks"].Has(clean))
+            return false
+        this.currentProfile["widgetPacks"].Delete(clean)
+        if (this.currentProfile.Get("activeWidgetPack", "") = clean)
+            this.currentProfile["activeWidgetPack"] := ""
+        this.SaveProfile()
+        return true
+    }
+
+    GetActiveWidgetPackName() {
+        this._EnsureRotationConfig()
+        return this.currentProfile.Get("activeWidgetPack", "")
+    }
+
+    SetActiveWidgetPackName(name) {
+        this._EnsureRotationConfig()
+        this.currentProfile["activeWidgetPack"] := Trim(String(name))
+        this.SaveProfile()
+    }
+
+    _RemoveWidgetPackReferences(removedId) {
+        this._EnsureRotationConfig()
+        for _, ids in this.currentProfile["widgetPacks"] {
+            if !(ids is Array)
+                continue
+            idx := ids.Length
+            while (idx >= 1) {
+                if (ids[idx] = removedId)
+                    ids.RemoveAt(idx)
+                idx -= 1
+            }
+        }
+    }
+
+    ; =========================================================================
+    ; GRUPOS HIERÁRQUICOS DE WIDGETS (ESTILO WEAKAURAS)
+    ; =========================================================================
+    ListWidgetGroups() {
+        this._EnsureRotationConfig()
+        return this.currentProfile["widgetGroups"]
+    }
+
+    GetWidgetGroup(groupId) {
+        this._EnsureRotationConfig()
+        gid := Trim(String(groupId))
+        if (gid = "")
+            return ""
+        for grp in this.currentProfile["widgetGroups"] {
+            if (grp is Map && grp.Get("id", "") = gid)
+                return grp
+        }
+        return ""
+    }
+
+    FindWidgetGroupId(mappingId) {
+        this._EnsureRotationConfig()
+        mid := Trim(String(mappingId))
+        if (mid = "")
+            return ""
+        for grp in this.currentProfile["widgetGroups"] {
+            if !(grp is Map) || !grp.Has("widgetIds") || !(grp["widgetIds"] is Array)
+                continue
+            for id in grp["widgetIds"] {
+                if (id = mid)
+                    return grp.Get("id", "")
+            }
+        }
+        return ""
+    }
+
+    CreateWidgetGroup(name) {
+        this._EnsureRotationConfig()
+        clean := Trim(String(name))
+        if (clean = "")
+            clean := "Grupo " (this.currentProfile["widgetGroups"].Length + 1)
+        grp := Map(
+            "id", "grp_" A_TickCount "_" Random(1000, 9999),
+            "name", clean,
+            "expanded", 1,
+            "visible", 0,
+            "scale", 100,
+            "dragTogether", 1,
+            "icon", "",
+            "widgetIds", []
+        )
+        this.currentProfile["widgetGroups"].Push(grp)
+        this.SaveProfile()
+        return grp
+    }
+
+    RenameWidgetGroup(groupId, newName) {
+        clean := Trim(String(newName))
+        if (clean = "")
+            return false
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["name"] := clean
+        this.SaveProfile()
+        return true
+    }
+
+    DeleteWidgetGroup(groupId) {
+        this._EnsureRotationConfig()
+        gid := Trim(String(groupId))
+        groups := this.currentProfile["widgetGroups"]
+        for idx, grp in groups {
+            if (grp is Map && grp.Get("id", "") = gid) {
+                groups.RemoveAt(idx)
+                this.SaveProfile()
+                return true
+            }
+        }
+        return false
+    }
+
+    MoveWidgetToGroup(mappingId, targetGroupId := "") {
+        this._EnsureRotationConfig()
+        mid := Trim(String(mappingId))
+        if (mid = "" || !(this.FindMappingById(mid) is Map))
+            return false
+
+        tgid := Trim(String(targetGroupId))
+        targetGrp := ""
+        if (tgid != "") {
+            targetGrp := this.GetWidgetGroup(tgid)
+            if !(targetGrp is Map)
+                return false
+        }
+
+        ; Remove de qualquer grupo atual (pertencimento exclusivo)
+        this._RemoveWidgetGroupReferences(mid)
+
+        if (targetGrp is Map) {
+            targetGrp["widgetIds"].Push(mid)
+            targetGrp["expanded"] := 1
+        }
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupScale(groupId, scalePct) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["scale"] := Max(40, Min(200, Integer(scalePct)))
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupExpanded(groupId, expanded) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["expanded"] := expanded ? 1 : 0
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupVisible(groupId, visible) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["visible"] := visible ? 1 : 0
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupDragTogether(groupId, enabled) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["dragTogether"] := enabled ? 1 : 0
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupIcon(groupId, iconPath) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["icon"] := Trim(String(iconPath))
+        this.SaveProfile()
+        return true
+    }
+
+    SetWidgetVisible(mappingId, visible) {
+        m := this.FindMappingById(mappingId)
+        if !(m is Map)
+            return false
+        m["widgetVisible"] := visible ? 1 : 0
+        this.SaveProfile()
+        return true
+    }
+
+    SetWidgetIcon(mappingId, iconPath) {
+        m := this.FindMappingById(mappingId)
+        if !(m is Map)
+            return false
+        m["widgetIcon"] := Trim(String(iconPath))
+        this.SaveProfile()
+        return true
+    }
+
+    _RemoveWidgetGroupReferences(removedId) {
+        this._EnsureRotationConfig()
+        for grp in this.currentProfile["widgetGroups"] {
+            if !(grp is Map) || !grp.Has("widgetIds") || !(grp["widgetIds"] is Array)
+                continue
+            ids := grp["widgetIds"]
+            idx := ids.Length
+            while (idx >= 1) {
+                if (ids[idx] = removedId)
+                    ids.RemoveAt(idx)
+                idx -= 1
+            }
+        }
+    }
+
     _EnsureRotationConfig() {
         if !this.currentProfile.Has("rotation") || !(this.currentProfile["rotation"] is Map)
             this.currentProfile["rotation"] := Map()
@@ -452,6 +756,59 @@ class ConfigManager {
             this.currentProfile["rotationLayouts"] := Map()
         if !this.currentProfile.Has("activeRotationLayout")
             this.currentProfile["activeRotationLayout"] := ""
+        if !this.currentProfile.Has("widgetPacks") || !(this.currentProfile["widgetPacks"] is Map)
+            this.currentProfile["widgetPacks"] := Map()
+        if !this.currentProfile.Has("activeWidgetPack")
+            this.currentProfile["activeWidgetPack"] := ""
+        if !this.currentProfile.Has("widgetGroups") || !(this.currentProfile["widgetGroups"] is Array) {
+            this.currentProfile["widgetGroups"] := []
+            ; Migração única de widgetPacks legados para widgetGroups (respeitando pertencimento exclusivo)
+            assigned := Map()
+            for packName, ids in this.currentProfile["widgetPacks"] {
+                if !(ids is Array)
+                    continue
+                migratedIds := []
+                for wid in ids {
+                    sid := Trim(String(wid))
+                    if (sid != "" && !assigned.Has(sid)) {
+                        assigned[sid] := true
+                        migratedIds.Push(sid)
+                    }
+                }
+                this.currentProfile["widgetGroups"].Push(Map(
+                    "id", "grp_" A_TickCount "_" Random(1000, 9999) "_" this.currentProfile["widgetGroups"].Length,
+                    "name", String(packName),
+                    "expanded", 1,
+                    "visible", 0,
+                    "scale", 100,
+                    "dragTogether", 1,
+                    "icon", "",
+                    "widgetIds", migratedIds
+                ))
+            }
+        } else {
+            for grp in this.currentProfile["widgetGroups"] {
+                if !(grp is Map)
+                    continue
+                if !grp.Has("id") || grp["id"] = ""
+                    grp["id"] := "grp_" A_TickCount "_" Random(1000, 9999)
+                if !grp.Has("name")
+                    grp["name"] := "Grupo"
+                if !grp.Has("expanded")
+                    grp["expanded"] := 1
+                if !grp.Has("visible")
+                    grp["visible"] := 0
+                if !grp.Has("scale")
+                    grp["scale"] := 100
+                grp["scale"] := Max(40, Min(200, Integer(grp["scale"])))
+                if !grp.Has("dragTogether")
+                    grp["dragTogether"] := 1
+                if !grp.Has("icon")
+                    grp["icon"] := ""
+                if !grp.Has("widgetIds") || !(grp["widgetIds"] is Array)
+                    grp["widgetIds"] := []
+            }
+        }
     }
 
     FindMappingIndexBySignal(backend, deviceId, inputId) {
@@ -475,9 +832,15 @@ class ConfigManager {
             "steps", [],
             "syncRotation", 0,
             "rotationCircleSize", 50,
+            "widgetWidth", 50,
+            "widgetHeight", 50,
+            "widgetLockRatio", 1,
+            "widgetOpacity", 50,
             "rotationOrientation", "vertical",
             "widgetShape", "circle",
             "cooldownSec", 0,
+            "cooldownDisplayMode", "always",
+            "fadeDurationMs", 300,
             "circleText", "",
             "circleColor", "",
             "circleActiveColor", "",

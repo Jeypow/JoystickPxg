@@ -16,15 +16,17 @@ class RotationManager {
     executor := ""
     onChangeCallback := ""
     onNewWidgetCallback := ""
+    onManagePacksCallback := ""
     windows := Map() ; mappingId -> RotationWindow
     gridOverlay := ""
     gridEnabled := false
 
-    __New(config, executor, onChangeCallback := "", onNewWidgetCallback := "") {
+    __New(config, executor, onChangeCallback := "", onNewWidgetCallback := "", onManagePacksCallback := "") {
         this.config := config
         this.executor := executor
         this.onChangeCallback := onChangeCallback
         this.onNewWidgetCallback := onNewWidgetCallback
+        this.onManagePacksCallback := onManagePacksCallback
         this.gridOverlay := GridOverlay(this.config.GetGridSize())
     }
 
@@ -188,10 +190,18 @@ class RotationManager {
     ; =========================================================================
     ; ABERTURA E CONTROLE DE JANELAS
     ; =========================================================================
-    OpenWindow(mappingId, defaultX := "", defaultY := "") {
+    OpenWindow(mappingId, defaultX := "", defaultY := "", autoPromote := false) {
         if (mappingId = "")
             return false
         m := this.config.FindMappingById(mappingId)
+        if !(m is Map)
+            return false
+        if (autoPromote && !ConfigManager.IsRotationSyncedMacro(m)) {
+            if (RotationManager._CanPromoteToWidget(m)) {
+                m["action"]["syncRotation"] := 1
+                this.config.SaveProfile()
+            }
+        }
         if !ConfigManager.IsRotationSyncedMacro(m)
             return false
         steps := ConfigManager.GetWidgetItems(m)
@@ -217,10 +227,21 @@ class RotationManager {
             ObjBindMethod(this, "ToggleGrid"),
             ObjBindMethod(this, "IsGridEnabled")
         )
+        w.SetGroupDragHook(ObjBindMethod(this, "_OnWindowDragDelta"))
         this.windows[mappingId] := w
         w.Show(defaultX, defaultY)
         this._NotifyChanged()
         return true
+    }
+
+    static _CanPromoteToWidget(mapping) {
+        if !(mapping is Map) || !mapping.Has("action") || !(mapping["action"] is Map)
+            return false
+        act := mapping["action"]
+        t := act.Get("type", "key")
+        if (t = "macro")
+            return (act.Get("triggerMode", "") = "step_cycle" && ConfigManager.GetActionableSteps(act.Get("steps", [])).Length > 0)
+        return (t = "key" || t = "combo" || t = "mouse")
     }
 
     CloseWindow(mappingId) {
@@ -235,10 +256,17 @@ class RotationManager {
         return true
     }
 
-    ToggleWindow(mappingId) {
-        if (this.IsWindowOpen(mappingId))
-            return this.CloseWindow(mappingId)
-        return this.OpenWindow(mappingId)
+    ToggleWindow(mappingId, persistStandalone := true) {
+        if (this.IsWindowOpen(mappingId)) {
+            ok := this.CloseWindow(mappingId)
+            if (ok && persistStandalone && this.config.FindWidgetGroupId(mappingId) = "")
+                this.config.SetWidgetVisible(mappingId, false)
+            return ok
+        }
+        ok := this.OpenWindow(mappingId, "", "", true)
+        if (ok && persistStandalone && this.config.FindWidgetGroupId(mappingId) = "")
+            this.config.SetWidgetVisible(mappingId, true)
+        return ok
     }
 
     OpenAll() {
@@ -429,6 +457,290 @@ class RotationManager {
     }
 
     ; =========================================================================
+    ; GRUPOS HIERÁRQUICOS DE WIDGETS (ESTILO WEAKAURAS)
+    ; =========================================================================
+    OpenGroup(groupId, replaceExisting := false) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return 0
+        ids := grp.Get("widgetIds", [])
+        if !(ids is Array)
+            return 0
+
+        targetSet := Map()
+        for wid in ids
+            targetSet[wid] := true
+
+        if (replaceExisting) {
+            toClose := []
+            for mid, _ in this.windows {
+                if !targetSet.Has(mid)
+                    toClose.Push(mid)
+            }
+            for mid in toClose
+                this.CloseWindow(mid)
+            for other in this.config.ListWidgetGroups() {
+                if (other is Map && other["id"] != groupId && other.Get("visible", 0))
+                    this.config.SetGroupVisible(other["id"], false)
+            }
+        }
+
+        opened := 0
+        col := 0
+        row := 0
+        maxX := Max(400, A_ScreenWidth - 140)
+        for wid in ids {
+            if (this.IsWindowOpen(wid)) {
+                opened += 1
+                col += 1
+                continue
+            }
+            defX := 80 + (col * 100)
+            defY := 80 + (row * 120)
+            if (defX > maxX) {
+                col := 0
+                row += 1
+                defX := 80
+                defY := 80 + (row * 120)
+            }
+            if (this.OpenWindow(wid, defX, defY, true)) {
+                opened += 1
+                col += 1
+            }
+        }
+
+        this.config.SetGroupVisible(groupId, true)
+        if (this.gridEnabled)
+            this._RaiseAllWindowsAboveGrid()
+        this._NotifyChanged()
+        return opened
+    }
+
+    CloseGroup(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return 0
+        ids := grp.Get("widgetIds", [])
+        closed := 0
+        if (ids is Array) {
+            for wid in ids {
+                if (this.CloseWindow(wid))
+                    closed += 1
+            }
+        }
+        this.config.SetGroupVisible(groupId, false)
+        this._NotifyChanged()
+        return closed
+    }
+
+    ToggleGroupVisible(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        if (grp.Get("visible", 0)) {
+            this.CloseGroup(groupId)
+            return false
+        }
+        this.OpenGroup(groupId, false)
+        return true
+    }
+
+    SetGroupScale(groupId, scalePct) {
+        if !this.config.SetGroupScale(groupId, scalePct)
+            return false
+        grp := this.config.GetWidgetGroup(groupId)
+        if (grp is Map && grp.Has("widgetIds") && grp["widgetIds"] is Array) {
+            for wid in grp["widgetIds"] {
+                if (this.IsWindowOpen(wid))
+                    this.windows[wid].Render()
+            }
+        }
+        this._NotifyChanged()
+        return true
+    }
+
+    MoveGroupByDelta(groupId, dx, dy, persist := true, skipMappingId := "") {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return 0
+        ids := grp.Get("widgetIds", [])
+        if !(ids is Array)
+            return 0
+
+        moved := 0
+        for wid in ids {
+            if (wid = skipMappingId)
+                continue
+            if (this.IsWindowOpen(wid)) {
+                w := this.windows[wid]
+                b := w.GetBounds()
+                w.MoveTo(b.x + Integer(dx), b.y + Integer(dy), persist)
+                moved += 1
+            } else if (persist) {
+                pos := this.config.GetRotationWindowPos(wid)
+                if (pos is Map)
+                    this.config.SetRotationWindowPos(wid, pos["x"] + Integer(dx), pos["y"] + Integer(dy))
+            }
+        }
+        return moved
+    }
+
+    AlignGroupToGrid(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return 0
+        ids := grp.Get("widgetIds", [])
+        if !(ids is Array)
+            return 0
+
+        gs := this.config.GetGridSize()
+        alignTh := Max(RotationManager.SNAP_THRESHOLD, gs)
+        placed := []
+        aligned := 0
+        for wid in ids {
+            if (!this.IsWindowOpen(wid))
+                continue
+            w := this.windows[wid]
+            b := w.GetBounds()
+            snapped := RotationManager.ComputeSnappedPos(b.x, b.y, b.w, b.h, placed, gs, alignTh)
+            w.MoveTo(snapped.x, snapped.y, true)
+            placed.Push({ x: snapped.x, y: snapped.y, w: b.w, h: b.h })
+            aligned += 1
+        }
+        return aligned
+    }
+
+    RestoreVisibleWidgets() {
+        restored := 0
+        ; 1) Reabre todos os grupos marcados como visible=1
+        for grp in this.config.ListWidgetGroups() {
+            if (grp is Map && grp.Get("visible", 0)) {
+                ids := grp.Get("widgetIds", [])
+                if (ids is Array) {
+                    col := 0
+                    for wid in ids {
+                        if (!this.IsWindowOpen(wid) && this.OpenWindow(wid, 80 + (col * 90), 80, false)) {
+                            restored += 1
+                            col += 1
+                        }
+                    }
+                }
+            }
+        }
+        ; 2) Reabre widgets soltos (sem grupo) marcados como widgetVisible=1
+        col2 := 0
+        for m in this.config.GetMappings() {
+            if !(m is Map)
+                continue
+            mid := m.Get("id", "")
+            if (mid = "" || this.config.FindWidgetGroupId(mid) != "")
+                continue
+            if (m.Get("widgetVisible", 0) && !this.IsWindowOpen(mid)) {
+                if (this.OpenWindow(mid, 80 + (col2 * 90), 200, false)) {
+                    restored += 1
+                    col2 += 1
+                }
+            }
+        }
+        return restored
+    }
+
+    _OnWindowDragDelta(mappingId, dx, dy, isFinal) {
+        gid := this.config.FindWidgetGroupId(mappingId)
+        if (gid = "")
+            return
+        grp := this.config.GetWidgetGroup(gid)
+        if !(grp is Map) || !grp.Get("dragTogether", 1)
+            return
+        this.MoveGroupByDelta(gid, dx, dy, isFinal, mappingId)
+    }
+
+    ; =========================================================================
+    ; PACOTES (PASTAS) DE WIDGETS
+    ; =========================================================================
+    OpenPack(name, replaceExisting := true) {
+        ids := this.config.GetWidgetPack(name)
+        if !(ids is Array)
+            return false
+
+        targetSet := Map()
+        orderedValid := []
+        for id in ids {
+            m := this.config.FindMappingById(id)
+            if (ConfigManager.IsRotationSyncedMacro(m) && ConfigManager.GetWidgetItems(m).Length > 0) {
+                if !targetSet.Has(id) {
+                    targetSet[id] := true
+                    orderedValid.Push(id)
+                }
+            }
+        }
+
+        if (replaceExisting) {
+            toClose := []
+            for mid, w in this.windows {
+                if (!targetSet.Has(mid))
+                    toClose.Push(mid)
+            }
+            for mid in toClose {
+                w := this.windows[mid]
+                this.windows.Delete(mid)
+                w.onCloseCallback := ""
+                if (w.IsOpen())
+                    w.Close()
+            }
+            this.config.SetActiveWidgetPackName(name)
+        }
+
+        col := 0
+        row := 0
+        maxX := Max(400, A_ScreenWidth - 140)
+        for id in orderedValid {
+            if (this.IsWindowOpen(id)) {
+                col += 1
+                continue
+            }
+            defX := 80 + (col * 100)
+            defY := 80 + (row * 120)
+            if (defX > maxX) {
+                col := 0
+                row += 1
+                defX := 80
+                defY := 80 + (row * 120)
+            }
+            this.OpenWindow(id, defX, defY)
+            col += 1
+        }
+
+        if (this.gridEnabled)
+            this._RaiseAllWindowsAboveGrid()
+
+        this._NotifyChanged()
+        return true
+    }
+
+    ClosePack(name) {
+        ids := this.config.GetWidgetPack(name)
+        if !(ids is Array)
+            return false
+
+        for id in ids {
+            if (this.windows.Has(id)) {
+                w := this.windows[id]
+                this.windows.Delete(id)
+                w.onCloseCallback := ""
+                if (w.IsOpen())
+                    w.Close()
+            }
+        }
+
+        if (this.config.GetActiveWidgetPackName() = name)
+            this.config.SetActiveWidgetPackName("")
+
+        this._NotifyChanged()
+        return true
+    }
+
+    ; =========================================================================
     ; SUBMENU "WIDGETS"
     ; =========================================================================
     BuildMenu(menuObj) {
@@ -436,11 +748,51 @@ class RotationManager {
 
         list := this.GetRotationMappings()
         openCnt := this.GetOpenCount()
+        packs := this.config.ListWidgetPacks()
+        activePack := this.config.GetActiveWidgetPackName()
 
         if (this.onNewWidgetCallback) {
             menuObj.Add("+ Novo Widget (Tela / Teclado)...", (*) => this.onNewWidgetCallback.Call())
             menuObj.Add()
         }
+
+        ; Pacotes diretos para troca em 1 clique
+        if (packs.Length > 0) {
+            for pName in packs {
+                pIds := this.config.GetWidgetPack(pName)
+                pCnt := (pIds is Array) ? pIds.Length : 0
+                pLabel := "📁 " pName " (" pCnt ")"
+                captured := pName
+                menuObj.Add(pLabel, ((n, *) => this.OpenPack(n, true)).Bind(captured))
+                if (pName = activePack)
+                    menuObj.Check(pLabel)
+            }
+        }
+
+        ; Submenu Pacotes de Widgets (Gerenciar, Abrir junto / Somar, Fechar pacote)
+        packsMenu := Menu()
+        if (this.onManagePacksCallback)
+            packsMenu.Add("Gerenciar pacotes / pastas...", (*) => this.onManagePacksCallback.Call())
+        if (packs.Length > 0) {
+            if (this.onManagePacksCallback)
+                packsMenu.Add()
+            addMenu := Menu()
+            closeMenu := Menu()
+            for pName in packs {
+                capturedAdd := pName
+                addMenu.Add(pName, ((n, *) => this.OpenPack(n, false)).Bind(capturedAdd))
+                capturedClose := pName
+                closeMenu.Add(pName, ((n, *) => this.ClosePack(n)).Bind(capturedClose))
+            }
+            packsMenu.Add("Abrir junto (somar)", addMenu)
+            packsMenu.Add("Fechar pacote", closeMenu)
+        } else if (!this.onManagePacksCallback) {
+            packsMenu.Add("(Nenhum pacote criado)", (*) => "")
+            packsMenu.Disable("(Nenhum pacote criado)")
+        }
+        menuObj.Add("Pacotes de Widgets", packsMenu)
+
+        menuObj.Add()
 
         lblOpenAll := "Abrir todos os widgets (" list.Length ")"
         menuObj.Add(lblOpenAll, (*) => this.OpenAll())
@@ -495,23 +847,25 @@ class RotationManager {
 
         menuObj.Add()
 
+        ; Submenu de Widgets individuais (mantém o menu principal enxuto mesmo com muitos widgets)
+        indivMenu := Menu()
         if (list.Length = 0) {
             hint := "(Nenhum widget ativo — marque 'Exibir como Widget' ou clique em '+ Novo Widget')"
-            menuObj.Add(hint, (*) => "")
-            menuObj.Disable(hint)
-            return
+            indivMenu.Add(hint, (*) => "")
+            indivMenu.Disable(hint)
+        } else {
+            for idx, m in list {
+                mid := m.Get("id", "")
+                items := ConfigManager.GetWidgetItems(m)
+                suffix := (items.Length = 1) ? "1 item" : (items.Length " itens")
+                itemLabel := idx ". " m.Get("name", "Widget") "  (" suffix ")"
+                capturedId := mid
+                indivMenu.Add(itemLabel, ((id, *) => this.ToggleWindow(id)).Bind(capturedId))
+                if (this.IsWindowOpen(mid))
+                    indivMenu.Check(itemLabel)
+            }
         }
-
-        for idx, m in list {
-            mid := m.Get("id", "")
-            items := ConfigManager.GetWidgetItems(m)
-            suffix := (items.Length = 1) ? "1 item" : (items.Length " itens")
-            itemLabel := idx ". " m.Get("name", "Widget") "  (" suffix ")"
-            capturedId := mid
-            menuObj.Add(itemLabel, ((id, *) => this.ToggleWindow(id)).Bind(capturedId))
-            if (this.IsWindowOpen(mid))
-                menuObj.Check(itemLabel)
-        }
+        menuObj.Add("Widgets individuais (" list.Length ")", indivMenu)
     }
 
     _OnWindowClosed(mappingId) {

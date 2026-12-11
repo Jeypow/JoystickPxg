@@ -1,8 +1,13 @@
 #Requires AutoHotkey v2.0
 
 /**
- * Janela principal do JoystickPxg (inspirada no JoyToKey, com detecção dinâmica
- * de botões em qualquer dispositivo e editor completo de teclas, combos, mouse e macros).
+ * Janela principal do JoystickPxg — Central Unificada estilo WeakAuras.
+ *
+ * - Paleta estrita de 3 cores (Slate escuro #1E293B/#334155, Verde #22C55E, Claro #F1F5F9/#94A3B8).
+ * - Fundo levemente transparente configurável (padrão 88%).
+ * - Esquerda: SidebarTree com Grupos expansíveis, busca, ícones customizáveis e drag-and-drop.
+ * - Direita: InspectorPanel contextual com abas para Grupo ou Widget.
+ * - Reabre automaticamente grupos e widgets marcados como visíveis ao iniciar ou trocar de perfil.
  */
 class MainWindow {
     config := ""
@@ -14,17 +19,26 @@ class MainWindow {
     edtTargetWin := ""
     ddlSendMode := ""
     edtDeadzone := ""
+    sldWinOpacity := ""
+    lblWinOpacity := ""
     btnToggleActive := ""
-    lblBanner := ""
-    lvMappings := ""
+    btnGridToggle := ""
+    btnLockToggle := ""
+    btnMonitor := ""
+    btnTray := ""
+    lblStatusBadge := ""
     sb := ""
 
+    sidebar := ""
+    inspector := ""
+
     _detectDlg := ""
-    _actionEd := ""
+    _rebindTargetId := ""
     _monitorDlg := ""
+    _packsDlg := ""
+    _restoredOnce := false
     rotationMgr := ""
     rotationMenu := ""
-    _pressedRows := Map()
 
     __New(config, executor) {
         this.config := config
@@ -32,8 +46,9 @@ class MainWindow {
         this.rotationMgr := RotationManager(
             this.config,
             this.executor,
-            ObjBindMethod(this, "_RefreshRotationMenu"),
-            ObjBindMethod(this, "_CreateNewWidget")
+            ObjBindMethod(this, "_OnRotationManagerChanged"),
+            ObjBindMethod(this, "_CreateNewWidget"),
+            ObjBindMethod(this, "_OpenWidgetPacksDialog")
         )
         if (this.executor) {
             this.executor.stepCycleCallback := ObjBindMethod(this, "_OnMacroStepExecuted")
@@ -51,7 +66,12 @@ class MainWindow {
     }
 
     Show() {
-        this.gui.Show("w920 h580")
+        this.gui.Show("w1060 h640")
+        ThemeHelper.SetWindowOpacity(this.gui, this.config.GetMainWindowOpacity())
+        if (!this._restoredOnce && this.rotationMgr) {
+            this._restoredOnce := true
+            this.rotationMgr.RestoreVisibleWidgets()
+        }
         this.RefreshUI()
     }
 
@@ -72,16 +92,41 @@ class MainWindow {
         this.edtTargetWin.Value := this.config.currentProfile.Get("targetWindow", "")
         this.ddlSendMode.Choose(this.config.settings.Get("sendMode", "Event") = "Input" ? 2 : 1)
         this.edtDeadzone.Value := String(this.config.settings.Get("deadzonePercent", 35))
-        this._RefreshMappingsList()
+
+        winOp := this.config.GetMainWindowOpacity()
+        this.sldWinOpacity.Value := winOp
+        this.lblWinOpacity.Text := winOp "%"
+        ThemeHelper.SetWindowOpacity(this.gui, winOp)
+
+        this._RefreshTreeAndInspector(true)
         this._UpdateActiveBanner()
+        this._UpdateQuickButtons()
         this._UpdateStatusBar()
+        this._RefreshRotationMenu()
+    }
+
+    GetMappingDisplaySummary(mappingId) {
+        if (this.sidebar) {
+            lbl := this.sidebar.GetMappingNodeLabel(mappingId)
+            if (lbl != "")
+                return lbl
+        }
+        m := this.config.FindMappingById(mappingId)
+        if !(m is Map)
+            return ""
+        act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
+        ovAct := this.executor ? this.executor.GetActiveOverrideAction(mappingId) : ""
+        shownAct := (ovAct is Map) ? ovAct : act
+        return (ovAct is Map)
+            ? ("⚡ [Troca] " ConfigManager.FormatActionSummary(shownAct))
+            : ConfigManager.FormatActionSummary(shownAct)
     }
 
     _BuildGui() {
-        g := Gui("+MinSize840x500", "JoystickPxg — Mapeador Universal de Controle para Teclado")
-        g.SetFont("s9", "Segoe UI")
-        g.BackColor := "F8FAFC"
+        g := Gui("+Resize +MinSize920x560", "JoystickPxg — Central de Widgets, Grupos & Controle")
+        ThemeHelper.ApplyDarkWindow(g, this.config.GetMainWindowOpacity())
         g.OnEvent("Close", (*) => this._OnExitApp())
+        g.OnEvent("Size", (guiObj, minMax, w, h) => this._OnResize(minMax, w, h))
 
         ; =====================================================================
         ; BARRA DE MENU
@@ -92,99 +137,125 @@ class MainWindow {
         mb.Add("Widgets", this.rotationMenu)
         g.MenuBar := mb
 
-        ; =====================================================================
-        ; LINHA 1: PERFIS E CONFIGURAÇÕES RÁPIDAS
-        ; =====================================================================
-        g.AddGroupBox("x12 y8 w896 h62", "Perfil e Configurações")
-
-        g.AddText("x24 y34 w40", "Perfil:")
-        this.ddlProfile := g.AddDropDownList("x66 y30 w145")
-        this.ddlProfile.OnEvent("Change", (*) => this._OnProfileChanged())
-
-        btnNewProf := g.AddButton("x216 y29 w55 h24", "Novo")
-        btnNewProf.OnEvent("Click", (*) => this._OnNewProfile())
-
-        btnDelProf := g.AddButton("x275 y29 w60 h24", "Excluir")
-        btnDelProf.OnEvent("Click", (*) => this._OnDeleteProfile())
-
-        g.AddText("x348 y34 w112", "Janela alvo (opc.):")
-        this.edtTargetWin := g.AddEdit("x460 y31 w125", "")
-        btnSaveTarget := g.AddButton("x590 y30 w52 h24", "Aplicar")
-        btnSaveTarget.OnEvent("Click", (*) => this._OnSaveQuickSettings())
-
-        g.AddText("x654 y34 w38", "Envio:")
-        this.ddlSendMode := g.AddDropDownList("x694 y30 w100 Choose1", ["Event (Jogos)", "Input (Rápido)"])
-        this.ddlSendMode.OnEvent("Change", (*) => this._OnSaveQuickSettings())
-
-        g.AddText("x802 y34 w58", "Deadzone:")
-        this.edtDeadzone := g.AddEdit("x860 y31 w36 Number", "35")
-        this.edtDeadzone.OnEvent("LoseFocus", (*) => this._OnSaveQuickSettings())
+        surf := "Background" ThemeHelper.COLOR_SURFACE " c" ThemeHelper.COLOR_TEXT
+        muted := "c" ThemeHelper.COLOR_MUTED
 
         ; =====================================================================
-        ; LINHA 2: BANNER DE STATUS E BOTÃO LIGAR/PAUSAR
+        ; LINHA 1: STATUS, ATIVAR/PAUSAR, GRID, TRAVA, MONITOR E BANDEJA
         ; =====================================================================
-        g.SetFont("s10 Bold", "Segoe UI")
-        this.lblBanner := g.AddText("x12 y78 w645 h34 Border +0x200 BackgroundE8F8F0 c0F5132", "  ● ATIVO — Mapeamentos em execução (Ctrl+Alt+P para pausar)")
-        g.SetFont("s9 Norm", "Segoe UI")
+        g.SetFont("s9 Bold c" ThemeHelper.COLOR_TEXT, "Segoe UI")
+        this.lblStatusBadge := g.AddText("x12 y8 w460 h28 Border +0x200 Background" ThemeHelper.COLOR_SURFACE " c" ThemeHelper.COLOR_ACCENT,
+            "  ● ATIVO — Global  |  Ctrl+Alt+P")
+        g.SetFont("s9 Norm c" ThemeHelper.COLOR_TEXT, "Segoe UI")
 
-        this.btnToggleActive := g.AddButton("x665 y78 w125 h34", "Pausar (Ctrl+Alt+P)")
+        this.btnToggleActive := g.AddButton("x478 y8 w92 h28", "Pausar")
         this.btnToggleActive.OnEvent("Click", (*) => this.ToggleActive())
+        ThemeHelper.ApplyDarkButton(this.btnToggleActive)
 
-        btnTray := g.AddButton("x796 y78 w112 h34", "Bandeja (Ocultar)")
-        btnTray.OnEvent("Click", (*) => this.HideToTray())
+        this.btnGridToggle := g.AddButton("x576 y8 w96 h28", "Grid: OFF")
+        this.btnGridToggle.OnEvent("Click", (*) => this._OnToggleGrid())
+        ThemeHelper.ApplyDarkButton(this.btnGridToggle)
 
-        ; =====================================================================
-        ; LINHA 3: BARRA DE AÇÕES PRINCIPAIS
-        ; =====================================================================
-        g.SetFont("s9 Bold", "Segoe UI")
-        btnDetect := g.AddButton("x12 y120 w178 h32", "+ Detectar Botão")
-        btnDetect.OnEvent("Click", (*) => this._OpenDetectDialog())
+        this.btnLockToggle := g.AddButton("x678 y8 w112 h28", "Destravado")
+        this.btnLockToggle.OnEvent("Click", (*) => this._OnToggleLock())
+        ThemeHelper.ApplyDarkButton(this.btnLockToggle)
 
-        btnNewWidget := g.AddButton("x196 y120 w128 h32", "+ Novo Widget")
-        btnNewWidget.OnEvent("Click", (*) => this._CreateNewWidget())
-        g.SetFont("s9 Norm", "Segoe UI")
+        this.btnMonitor := g.AddButton("x796 y8 w122 h28", "Monitor HID")
+        this.btnMonitor.OnEvent("Click", (*) => this._OpenDeviceMonitor())
+        ThemeHelper.ApplyDarkButton(this.btnMonitor)
 
-        btnEdit := g.AddButton("x330 y120 w92 h32", "Editar Ação")
-        btnEdit.OnEvent("Click", (*) => this._EditSelectedMapping())
-
-        btnToggleRow := g.AddButton("x428 y120 w108 h32", "Ativar / Desativar")
-        btnToggleRow.OnEvent("Click", (*) => this._ToggleSelectedMapping())
-
-        btnDup := g.AddButton("x542 y120 w72 h32", "Duplicar")
-        btnDup.OnEvent("Click", (*) => this._DuplicateSelectedMapping())
-
-        btnDel := g.AddButton("x620 y120 w74 h32", "Remover")
-        btnDel.OnEvent("Click", (*) => this._RemoveSelectedMapping())
-
-        btnMonitor := g.AddButton("x710 y120 w198 h32", "Monitor ao Vivo (Debug HID)")
-        btnMonitor.OnEvent("Click", (*) => this._OpenDeviceMonitor())
+        this.btnTray := g.AddButton("x924 y8 w122 h28", "Ocultar Bandeja")
+        this.btnTray.OnEvent("Click", (*) => this.HideToTray())
+        ThemeHelper.ApplyDarkButton(this.btnTray)
 
         ; =====================================================================
-        ; TABELA DE MAPEAMENTOS (ESTILO JOYTOKEY COM DESTAQUE EM TEMPO REAL)
+        ; LINHA 2: PERFIL, JANELA ALVO, ENVIO, DEADZONE E TRANSPARÊNCIA DA JANELA
         ; =====================================================================
-        this.lvMappings := g.AddListView("x12 y160 w896 h386 Grid -Multi NoSortHdr", [
-            "Sinal",
-            "Ativo",
-            "Nome do Botão",
-            "Dispositivo",
-            "Motor / Código",
-            "Tipo",
-            "Ação Configurada"
-        ])
-        this.lvMappings.ModifyCol(1, 56)
-        this.lvMappings.ModifyCol(2, 48)
-        this.lvMappings.ModifyCol(3, 140)
-        this.lvMappings.ModifyCol(4, 175)
-        this.lvMappings.ModifyCol(5, 165)
-        this.lvMappings.ModifyCol(6, 78)
-        this.lvMappings.ModifyCol(7, 218)
-        this.lvMappings.OnEvent("DoubleClick", (ctrl, row) => this._EditRow(row))
+        g.AddText("x12 y46 w38 " muted, "Perfil:")
+        this.ddlProfile := g.AddDropDownList("x52 y42 w132")
+        this.ddlProfile.OnEvent("Change", (*) => this._OnProfileChanged())
+        ThemeHelper.ApplyDarkControl(this.ddlProfile)
+
+        btnNewProf := g.AddButton("x188 y41 w46 h24", "+")
+        btnNewProf.OnEvent("Click", (*) => this._OnNewProfile())
+        ThemeHelper.ApplyDarkButton(btnNewProf)
+
+        btnDelProf := g.AddButton("x238 y41 w52 h24", "Excluir")
+        btnDelProf.OnEvent("Click", (*) => this._OnDeleteProfile())
+        ThemeHelper.ApplyDarkButton(btnDelProf)
+
+        g.AddText("x302 y46 w74 " muted, "Janela alvo:")
+        this.edtTargetWin := g.AddEdit("x378 y43 w118 h23 " surf, "")
+        this.edtTargetWin.OnEvent("LoseFocus", (*) => this._OnSaveQuickSettings())
+        ThemeHelper.ApplyDarkControl(this.edtTargetWin)
+
+        btnSaveTarget := g.AddButton("x500 y42 w48 h24", "OK")
+        btnSaveTarget.OnEvent("Click", (*) => this._OnSaveQuickSettings())
+        ThemeHelper.ApplyDarkButton(btnSaveTarget)
+
+        g.AddText("x558 y46 w38 " muted, "Envio:")
+        this.ddlSendMode := g.AddDropDownList("x598 y42 w105 Choose1", ["Event (Jogos)", "Input (Rápido)"])
+        this.ddlSendMode.OnEvent("Change", (*) => this._OnSaveQuickSettings())
+        ThemeHelper.ApplyDarkControl(this.ddlSendMode)
+
+        g.AddText("x712 y46 w26 " muted, "DZ:")
+        this.edtDeadzone := g.AddEdit("x740 y43 w38 h23 Number " surf, "35")
+        this.edtDeadzone.OnEvent("LoseFocus", (*) => this._OnSaveQuickSettings())
+        ThemeHelper.ApplyDarkControl(this.edtDeadzone)
+
+        g.AddText("x788 y46 w78 " muted, "Transp. Tela:")
+        this.sldWinOpacity := g.AddSlider("x866 y42 w132 h24 Range65-100 ToolTip", this.config.GetMainWindowOpacity())
+        this.sldWinOpacity.OnEvent("Change", (*) => this._OnWindowOpacityChanged())
+        g.SetFont("s8 Bold c" ThemeHelper.COLOR_ACCENT, "Segoe UI")
+        this.lblWinOpacity := g.AddText("x1002 y46 w44 Right", this.config.GetMainWindowOpacity() "%")
+        g.SetFont("s9 Norm c" ThemeHelper.COLOR_TEXT, "Segoe UI")
+
+        ; =====================================================================
+        ; CORPO SPLIT-VIEW: ESQUERDA (SIDEBARTREE) + DIREITA (INSPECTORPANEL)
+        ; =====================================================================
+        this.sidebar := SidebarTree(g, this.config, this.rotationMgr, this.executor, Map(
+            "onSelect", ObjBindMethod(this, "_OnSidebarSelect"),
+            "onNewGroup", ObjBindMethod(this, "_OnCreateNewGroup"),
+            "onNewWidget", ObjBindMethod(this, "_CreateNewWidget"),
+            "onNewWidgetInGroup", ObjBindMethod(this, "_CreateNewWidgetInGroup"),
+            "onDetectControl", ObjBindMethod(this, "_OpenDetectDialog"),
+            "onDuplicateWidget", ObjBindMethod(this, "_DuplicateMappingById"),
+            "onDeleteWidget", ObjBindMethod(this, "_RemoveMappingById"),
+            "onDeleteGroup", ObjBindMethod(this, "_DeleteGroupById"),
+            "onStructureChanged", ObjBindMethod(this, "_OnStructureChanged")
+        ))
+
+        this.inspector := InspectorPanel(g, this.config, this.rotationMgr, this.executor, Map(
+            "onTreeRefresh", ObjBindMethod(this, "_OnInspectorTreeRefresh"),
+            "onMappingUpdated", ObjBindMethod(this, "_OnInspectorMappingUpdated"),
+            "onNewWidgetInGroup", ObjBindMethod(this, "_CreateNewWidgetInGroup"),
+            "onDeleteGroup", ObjBindMethod(this, "_DeleteGroupById"),
+            "onDuplicateWidget", ObjBindMethod(this, "_DuplicateMappingById"),
+            "onDeleteWidget", ObjBindMethod(this, "_RemoveMappingById"),
+            "onRebindControl", ObjBindMethod(this, "_OpenRebindDetectDialog"),
+            "onToggleGrid", ObjBindMethod(this, "_OnToggleGrid")
+        ))
 
         ; Barra de status
         this.sb := g.AddStatusBar()
-        this.sb.SetParts(260, 260)
+        this.sb.SetParts(280, 260)
 
         this.gui := g
+    }
+
+    _OnResize(minMax, w, h) {
+        if (minMax = -1 || w < 400 || h < 300)
+            return
+        bodyY := 82
+        bodyH := Max(280, h - bodyY - 28)
+        sideW := Max(240, Min(340, Integer(w * 0.28)))
+        inspX := 12 + sideW + 12
+        inspW := Max(480, w - inspX - 12)
+
+        if (this.sidebar)
+            this.sidebar.Resize(12, bodyY, sideW, bodyH)
+        if (this.inspector)
+            this.inspector.Resize(inspX, bodyY, inspW, bodyH)
     }
 
     _SetupTray() {
@@ -212,35 +283,58 @@ class MainWindow {
         this.ddlProfile.Choose(selIdx)
     }
 
-    _RefreshMappingsList(selectRow := 0) {
-        this.lvMappings.Delete()
-        this._pressedRows := Map()
-        mappings := this.config.GetMappings()
-        for idx, m in mappings {
-            act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
-            ovAct := this.executor ? this.executor.GetActiveOverrideAction(m.Get("id", "")) : ""
-            shownAct := (ovAct is Map) ? ovAct : act
-            actionSummary := (ovAct is Map)
-                ? ("⚡ [Troca] " ConfigManager.FormatActionSummary(shownAct))
-                : ConfigManager.FormatActionSummary(shownAct)
-            enabledTxt := m.Get("enabled", 1) ? "Sim" : "Não"
-            sigTxt := m.Get("backend", "") ": " m.Get("inputId", "")
-            this.lvMappings.Add(,
-                "",
-                enabledTxt,
-                m.Get("name", ""),
-                m.Get("deviceName", ""),
-                sigTxt,
-                ConfigManager.FormatActionType(shownAct),
-                actionSummary
-            )
+    _RefreshTreeAndInspector(preserveSelection := true) {
+        if (this.sidebar) {
+            this.sidebar.Refresh(preserveSelection)
+            sel := this.sidebar.GetSelection()
+            this._OnSidebarSelect(sel.type, sel.id)
         }
-        if (selectRow >= 1 && selectRow <= mappings.Length)
-            this.lvMappings.Modify(selectRow, "Select Focus Vis")
-        this._UpdateStatusBar()
         if (this.rotationMgr)
             this.rotationMgr.SyncAllFromConfig()
+        this._UpdateStatusBar()
         this._RefreshRotationMenu()
+    }
+
+    _RefreshMappingsList(selectRow := 0) {
+        this._RefreshTreeAndInspector(true)
+    }
+
+    _OnSidebarSelect(type, id) {
+        if (!this.inspector)
+            return
+        if (type = "group" && id != "")
+            this.inspector.ShowGroup(id)
+        else if (type = "widget" && id != "")
+            this.inspector.ShowWidget(id)
+        else
+            this.inspector.ShowEmpty()
+    }
+
+    _OnInspectorTreeRefresh() {
+        if (this.sidebar)
+            this.sidebar.Refresh(true)
+        this._UpdateStatusBar()
+        this._RefreshRotationMenu()
+    }
+
+    _OnInspectorMappingUpdated() {
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        this._RefreshRotationMenu()
+    }
+
+    _OnStructureChanged() {
+        this._UpdateStatusBar()
+        this._RefreshRotationMenu()
+    }
+
+    _OnRotationManagerChanged() {
+        this._RefreshRotationMenu()
+        this._UpdateQuickButtons()
+        if (this.sidebar)
+            this.sidebar.Refresh(true)
+        if (this.inspector)
+            this.inspector.SyncCurrentFromConfig()
     }
 
     _RefreshRotationMenu() {
@@ -248,20 +342,25 @@ class MainWindow {
             this.rotationMgr.BuildMenu(this.rotationMenu)
     }
 
+    _UpdateQuickButtons() {
+        if (!this.rotationMgr)
+            return
+        this.btnGridToggle.Text := this.rotationMgr.IsGridEnabled() ? "Grid: ON" : "Grid: OFF"
+        this.btnLockToggle.Text := this.rotationMgr.IsLocked() ? "Travado" : "Destravado"
+    }
+
     _UpdateActiveBanner() {
         if (!this.inputMgr || this.inputMgr.isActive) {
-            this.lblBanner.Opt("BackgroundE8F8F0")
-            this.lblBanner.SetFont("s10 Bold c0F5132", "Segoe UI")
             target := Trim(this.config.currentProfile.Get("targetWindow", ""))
-            scopeTxt := (target = "") ? "Global (qualquer janela)" : "Somente em: " target
-            this.lblBanner.Text := "  ● ATIVO — " scopeTxt "  |  Atalho: Ctrl+Alt+P"
-            this.lblBanner.Redraw()
+            scopeTxt := (target = "") ? "Global" : target
+            this.lblStatusBadge.SetFont("s9 Bold c" ThemeHelper.COLOR_ACCENT, "Segoe UI")
+            this.lblStatusBadge.Text := "  ● ATIVO — " scopeTxt "  |  Ctrl+Alt+P"
+            this.lblStatusBadge.Redraw()
             this.btnToggleActive.Text := "Pausar"
         } else {
-            this.lblBanner.Opt("BackgroundFEF2F2")
-            this.lblBanner.SetFont("s10 Bold c991B1B", "Segoe UI")
-            this.lblBanner.Text := "  ■ PAUSADO — Nenhuma tecla será simulada  |  Atalho: Ctrl+Alt+P"
-            this.lblBanner.Redraw()
+            this.lblStatusBadge.SetFont("s9 Bold c" ThemeHelper.COLOR_MUTED, "Segoe UI")
+            this.lblStatusBadge.Text := "  ■ PAUSADO — Mapeamentos suspensos  |  Ctrl+Alt+P"
+            this.lblStatusBadge.Redraw()
             this.btnToggleActive.Text := "Ativar"
         }
     }
@@ -269,19 +368,21 @@ class MainWindow {
     _UpdateStatusBar() {
         devCount := this.inputMgr ? this.inputMgr.GetAllDevices().Length : 0
         mapCount := this.config.GetMappings().Length
-        this.sb.SetText(" Perfil: " this.config.currentProfileName " (" mapCount " botões)", 1)
+        grpCount := this.config.ListWidgetGroups().Length
+        this.sb.SetText(" Perfil: " this.config.currentProfileName " (" grpCount " grupos, " mapCount " widgets)", 1)
         this.sb.SetText(" Dispositivos detectados: " devCount, 2)
-        this.sb.SetText(" Duplo clique em uma linha para editar a ação", 3)
+        this.sb.SetText(" Arraste widgets entre grupos • Duplo clique alterna na tela", 3)
     }
 
     _OnRowHighlight(rowIdx, isDown) {
-        if (!this.gui || rowIdx < 1 || rowIdx > this.lvMappings.GetCount())
+        if (!this.gui || !this.sidebar)
             return
-        this.lvMappings.Modify(rowIdx, "Col1", isDown ? "● ON" : "")
+        mappings := this.config.GetMappings()
+        if (rowIdx >= 1 && rowIdx <= mappings.Length)
+            this.sidebar.SetPressedHighlight(mappings[rowIdx].Get("id", ""), isDown)
     }
 
     _OnMappingTriggered(mapping) {
-        ; Eventos de rotação de macros cíclicas são notificados via _OnMacroStepExecuted
     }
 
     _OnMacroStepExecuted(mappingId, executedStepIdx, totalSteps) {
@@ -290,27 +391,31 @@ class MainWindow {
     }
 
     _OnOverridesChanged() {
-        if (!this.gui || !this.lvMappings)
-            return
-        mappings := this.config.GetMappings()
-        rowCount := this.lvMappings.GetCount()
-        limit := Min(mappings.Length, rowCount)
-        loop limit {
-            m := mappings[A_Index]
-            act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
-            ovAct := this.executor ? this.executor.GetActiveOverrideAction(m.Get("id", "")) : ""
-            shownAct := (ovAct is Map) ? ovAct : act
-            actionSummary := (ovAct is Map)
-                ? ("⚡ [Troca] " ConfigManager.FormatActionSummary(shownAct))
-                : ConfigManager.FormatActionSummary(shownAct)
-            this.lvMappings.Modify(A_Index, "Col6", ConfigManager.FormatActionType(shownAct))
-            this.lvMappings.Modify(A_Index, "Col7", actionSummary)
-        }
+        if (this.sidebar)
+            this.sidebar.RefreshMappingLabels()
     }
 
     ; =========================================================================
-    ; AÇÕES DE PERFIL E CONFIGURAÇÕES
+    ; AÇÕES RÁPIDAS: GRID, TRAVA, TRANSPARÊNCIA E PERFIS
     ; =========================================================================
+    _OnToggleGrid() {
+        if (this.rotationMgr)
+            this.rotationMgr.ToggleGrid()
+        this._UpdateQuickButtons()
+    }
+
+    _OnToggleLock() {
+        if (this.rotationMgr)
+            this.rotationMgr.ToggleLocked()
+        this._UpdateQuickButtons()
+    }
+
+    _OnWindowOpacityChanged() {
+        val := this.config.SetMainWindowOpacity(Integer(this.sldWinOpacity.Value))
+        this.lblWinOpacity.Text := val "%"
+        ThemeHelper.SetWindowOpacity(this.gui, val)
+    }
+
     _OnProfileChanged() {
         newName := this.ddlProfile.Text
         if (newName = "" || newName = this.config.currentProfileName)
@@ -321,6 +426,8 @@ class MainWindow {
         this.config.LoadProfile(newName)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr)
+            this.rotationMgr.RestoreVisibleWidgets()
         this.RefreshUI()
     }
 
@@ -357,6 +464,8 @@ class MainWindow {
         this.config.DeleteProfile(cur)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr)
+            this.rotationMgr.RestoreVisibleWidgets()
         this.RefreshUI()
     }
 
@@ -378,9 +487,61 @@ class MainWindow {
     }
 
     ; =========================================================================
-    ; MODAIS: DETECTAR, EDITAR E MONITOR
+    ; CRIAÇÃO / EDIÇÃO / EXCLUSÃO DE GRUPOS E WIDGETS
     ; =========================================================================
+    _OnCreateNewGroup() {
+        nextNum := this.config.ListWidgetGroups().Length + 1
+        ib := InputBox("Nome do novo Grupo de Widgets:", "Novo Grupo", "w320 h125", "Grupo " nextNum)
+        if (ib.Result != "OK")
+            return
+        grp := this.config.CreateWidgetGroup(Trim(ib.Value))
+        this._RefreshTreeAndInspector(false)
+        if (this.sidebar && grp is Map) {
+            this.sidebar.SelectItem("group", grp["id"])
+            this._OnSidebarSelect("group", grp["id"])
+        }
+    }
+
+    _DeleteGroupById(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return
+        res := MsgBox("Excluir o grupo '" grp["name"] "'?`n(Os widgets dentro dele não serão excluídos — ficarão em Sem Grupo.)", "Excluir Grupo", "YesNo Icon?")
+        if (res != "Yes")
+            return
+        this.config.DeleteWidgetGroup(groupId)
+        this._RefreshTreeAndInspector(false)
+    }
+
+    _CreateNewWidget() {
+        sel := this.sidebar ? this.sidebar.GetSelection() : { type: "", id: "" }
+        targetGid := (sel.type = "group") ? sel.id : ""
+        this._CreateNewWidgetInGroup(targetGid)
+    }
+
+    _CreateNewWidgetInGroup(groupId := "") {
+        nextNum := this.config.GetMappings().Length + 1
+        newWidget := ConfigManager.CreateStandaloneWidgetMapping("Widget #" nextNum)
+        added := this.config.AddMapping(newWidget)
+        if (groupId != "")
+            this.config.MoveWidgetToGroup(added["id"], groupId)
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr)
+            this.rotationMgr.OpenWindow(added["id"])
+        if (groupId = "")
+            this.config.SetWidgetVisible(added["id"], true)
+        this._RefreshTreeAndInspector(false)
+        if (this.sidebar) {
+            this.sidebar.SelectItem("widget", added["id"])
+            this._OnSidebarSelect("widget", added["id"])
+        }
+    }
+
     _OpenDetectDialog() {
+        if (!this.inputMgr)
+            return
+        this._rebindTargetId := ""
         if (this._detectDlg)
             this._detectDlg.Close()
         this._detectDlg := DetectDialog(
@@ -392,120 +553,105 @@ class MainWindow {
         this._detectDlg.Show()
     }
 
-    _CreateNewWidget() {
-        if (this._actionEd)
-            this._actionEd.Close()
-
-        nextNum := this.config.GetMappings().Length + 1
-        newWidget := ConfigManager.CreateStandaloneWidgetMapping("Widget #" nextNum)
-        this._actionEd := ActionEditor(
+    _OpenRebindDetectDialog(mappingId) {
+        if (!this.inputMgr || mappingId = "")
+            return
+        this._rebindTargetId := mappingId
+        if (this._detectDlg)
+            this._detectDlg.Close()
+        this._detectDlg := DetectDialog(
             this.gui.Hwnd,
-            newWidget,
-            (savedMapping) => this._OnNewWidgetSaved(savedMapping),
-            this.config
+            this.inputMgr,
+            this.config,
+            ObjBindMethod(this, "_OnNewButtonDetected")
         )
-        this._actionEd.Show()
-    }
-
-    _OnNewWidgetSaved(savedMapping) {
-        this._actionEd := ""
-        added := this.config.AddMapping(savedMapping)
-        if (this.inputMgr)
-            this.inputMgr.SyncWatchedMappings()
-        newIdx := this.config.GetMappings().Length
-        this._RefreshMappingsList(newIdx)
-        if (ConfigManager.IsRotationSyncedMacro(added) && this.rotationMgr)
-            this.rotationMgr.OpenWindow(added["id"])
+        this._detectDlg.Show()
     }
 
     _OnNewButtonDetected(newMapping, openEditor) {
         this._detectDlg := ""
-        this.config.AddMapping(newMapping)
-        this.inputMgr.SyncWatchedMappings()
-        newIdx := this.config.GetMappings().Length
-        this._RefreshMappingsList(newIdx)
-
-        if (openEditor)
-            this._EditRow(newIdx)
-    }
-
-    _EditSelectedMapping() {
-        row := this.lvMappings.GetNext()
-        if (row <= 0) {
-            MsgBox("Selecione um botão na lista para editar sua ação.", "Editar Ação", "Iconi")
-            return
+        if (this._rebindTargetId != "") {
+            target := this.config.FindMappingById(this._rebindTargetId)
+            rebindId := this._rebindTargetId
+            this._rebindTargetId := ""
+            if (target is Map) {
+                target["backend"] := newMapping.Get("backend", target["backend"])
+                target["deviceId"] := newMapping.Get("deviceId", target["deviceId"])
+                target["deviceName"] := newMapping.Get("deviceName", target["deviceName"])
+                target["inputId"] := newMapping.Get("inputId", target["inputId"])
+                target["inputLabel"] := newMapping.Get("inputLabel", target.Get("inputLabel", ""))
+                this.config.SaveProfile()
+                if (this.inputMgr)
+                    this.inputMgr.SyncWatchedMappings()
+                this._RefreshTreeAndInspector(false)
+                if (this.sidebar) {
+                    this.sidebar.SelectItem("widget", rebindId)
+                    this._OnSidebarSelect("widget", rebindId)
+                }
+                return
+            }
         }
-        this._EditRow(row)
-    }
 
-    _EditRow(row) {
-        mappings := this.config.GetMappings()
-        if (row < 1 || row > mappings.Length)
-            return
-        if (this._actionEd)
-            this._actionEd.Close()
-
-        rowIndex := row
-        this._actionEd := ActionEditor(
-            this.gui.Hwnd,
-            mappings[rowIndex],
-            (updatedMapping) => this._OnActionSaved(rowIndex, updatedMapping),
-            this.config
-        )
-        this._actionEd.Show()
-    }
-
-    _OnActionSaved(rowIndex, updatedMapping) {
-        this._actionEd := ""
-        this.executor.ReleaseAll()
-        this.config.UpdateMapping(rowIndex, updatedMapping)
-        this.inputMgr.SyncWatchedMappings()
-        this._RefreshMappingsList(rowIndex)
-    }
-
-    _ToggleSelectedMapping() {
-        row := this.lvMappings.GetNext()
-        mappings := this.config.GetMappings()
-        if (row < 1 || row > mappings.Length)
-            return
-        m := mappings[row]
-        m["enabled"] := m.Get("enabled", 1) ? 0 : 1
-        this.executor.ReleaseAll()
-        this.config.UpdateMapping(row, m)
+        added := this.config.AddMapping(newMapping)
+        sel := this.sidebar ? this.sidebar.GetSelection() : { type: "", id: "" }
+        if (sel.type = "group" && sel.id != "")
+            this.config.MoveWidgetToGroup(added["id"], sel.id)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
-        this._RefreshMappingsList(row)
+        this._RefreshTreeAndInspector(false)
+        if (this.sidebar) {
+            this.sidebar.SelectItem("widget", added["id"])
+            this._OnSidebarSelect("widget", added["id"])
+        }
     }
 
-    _DuplicateSelectedMapping() {
-        row := this.lvMappings.GetNext()
-        mappings := this.config.GetMappings()
-        if (row < 1 || row > mappings.Length)
+    _DuplicateMappingById(mappingId) {
+        m := this.config.FindMappingById(mappingId)
+        if !(m is Map)
             return
-        copy := ConfigManager.DeepClone(mappings[row])
+        copy := ConfigManager.DeepClone(m)
         copy["id"] := ""
-        copy["name"] := copy.Get("name", "Botão") " (cópia)"
-        this.config.AddMapping(copy)
-        this.inputMgr.SyncWatchedMappings()
-        this._RefreshMappingsList(this.config.GetMappings().Length)
+        copy["name"] := copy.Get("name", "Widget") " (cópia)"
+        added := this.config.AddMapping(copy)
+        gid := this.config.FindWidgetGroupId(mappingId)
+        if (gid != "")
+            this.config.MoveWidgetToGroup(added["id"], gid)
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        this._RefreshTreeAndInspector(false)
+        if (this.sidebar) {
+            this.sidebar.SelectItem("widget", added["id"])
+            this._OnSidebarSelect("widget", added["id"])
+        }
     }
 
-    _RemoveSelectedMapping() {
-        row := this.lvMappings.GetNext()
+    _RemoveMappingById(mappingId) {
         mappings := this.config.GetMappings()
-        if (row < 1 || row > mappings.Length)
+        foundIdx := 0
+        for idx, m in mappings {
+            if (m.Get("id", "") = mappingId) {
+                foundIdx := idx
+                break
+            }
+        }
+        if (foundIdx = 0)
             return
-        name := mappings[row].Get("name", "Botão")
-        res := MsgBox("Remover o mapeamento '" name "'?", "Confirmar Exclusão", "YesNo Icon?")
+        name := mappings[foundIdx].Get("name", "Widget")
+        res := MsgBox("Remover o widget / mapeamento '" name "'?", "Confirmar Exclusão", "YesNo Icon?")
         if (res != "Yes")
             return
+        if (this.rotationMgr)
+            this.rotationMgr.CloseWindow(mappingId)
         this.executor.ReleaseAll()
-        this.config.RemoveMapping(row)
-        this.inputMgr.SyncWatchedMappings()
-        this._RefreshMappingsList(Min(row, this.config.GetMappings().Length))
+        this.config.RemoveMapping(foundIdx)
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        this._RefreshTreeAndInspector(false)
     }
 
     _OpenDeviceMonitor() {
+        if (!this.inputMgr)
+            return
         if (this._monitorDlg)
             this._monitorDlg.Close()
         this._monitorDlg := DeviceMonitor(
@@ -517,7 +663,29 @@ class MainWindow {
         this._monitorDlg.Show()
     }
 
+    _OpenWidgetPacksDialog() {
+        if (this._packsDlg)
+            this._packsDlg.Close()
+        this._packsDlg := WidgetPacksDialog(
+            this.gui.Hwnd,
+            this.config,
+            this.rotationMgr,
+            ObjBindMethod(this, "_RefreshRotationMenu")
+        )
+        this._packsDlg.Show()
+    }
+
     _OnExitApp() {
+        if (this.inspector)
+            this.inspector.CloseSubDialogs()
+        if (this.sidebar)
+            this.sidebar.Destroy()
+        if (this._detectDlg)
+            this._detectDlg.Close()
+        if (this._monitorDlg)
+            this._monitorDlg.Close()
+        if (this._packsDlg)
+            this._packsDlg.Close()
         if (this.rotationMgr)
             this.rotationMgr.CloseAll()
         if (this.inputMgr)

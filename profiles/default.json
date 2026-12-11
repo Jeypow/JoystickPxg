@@ -1,5 +1,6 @@
 {
   "activeRotationLayout": "",
+  "activeWidgetPack": "teleportes",
   "mappings": [
     {
       "action": {
@@ -740,6 +741,39 @@
       "inputId": "HUD_81404671_642",
       "inputLabel": "Somente Tela/Teclado",
       "name": "altomare"
+    },
+    {
+      "action": {
+        "circleActiveColor": "",
+        "circleColor": "3B82F6",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleShape": "",
+        "circleText": "!mecha",
+        "circleTextColor": "",
+        "cooldownSec": 0,
+        "key": "m",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetShape": "circle"
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_107620000_9924",
+      "inputId": "HUD_107609140_203",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #24"
     }
   ],
   "name": "default",
@@ -754,5 +788,14 @@
     ]
   },
   "rotationLayouts": {},
-  "targetWindow": "pxgme.exe"
+  "targetWindow": "pxgme.exe",
+  "widgetPacks": {
+    "teleportes": [
+      "m_80896921_3359",
+      "m_80971843_5797",
+      "m_81033109_4151",
+      "m_81202484_9612",
+      "m_81416531_5796"
+    ]
+  }
 }

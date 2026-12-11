@@ -65,8 +65,7 @@ class StepOverridesDialog {
         if (this.parentHwnd)
             opts .= " +Owner" this.parentHwnd
         g := Gui(opts, "Trocas de Botão — Passo #" this.stepIndex)
-        g.SetFont("s9", "Segoe UI")
-        g.BackColor := "FFFFFF"
+        ThemeHelper.ApplyDarkWindow(g)
         g.OnEvent("Close", (*) => this.Close())
         g.OnEvent("Escape", (*) => this.Close())
 

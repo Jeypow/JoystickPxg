@@ -15,6 +15,8 @@ class RotationWindow {
     static ACTIVE_BOOST := 5
     static MIN_DIAMETER := 22
     static MAX_DIAMETER := 100
+    static MIN_DIM := 16
+    static MAX_DIM := 240
     static PADDING := 8
     static GAP := 8
 
@@ -41,6 +43,7 @@ class RotationWindow {
     snapPosCallback := ""
     onToggleGridCallback := ""
     isGridEnabledCallback := ""
+    onDragDeltaCallback := ""
 
     gui := ""
     activeSlot := 0
@@ -56,6 +59,11 @@ class RotationWindow {
     _fnMoving := ""
     _fnCooldownTick := ""
     _cdTimerRunning := false
+    _cdTimerInterval := 250
+    _slotWasOnCd := Map()
+    _slotReadyTick := Map()
+    _previewCdEndTick := 0
+    _previewCdTotalMs := 0
     _styleDlg := ""
 
     __New(config, mappingId := "", executor := "", onCloseCallback := "", onLockCallback := "") {
@@ -70,6 +78,10 @@ class RotationWindow {
         this.snapPosCallback := snapPosCb
         this.onToggleGridCallback := toggleGridCb
         this.isGridEnabledCallback := isGridEnabledCb
+    }
+
+    SetGroupDragHook(onDragDeltaCb) {
+        this.onDragDeltaCallback := onDragDeltaCb
     }
 
     GetBounds() {
@@ -126,10 +138,111 @@ class RotationWindow {
     }
 
     GetCircleSize() {
+        dims := this.GetWidgetDimensions()
+        return Integer(Round((dims.w + dims.h) / 2.0))
+    }
+
+    GetWidgetDimensions() {
+        m := this.GetMapping()
+        baseW := RotationWindow.DEFAULT_DIAMETER
+        baseH := RotationWindow.DEFAULT_DIAMETER
+        if (m is Map && m.Has("action") && m["action"] is Map) {
+            act := m["action"]
+            legacySize := Max(RotationWindow.MIN_DIAMETER, Min(RotationWindow.MAX_DIM, Integer(act.Get("rotationCircleSize", RotationWindow.DEFAULT_DIAMETER))))
+            hasW := act.Has("widgetWidth") && Integer(act["widgetWidth"]) > 0
+            hasH := act.Has("widgetHeight") && Integer(act["widgetHeight"]) > 0
+            baseW := hasW ? Max(RotationWindow.MIN_DIM, Min(RotationWindow.MAX_DIM, Integer(act["widgetWidth"]))) : legacySize
+            baseH := hasH ? Max(RotationWindow.MIN_DIM, Min(RotationWindow.MAX_DIM, Integer(act["widgetHeight"]))) : legacySize
+            if (hasW && hasH && baseW = 50 && baseH = 50 && legacySize != 50 && !act.Get("_dimExplicit", 0)) {
+                baseW := legacySize
+                baseH := legacySize
+            }
+        }
+
+        scale := 100
+        if (this.config && this.mappingId != "") {
+            gid := this.config.FindWidgetGroupId(this.mappingId)
+            if (gid != "") {
+                grp := this.config.GetWidgetGroup(gid)
+                if (grp is Map)
+                    scale := Max(40, Min(200, Integer(grp.Get("scale", 100))))
+            }
+        }
+
+        effW := Max(RotationWindow.MIN_DIM, Min(RotationWindow.MAX_DIM * 2, Integer(Round(baseW * scale / 100.0))))
+        effH := Max(RotationWindow.MIN_DIM, Min(RotationWindow.MAX_DIM * 2, Integer(Round(baseH * scale / 100.0))))
+        return { w: effW, h: effH, baseW: baseW, baseH: baseH, scale: scale }
+    }
+
+    GetWidgetOpacity() {
         m := this.GetMapping()
         if (m is Map && m.Has("action") && m["action"] is Map)
-            return Max(RotationWindow.MIN_DIAMETER, Min(RotationWindow.MAX_DIAMETER, Integer(m["action"].Get("rotationCircleSize", RotationWindow.DEFAULT_DIAMETER))))
-        return RotationWindow.DEFAULT_DIAMETER
+            return Max(10, Min(100, Integer(m["action"].Get("widgetOpacity", 50))))
+        return 50
+    }
+
+    GetCooldownDisplayMode() {
+        m := this.GetMapping()
+        if (m is Map && m.Has("action") && m["action"] is Map)
+            return ConfigManager.NormalizeCooldownDisplayMode(m["action"].Get("cooldownDisplayMode", "always"))
+        return "always"
+    }
+
+    GetFadeDurationMs() {
+        m := this.GetMapping()
+        if (m is Map && m.Has("action") && m["action"] is Map)
+            return Max(0, Min(2000, Integer(m["action"].Get("fadeDurationMs", 300))))
+        return 300
+    }
+
+    StartVisualCooldownPreview(durationSec := 4) {
+        sec := Max(1, Integer(durationSec))
+        this._previewCdTotalMs := sec * 1000
+        this._previewCdEndTick := A_TickCount + this._previewCdTotalMs
+        this._slotWasOnCd[1] := true
+        if (this.gui) {
+            this.Render()
+            this._EnsureCooldownTimer()
+        }
+    }
+
+    static ComputeCooldownVisualState(cdInfo, displayMode, baseOpacity, fadeDurationMs := 300, elapsedSinceReadyMs := 999999) {
+        mode := ConfigManager.NormalizeCooldownDisplayMode(displayMode)
+        rem := (cdInfo is Object) ? Max(0, cdInfo.remainingMs) : 0
+        tot := (cdInfo is Object) ? Max(0, cdInfo.totalMs) : 0
+        fadeMs := Max(0, Integer(fadeDurationMs))
+
+        switch mode {
+            case "only_when_ready":
+                if (rem > 0) {
+                    return { opacityFactor: 0.0, showCooldownOverlay: false, showTimerText: false, isHidden: true }
+                }
+                if (fadeMs > 0 && elapsedSinceReadyMs < fadeMs) {
+                    fac := Max(0.0, Min(1.0, Float(elapsedSinceReadyMs) / Float(fadeMs)))
+                    return { opacityFactor: fac, showCooldownOverlay: false, showTimerText: false, isHidden: (fac <= 0.01) }
+                }
+                return { opacityFactor: 1.0, showCooldownOverlay: false, showTimerText: false, isHidden: false }
+
+            case "fade_in_during_cd":
+                if (rem > 0) {
+                    progress := (tot > 0) ? Max(0.0, Min(1.0, 1.0 - (Float(rem) / Float(tot)))) : 0.0
+                    return {
+                        opacityFactor: progress,
+                        showCooldownOverlay: false,
+                        showTimerText: (progress >= 0.05),
+                        isHidden: (progress <= 0.01)
+                    }
+                }
+                return { opacityFactor: 1.0, showCooldownOverlay: false, showTimerText: false, isHidden: false }
+
+            default: ; "always"
+                return {
+                    opacityFactor: 1.0,
+                    showCooldownOverlay: (rem > 0),
+                    showTimerText: (rem > 0),
+                    isHidden: false
+                }
+        }
     }
 
     GetShape() {
@@ -274,13 +387,18 @@ class RotationWindow {
     }
 
     GetSlotCooldownInfo(slotIndex) {
+        best := { remainingMs: 0, totalMs: 0 }
+        if (this._previewCdEndTick > A_TickCount && this._previewCdTotalMs > 0) {
+            best := { remainingMs: this._previewCdEndTick - A_TickCount, totalMs: this._previewCdTotalMs }
+        }
         m := this.GetMapping()
         if (!this.executor || !(m is Map))
-            return { remainingMs: 0, totalMs: 0 }
+            return best
         mid := m.Get("id", "")
         stepCd := this.executor.GetStepCooldownInfo(mid, slotIndex)
         mapCd := this.executor.GetMappingCooldownInfo(mid)
-        return (mapCd.remainingMs > stepCd.remainingMs) ? mapCd : stepCd
+        realCd := (mapCd.remainingMs > stepCd.remainingMs) ? mapCd : stepCd
+        return (realCd.remainingMs > best.remainingMs) ? realCd : best
     }
 
     _EnsureCooldownTimer() {
@@ -289,19 +407,34 @@ class RotationWindow {
             return
         }
         hasAny := false
+        mode := this.GetCooldownDisplayMode()
+        fadeMs := this.GetFadeDurationMs()
+        now := A_TickCount
         steps := this.GetActionableSteps()
         loop steps.Length {
-            if (this.GetSlotCooldownInfo(A_Index).remainingMs > 0) {
+            idx := A_Index
+            if (this.GetSlotCooldownInfo(idx).remainingMs > 0) {
                 hasAny := true
                 break
             }
+            if (mode = "only_when_ready" && fadeMs > 0 && this._slotReadyTick.Has(idx)) {
+                if ((now - this._slotReadyTick[idx]) < fadeMs) {
+                    hasAny := true
+                    break
+                }
+            }
         }
-        if (hasAny && !this._cdTimerRunning) {
-            if (!this._fnCooldownTick)
-                this._fnCooldownTick := ObjBindMethod(this, "_OnCooldownTick")
-            SetTimer(this._fnCooldownTick, 250)
-            this._cdTimerRunning := true
-        } else if (!hasAny && this._cdTimerRunning) {
+
+        desiredInterval := (mode = "always") ? 250 : 60
+        if (hasAny) {
+            if (!this._cdTimerRunning || this._cdTimerInterval != desiredInterval) {
+                if (!this._fnCooldownTick)
+                    this._fnCooldownTick := ObjBindMethod(this, "_OnCooldownTick")
+                SetTimer(this._fnCooldownTick, desiredInterval)
+                this._cdTimerRunning := true
+                this._cdTimerInterval := desiredInterval
+            }
+        } else if (this._cdTimerRunning) {
             this._StopCooldownTimer()
         }
     }
@@ -364,38 +497,46 @@ class RotationWindow {
     ComputeLayout() {
         steps := this.GetActionableSteps()
         count := Max(1, steps.Length)
-        baseDia := this.GetCircleSize()
+        dims := this.GetWidgetDimensions()
+        baseW := dims.w
+        baseH := dims.h
+        baseDia := Integer(Round((baseW + baseH) / 2.0))
         boost := RotationWindow.ACTIVE_BOOST
         pad := RotationWindow.PADDING
         gap := RotationWindow.GAP
         orient := this.GetOrientation()
 
-        slotSpan := baseDia + boost
+        slotSpanW := baseW + boost
+        slotSpanH := baseH + boost
 
         if (orient = "horizontal") {
-            winW := (2 * pad) + (count * slotSpan) + ((count - 1) * gap)
-            winH := (2 * pad) + slotSpan
+            winW := (2 * pad) + (count * slotSpanW) + ((count - 1) * gap)
+            winH := (2 * pad) + slotSpanH
         } else {
-            winW := (2 * pad) + slotSpan
-            winH := (2 * pad) + (count * slotSpan) + ((count - 1) * gap)
+            winW := (2 * pad) + slotSpanW
+            winH := (2 * pad) + (count * slotSpanH) + ((count - 1) * gap)
         }
 
         circles := []
         loop steps.Length {
             idx := A_Index
             isActive := (this.activeSlot = idx)
-            dia := isActive ? (baseDia + boost) : baseDia
+            sw := isActive ? (baseW + boost) : baseW
+            sh := isActive ? (baseH + boost) : baseH
+            dia := (sw + sh) / 2.0
             if (orient = "horizontal") {
-                cx := pad + ((idx - 1) * (slotSpan + gap)) + (slotSpan / 2.0)
+                cx := pad + ((idx - 1) * (slotSpanW + gap)) + (slotSpanW / 2.0)
                 cy := winH / 2.0
             } else {
                 cx := winW / 2.0
-                cy := pad + ((idx - 1) * (slotSpan + gap)) + (slotSpan / 2.0)
+                cy := pad + ((idx - 1) * (slotSpanH + gap)) + (slotSpanH / 2.0)
             }
             circles.Push({
                 index: idx,
                 cx: cx,
                 cy: cy,
+                w: sw,
+                h: sh,
                 diameter: dia,
                 radius: dia / 2.0,
                 isActive: isActive
@@ -406,6 +547,8 @@ class RotationWindow {
             width: Integer(winW),
             height: Integer(winH),
             baseDiameter: baseDia,
+            baseW: baseW,
+            baseH: baseH,
             orientation: orient,
             circles: circles
         }
@@ -424,43 +567,50 @@ class RotationWindow {
     static _HitTestShape(x, y, c, shape) {
         dx := x - c.cx
         dy := y - c.cy
-        r := c.radius
-        left := c.cx - r
-        top := c.cy - r
-        dia := c.diameter
+        sw := c.HasOwnProp("w") ? c.w : c.diameter
+        sh := c.HasOwnProp("h") ? c.h : c.diameter
+        rx := sw / 2.0
+        ry := sh / 2.0
+        left := c.cx - rx
+        top := c.cy - ry
 
         switch shape {
             case "square", "rounded_square":
-                return (Abs(dx) <= (r + 2) && Abs(dy) <= (r + 2))
+                return (Abs(dx) <= (rx + 2) && Abs(dy) <= (ry + 2))
             case "diamond":
-                return ((Abs(dx) / (r + 1.5)) + (Abs(dy) / (r + 1.5))) <= 1.04
+                return ((Abs(dx) / (rx + 1.5)) + (Abs(dy) / (ry + 1.5))) <= 1.04
             case "triangle", "hexagon":
-                poly := RotationWindow._GetShapePolygon(shape, left, top, dia)
+                poly := RotationWindow._GetShapePolygon(shape, left, top, sw, sh)
                 return RotationWindow._PointInPolygon(x, y, poly)
             default:
-                return ((dx * dx + dy * dy) <= ((r + 2) * (r + 2)))
+                ex := dx / Max(1.0, rx + 2.0)
+                ey := dy / Max(1.0, ry + 2.0)
+                return ((ex * ex + ey * ey) <= 1.0)
         }
     }
 
-    static _GetShapePolygon(shape, left, top, size) {
-        cx := left + (size / 2.0)
-        cy := top + (size / 2.0)
-        r := size / 2.0
+    static _GetShapePolygon(shape, left, top, w, h := "") {
+        if (h = "")
+            h := w
+        cx := left + (w / 2.0)
+        cy := top + (h / 2.0)
+        rx := w / 2.0
+        ry := h / 2.0
         pts := []
         if (shape = "triangle") {
             pts.Push({ x: cx, y: top })
-            pts.Push({ x: left + size, y: top + (size * 0.94) })
-            pts.Push({ x: left, y: top + (size * 0.94) })
+            pts.Push({ x: left + w, y: top + (h * 0.94) })
+            pts.Push({ x: left, y: top + (h * 0.94) })
         } else if (shape = "diamond") {
             pts.Push({ x: cx, y: top })
-            pts.Push({ x: left + size, y: cy })
-            pts.Push({ x: cx, y: top + size })
+            pts.Push({ x: left + w, y: cy })
+            pts.Push({ x: cx, y: top + h })
             pts.Push({ x: left, y: cy })
         } else if (shape = "hexagon") {
             static PI := 3.141592653589793
             loop 6 {
                 ang := ((-90.0 + ((A_Index - 1) * 60.0)) * PI) / 180.0
-                pts.Push({ x: cx + (r * Cos(ang)), y: cy + (r * Sin(ang)) })
+                pts.Push({ x: cx + (rx * Cos(ang)), y: cy + (ry * Sin(ang)) })
             }
         }
         return pts
@@ -483,26 +633,28 @@ class RotationWindow {
         return inside
     }
 
-    static _BuildShapePath(shape, left, top, size) {
+    static _BuildShapePath(shape, left, top, w, h := "") {
+        if (h = "")
+            h := w
         pPath := 0
         if (DllCall("gdiplus\GdipCreatePath", "Int", 0, "Ptr*", &pPath) != 0 || !pPath)
             return 0
 
         switch shape {
             case "square":
-                DllCall("gdiplus\GdipAddPathRectangle", "Ptr", pPath, "Float", left, "Float", top, "Float", size, "Float", size)
+                DllCall("gdiplus\GdipAddPathRectangle", "Ptr", pPath, "Float", left, "Float", top, "Float", w, "Float", h)
 
             case "rounded_square":
-                rad := Max(2.0, size * 0.22)
+                rad := Max(2.0, Min(w, h) * 0.22)
                 d := rad * 2.0
                 DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left, "Float", top, "Float", d, "Float", d, "Float", 180.0, "Float", 90.0)
-                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left + size - d, "Float", top, "Float", d, "Float", d, "Float", 270.0, "Float", 90.0)
-                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left + size - d, "Float", top + size - d, "Float", d, "Float", d, "Float", 0.0, "Float", 90.0)
-                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left, "Float", top + size - d, "Float", d, "Float", d, "Float", 90.0, "Float", 90.0)
+                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left + w - d, "Float", top, "Float", d, "Float", d, "Float", 270.0, "Float", 90.0)
+                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left + w - d, "Float", top + h - d, "Float", d, "Float", d, "Float", 0.0, "Float", 90.0)
+                DllCall("gdiplus\GdipAddPathArc", "Ptr", pPath, "Float", left, "Float", top + h - d, "Float", d, "Float", d, "Float", 90.0, "Float", 90.0)
                 DllCall("gdiplus\GdipClosePathFigure", "Ptr", pPath)
 
             case "triangle", "diamond", "hexagon":
-                poly := RotationWindow._GetShapePolygon(shape, left, top, size)
+                poly := RotationWindow._GetShapePolygon(shape, left, top, w, h)
                 ptsBuf := Buffer(poly.Length * 8, 0)
                 for idx, pt in poly {
                     off := (idx - 1) * 8
@@ -511,7 +663,7 @@ class RotationWindow {
                 DllCall("gdiplus\GdipAddPathPolygon", "Ptr", pPath, "Ptr", ptsBuf, "Int", poly.Length)
 
             default:
-                DllCall("gdiplus\GdipAddPathEllipse", "Ptr", pPath, "Float", left, "Float", top, "Float", size, "Float", size)
+                DllCall("gdiplus\GdipAddPathEllipse", "Ptr", pPath, "Float", left, "Float", top, "Float", w, "Float", h)
         }
         return pPath
     }
@@ -534,7 +686,7 @@ class RotationWindow {
      * Resolve cores ARGB (fill, border, text) de um círculo respeitando opacidade de 50% no inativo,
      * cor personalizada por passo, destaque ativo e contraste automático de texto.
      */
-    ResolveStepColors(slotIndex, isActive) {
+    ResolveStepColors(slotIndex, isActive, opacityFactor := 1.0) {
         steps := this.GetActionableSteps()
         step := (slotIndex >= 1 && slotIndex <= steps.Length) ? steps[slotIndex] : ""
 
@@ -578,7 +730,28 @@ class RotationWindow {
             }
         }
 
+        ; Aplica opacidade personalizada do widget (quando != 50) e multiplicador de fade
+        widgetOp := this.GetWidgetOpacity()
+        f := Max(0.0, Min(1.0, Float(opacityFactor)))
+        if (widgetOp != 50) {
+            fillScale := (widgetOp / 50.0) * f
+            borderScale := Min(1.5, (widgetOp / 50.0)) * f
+            fillCol := RotationWindow._ScaleArgbAlpha(fillCol, fillScale)
+            borderCol := RotationWindow._ScaleArgbAlpha(borderCol, borderScale)
+            textCol := RotationWindow._ScaleArgbAlpha(textCol, f)
+        } else if (f < 0.999) {
+            fillCol := RotationWindow._ScaleArgbAlpha(fillCol, f)
+            borderCol := RotationWindow._ScaleArgbAlpha(borderCol, f)
+            textCol := RotationWindow._ScaleArgbAlpha(textCol, f)
+        }
+
         return { fill: fillCol, border: borderCol, text: textCol }
+    }
+
+    static _ScaleArgbAlpha(argb, factor) {
+        a := (argb >> 24) & 0xFF
+        na := Max(0, Min(255, Integer(Round(a * factor))))
+        return (na << 24) | (argb & 0x00FFFFFF)
     }
 
     static _LightenRgb(rgb, factor) {
@@ -601,21 +774,24 @@ class RotationWindow {
     /**
      * Calcula o retângulo de desenho da imagem dentro do círculo conforme o modo ("cover" ou "contain").
      */
-    static ComputeImageDrawRect(left, top, dia, imgW, imgH, fitMode := "cover") {
+    static ComputeImageDrawRect(left, top, boxW, imgW, imgH, fitMode := "cover", boxH := "") {
+        if (boxH = "")
+            boxH := boxW
         if (imgW <= 0 || imgH <= 0)
-            return { x: left, y: top, w: dia, h: dia }
+            return { x: left, y: top, w: boxW, h: boxH }
 
         if (StrLower(Trim(fitMode)) = "contain") {
-            innerDia := dia * 0.86
-            scale := Min(innerDia / imgW, innerDia / imgH)
+            innerW := boxW * 0.86
+            innerH := boxH * 0.86
+            scale := Min(innerW / imgW, innerH / imgH)
         } else {
-            scale := Max(dia / imgW, dia / imgH)
+            scale := Max(boxW / imgW, boxH / imgH)
         }
 
         drawW := imgW * scale
         drawH := imgH * scale
-        drawX := left + ((dia - drawW) / 2.0)
-        drawY := top + ((dia - drawH) / 2.0)
+        drawX := left + ((boxW - drawW) / 2.0)
+        drawY := top + ((boxH - drawH) / 2.0)
         return { x: drawX, y: drawY, w: drawW, h: drawH }
     }
 
@@ -696,7 +872,9 @@ class RotationWindow {
         RotationWindow._imgCache := Map()
     }
 
-    _DrawShapeImage(pGraphics, pPath, imgInfo, left, top, dia, opacity) {
+    _DrawShapeImage(pGraphics, pPath, imgInfo, left, top, boxW, opacity, boxH := "") {
+        if (boxH = "")
+            boxH := boxW
         if (!pPath)
             return
 
@@ -711,11 +889,11 @@ class RotationWindow {
             NumPut("Float", 1.0, cm, 0)
             NumPut("Float", 1.0, cm, 24)
             NumPut("Float", 1.0, cm, 48)
-            NumPut("Float", opacity, cm, 72)
+            NumPut("Float", Max(0.0, Min(1.0, Float(opacity))), cm, 72)
             NumPut("Float", 1.0, cm, 96)
             DllCall("gdiplus\GdipSetImageAttributesColorMatrix", "Ptr", pAttr, "Int", 1, "Int", 1, "Ptr", cm, "Ptr", 0, "Int", 0)
 
-            r := RotationWindow.ComputeImageDrawRect(left, top, dia, imgInfo.w, imgInfo.h, imgInfo.fit)
+            r := RotationWindow.ComputeImageDrawRect(left, top, boxW, imgInfo.w, imgInfo.h, imgInfo.fit, boxH)
             DllCall("gdiplus\GdipDrawImageRectRect",
                 "Ptr", pGraphics,
                 "Ptr", imgInfo.pBitmap,
@@ -829,24 +1007,44 @@ class RotationWindow {
                     DllCall("gdiplus\GdipSetStringFormatTrimming", "Ptr", pFormat, "Int", 3)
                 }
 
+                cdMode := this.GetCooldownDisplayMode()
+                fadeMs := this.GetFadeDurationMs()
+                baseOp := this.GetWidgetOpacity() / 100.0
+                nowTick := A_TickCount
+
                 for c in layout.circles {
-                    cols := this.ResolveStepColors(c.index, c.isActive)
+                    cdInfo := this.GetSlotCooldownInfo(c.index)
+                    onCd := (cdInfo.remainingMs > 0)
+                    if (onCd) {
+                        this._slotWasOnCd[c.index] := true
+                        if (this._slotReadyTick.Has(c.index))
+                            this._slotReadyTick.Delete(c.index)
+                    } else if (this._slotWasOnCd.Get(c.index, false)) {
+                        this._slotWasOnCd[c.index] := false
+                        this._slotReadyTick[c.index] := nowTick
+                    }
+                    elapsedReady := this._slotReadyTick.Has(c.index) ? (nowTick - this._slotReadyTick[c.index]) : 999999
+                    vis := RotationWindow.ComputeCooldownVisualState(cdInfo, cdMode, baseOp, fadeMs, elapsedReady)
+                    if (vis.isHidden)
+                        continue
+
+                    cols := this.ResolveStepColors(c.index, c.isActive, vis.opacityFactor)
                     fillCol := cols.fill
                     borderCol := cols.border
                     textCol := cols.text
 
-                    left := c.cx - c.radius
-                    top := c.cy - c.radius
-                    dia := c.diameter
+                    sw := c.HasOwnProp("w") ? c.w : c.diameter
+                    sh := c.HasOwnProp("h") ? c.h : c.diameter
+                    minDim := Min(sw, sh)
+                    left := c.cx - (sw / 2.0)
+                    top := c.cy - (sh / 2.0)
                     shape := this.GetSlotShape(c.index)
 
                     imgInfo := this._GetStepImageInfo(c.index)
                     hasImage := (imgInfo is Object)
-                    cdInfo := this.GetSlotCooldownInfo(c.index)
-                    onCd := (cdInfo.remainingMs > 0)
                     borderW := c.isActive ? (hasImage ? 2.6 : 2.2) : 1.6
 
-                    pPath := RotationWindow._BuildShapePath(shape, left, top, dia)
+                    pPath := RotationWindow._BuildShapePath(shape, left, top, sw, sh)
                     if (!pPath)
                         continue
 
@@ -858,11 +1056,11 @@ class RotationWindow {
                     }
 
                     if (hasImage) {
-                        imgOpacity := onCd ? 0.35 : (c.isActive ? 0.90 : 0.50)
-                        this._DrawShapeImage(pGraphics, pPath, imgInfo, left, top, dia, imgOpacity)
+                        baseImgOp := vis.showCooldownOverlay ? 0.35 : (c.isActive ? Min(1.0, baseOp * 1.6) : baseOp)
+                        this._DrawShapeImage(pGraphics, pPath, imgInfo, left, top, sw, baseImgOp * vis.opacityFactor, sh)
                     }
 
-                    if (onCd) {
+                    if (vis.showCooldownOverlay) {
                         ; Máscara escura recortada na forma + indicador de progresso do cooldown
                         pCdBrush := 0
                         DllCall("gdiplus\GdipCreateSolidFill", "UInt", 0x990F172A, "Ptr*", &pCdBrush)
@@ -877,27 +1075,25 @@ class RotationWindow {
                             DllCall("gdiplus\GdipCreatePen1", "UInt", 0xE6FBBF24, "Float", 3.0, "Int", 2, "Ptr*", &pArcPen)
                             if (pArcPen) {
                                 DllCall("gdiplus\GdipDrawArc", "Ptr", pGraphics, "Ptr", pArcPen,
-                                    "Float", left + 1.5, "Float", top + 1.5, "Float", Max(1.0, dia - 3.0), "Float", Max(1.0, dia - 3.0),
+                                    "Float", left + 1.5, "Float", top + 1.5, "Float", Max(1.0, sw - 3.0), "Float", Max(1.0, sh - 3.0),
                                     "Float", -90.0, "Float", sweep)
                                 DllCall("gdiplus\GdipDeletePen", "Ptr", pArcPen)
                             }
                         } else {
-                            ; Para formas poligonais: barra de progresso recortada na forma + contorno âmbar
                             cdState := 0
                             DllCall("gdiplus\GdipSaveGraphics", "Ptr", pGraphics, "UInt*", &cdState)
                             DllCall("gdiplus\GdipSetClipPath", "Ptr", pGraphics, "Ptr", pPath, "Int", 0)
+                            barH := Max(4.0, sh * 0.14)
                             pBarBrush := 0
                             DllCall("gdiplus\GdipCreateSolidFill", "UInt", 0xCC0F172A, "Ptr*", &pBarBrush)
                             if (pBarBrush) {
-                                barH := Max(4.0, dia * 0.14)
-                                DllCall("gdiplus\GdipFillRectangle", "Ptr", pGraphics, "Ptr", pBarBrush, "Float", left, "Float", top + dia - barH, "Float", dia, "Float", barH)
+                                DllCall("gdiplus\GdipFillRectangle", "Ptr", pGraphics, "Ptr", pBarBrush, "Float", left, "Float", top + sh - barH, "Float", sw, "Float", barH)
                                 DllCall("gdiplus\GdipDeleteBrush", "Ptr", pBarBrush)
                             }
                             pProgBrush := 0
                             DllCall("gdiplus\GdipCreateSolidFill", "UInt", 0xE6FBBF24, "Ptr*", &pProgBrush)
                             if (pProgBrush) {
-                                barH := Max(4.0, dia * 0.14)
-                                DllCall("gdiplus\GdipFillRectangle", "Ptr", pGraphics, "Ptr", pProgBrush, "Float", left, "Float", top + dia - barH, "Float", dia * ratio, "Float", barH)
+                                DllCall("gdiplus\GdipFillRectangle", "Ptr", pGraphics, "Ptr", pProgBrush, "Float", left, "Float", top + sh - barH, "Float", sw * ratio, "Float", barH)
                                 DllCall("gdiplus\GdipDeleteBrush", "Ptr", pProgBrush)
                             }
                             DllCall("gdiplus\GdipRestoreGraphics", "Ptr", pGraphics, "UInt", cdState)
@@ -920,11 +1116,11 @@ class RotationWindow {
 
                     DllCall("gdiplus\GdipDeletePath", "Ptr", pPath)
 
-                    if (pFontFamily && pFormat && (onCd || this.ShouldDrawSlotText(c.index, hasImage))) {
-                        label := onCd ? ConfigManager.FormatCooldownRemaining(cdInfo.remainingMs) : this.GetSlotLabel(c.index)
-                        fontPx := onCd ? Max(9.0, dia * 0.25) : Max(8.0, dia * 0.22)
-                        fontStyle := (onCd || c.isActive) ? 1 : 0
-                        drawTextCol := onCd ? 0xFFFFFFFF : textCol
+                    if (pFontFamily && pFormat && (vis.showTimerText || (!onCd && this.ShouldDrawSlotText(c.index, hasImage)))) {
+                        label := vis.showTimerText ? ConfigManager.FormatCooldownRemaining(cdInfo.remainingMs) : this.GetSlotLabel(c.index)
+                        fontPx := vis.showTimerText ? Max(9.0, minDim * 0.25) : Max(8.0, minDim * 0.22)
+                        fontStyle := (vis.showTimerText || c.isActive) ? 1 : 0
+                        drawTextCol := vis.showTimerText ? RotationWindow._ScaleArgbAlpha(0xFFFFFFFF, Max(0.35, vis.opacityFactor)) : textCol
                         pFont := 0
                         DllCall("gdiplus\GdipCreateFont", "Ptr", pFontFamily, "Float", fontPx, "Int", fontStyle, "Int", 2, "Ptr*", &pFont)
 
@@ -932,10 +1128,11 @@ class RotationWindow {
                         DllCall("gdiplus\GdipCreateSolidFill", "UInt", drawTextCol, "Ptr*", &pTextBrush)
 
                         if (pFont && pTextBrush) {
-                            boxSize := (shape = "triangle") ? (dia * 0.62) : (dia * 0.84)
-                            textCy := (shape = "triangle") ? (c.cy + (dia * 0.12)) : c.cy
+                            boxW := (shape = "triangle") ? (sw * 0.62) : (sw * 0.84)
+                            boxH := (shape = "triangle") ? (sh * 0.62) : (sh * 0.84)
+                            textCy := (shape = "triangle") ? (c.cy + (sh * 0.12)) : c.cy
                             rectF := Buffer(16, 0)
-                            NumPut("Float", c.cx - (boxSize / 2.0), "Float", textCy - (boxSize / 2.0), "Float", boxSize, "Float", boxSize, rectF)
+                            NumPut("Float", c.cx - (boxW / 2.0), "Float", textCy - (boxH / 2.0), "Float", boxW, "Float", boxH, rectF)
                             DllCall("gdiplus\GdipDrawString", "Ptr", pGraphics, "WStr", label, "Int", -1, "Ptr", pFont, "Ptr", rectF, "Ptr", pFormat, "Ptr", pTextBrush)
                         }
 
@@ -1024,7 +1221,7 @@ class RotationWindow {
     }
 
     _OnMoving(wParam, lParam, msg, hwnd) {
-        if (!this.gui || hwnd != this.gui.Hwnd || !this.snapPosCallback)
+        if (!this.gui || hwnd != this.gui.Hwnd)
             return
         left := NumGet(lParam, 0, "Int")
         top := NumGet(lParam, 4, "Int")
@@ -1032,19 +1229,41 @@ class RotationWindow {
         bottom := NumGet(lParam, 12, "Int")
         w := right - left
         h := bottom - top
-        snapped := this.snapPosCallback.Call(this.mappingId, left, top, w, h)
-        if (snapped is Object) {
-            NumPut("Int", snapped.x, "Int", snapped.y, "Int", snapped.x + w, "Int", snapped.y + h, lParam)
-            this._posX := snapped.x
-            this._posY := snapped.y
-            return true
+
+        prevX := this._posX
+        prevY := this._posY
+        newX := left
+        newY := top
+        changed := false
+
+        if (this.snapPosCallback) {
+            snapped := this.snapPosCallback.Call(this.mappingId, left, top, w, h)
+            if (snapped is Object) {
+                newX := snapped.x
+                newY := snapped.y
+                NumPut("Int", newX, "Int", newY, "Int", newX + w, "Int", newY + h, lParam)
+                changed := true
+            }
         }
+
+        dx := newX - prevX
+        dy := newY - prevY
+        this._posX := newX
+        this._posY := newY
+
+        if ((dx != 0 || dy != 0) && this.onDragDeltaCallback)
+            this.onDragDeltaCallback.Call(this.mappingId, dx, dy, false)
+
+        if (changed)
+            return true
     }
 
     _OnExitSizeMove(wParam, lParam, msg, hwnd) {
         if (!this.gui || hwnd != this.gui.Hwnd)
             return
         this._SaveWindowPos()
+        if (this.onDragDeltaCallback)
+            this.onDragDeltaCallback.Call(this.mappingId, 0, 0, true)
     }
 
     _OnLButtonDown(wParam, lParam, msg, hwnd) {
