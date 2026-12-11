@@ -139,8 +139,7 @@ class ActionEditor {
             ? ("Ação Alternativa — " this.mapping.Get("name", "Botão"))
             : "Configurar Ação do Botão"
         g := Gui(opts, title)
-        g.SetFont("s9", "Segoe UI")
-        g.BackColor := "FFFFFF"
+        ThemeHelper.ApplyDarkWindow(g)
         g.OnEvent("Close", (*) => this.Close())
         g.OnEvent("Escape", (*) => this.Close())
 

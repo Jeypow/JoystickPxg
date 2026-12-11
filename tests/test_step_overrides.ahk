@@ -14,6 +14,7 @@ OnError((err, mode) => (
 #Include "..\src\core\ConfigManager.ahk"
 #Include "..\src\core\ActionExecutor.ahk"
 #Include "..\src\core\InputManager.ahk"
+#Include "..\src\ui\ThemeHelper.ahk"
 #Include "..\src\ui\StepStyleDialog.ahk"
 #Include "..\src\ui\StepOverridesDialog.ahk"
 #Include "..\src\ui\ActionEditor.ahk"
@@ -21,7 +22,10 @@ OnError((err, mode) => (
 #Include "..\src\ui\DeviceMonitor.ahk"
 #Include "..\src\ui\GridOverlay.ahk"
 #Include "..\src\ui\RotationWindow.ahk"
+#Include "..\src\ui\WidgetPacksDialog.ahk"
 #Include "..\src\ui\RotationManager.ahk"
+#Include "..\src\ui\SidebarTree.ahk"
+#Include "..\src\ui\InspectorPanel.ahk"
 #Include "..\src\ui\MainWindow.ahk"
 
 global gPassed := 0
@@ -327,20 +331,22 @@ TestStepOverridesDialogAndMainWindowDisplay() {
             dlg.Close()
         }
 
-        ; MainWindow atualiza Col7 quando override fica ativo
+        ; MainWindow atualiza texto do nó quando override fica ativo
         mw := MainWindow(cfg, exec)
         mw.RefreshUI()
         exec.HandleMapping(mRot, true)
         Sleep(35)
-        col7 := mw.lvMappings.GetText(1, 7)
-        AssertTrue(InStr(col7, "Troca") > 0 && InStr(col7, "k") > 0, "MainWindow displays active override action in Col7")
+        col7 := mw.GetMappingDisplaySummary(mBtnX["id"])
+        AssertTrue(InStr(col7, "Troca") > 0 && InStr(col7, "k") > 0, "MainWindow displays active override action in SidebarTree")
 
         exec.ReleaseAll()
-        col7Restored := mw.lvMappings.GetText(1, 7)
+        col7Restored := mw.GetMappingDisplaySummary(mBtnX["id"])
         AssertTrue(InStr(col7Restored, "Troca") = 0 && InStr(col7Restored, "a") > 0, "MainWindow restores default action text after ReleaseAll")
     } finally {
-        if (mw)
+        if (mw) {
+            try mw.sidebar.Destroy()
             try mw.gui.Destroy()
+        }
         try DirDelete(tmp, true)
     }
 }

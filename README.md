@@ -4,14 +4,15 @@
   <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a>
 </p>
 
-**JoystickPxg** is a lightweight, zero-dependency **interactive HUD Widgets & universal controller/keyboard/mouse mapper** built in **AutoHotkey v2** for Windows.
+**JoystickPxg** is a lightweight, zero-dependency **WeakAuras-inspired interactive HUD Widgets & universal controller/keyboard/mouse mapper** built in **AutoHotkey v2** for Windows.
 
-Originally inspired by JoyToKey (with full support for DualShock 3 extra/hidden buttons and any USB/Bluetooth controller), it evolved into a complete **on-screen HUD Widget & macro automation toolkit** where **controller buttons, physical keyboard shortcuts, and clickable on-screen widgets stay synchronized in real time**.
+Originally inspired by JoyToKey (with full support for DualShock 3 extra/hidden buttons and any USB/Bluetooth controller), it evolved into a complete **unified on-screen HUD Widget studio & macro automation toolkit** where **controller buttons, physical keyboard shortcuts, and clickable on-screen widgets stay synchronized in real time**.
 
 ---
 
 ## Table of Contents
 
+- [WeakAuras-Inspired Interface & Widget Groups](#weakauras-inspired-interface--widget-groups)
 - [How Widgets Work](#how-widgets-work)
 - [Controller, Keyboard & Widget Synchronization](#controller-keyboard--widget-synchronization)
 - [Key Features](#key-features)
@@ -19,49 +20,75 @@ Originally inspired by JoyToKey (with full support for DualShock 3 extra/hidden 
 - [Project Structure](#project-structure)
 - [Prerequisites & Getting Started](#prerequisites--getting-started)
 - [Running Automated Tests](#running-automated-tests)
+- [Branching & Versioning (Gitflow)](#branching--versioning-gitflow)
 - [DualShock 3 & Game Compatibility Tips](#dualshock-3--game-compatibility-tips)
 - [License](#license)
 
 ---
 
+## WeakAuras-Inspired Interface & Widget Groups
+
+The main window (`MainWindow`) uses a **split-view WeakAuras-style layout** with a clean 3-color light palette (white background `#FFFFFF`/`#F1F5F9`, dark text `#1E293B`/`#475569`, green active accent `#16A34A`) and adjustable window transparency (`65%`–`100%`, default `88%`):
+
+- **Left Sidebar (`SidebarTree`):**
+  - Real-time search box filtering groups, widgets, and bound keys.
+  - Quick creation buttons: **`+ Grupo`**, **`+ Widget`**, and **`+ Controle`**.
+  - **Expandable Groups (`▾`/`▸`)** and an **Ungrouped (`Sem Grupo`)** section.
+  - **True Drag-and-Drop:** drag any widget onto a group to move it in, between groups, or onto `Sem Grupo` to ungroup it.
+  - **Customizable Icons:** pick any image (`PNG`, `JPG`, `ICO`, `BMP`) as the tree icon for a group or widget, or fall back to clean default icons (simple **folder** for groups, simple **circle** for widgets).
+  - Double-click any group or widget to toggle it on screen; right-click for quick actions.
+- **Right Contextual Inspector (`InspectorPanel`):**
+  - **When a Group is selected (`Grupo` | `Posição & Grid`):**
+    - Show/hide the entire group (or *"Só Este Grupo"* to switch exclusively to it).
+    - **Drag Group Together:** dragging any widget moves all widgets in the group together while keeping their relative layout.
+    - **Group Scale (`40%`–`200%`):** scales all widgets inside the group in real time without altering each widget's base size.
+    - Move the whole group with directional nudge buttons and snap/align the group to the Grid.
+  - **When a Widget is selected (`Exibição` | `Ação / Gatilho` | `Macro / Passos` | `Temporizador & Fade` | `Geral`):**
+    - Direct inline customization of every visual, trigger, macro, cooldown/fade, and organization property with live updates to open overlays.
+- **Automatic Visibility Restore:** groups and standalone widgets left visible automatically reopen when starting JoystickPxg or switching profiles.
+- **Widget Packs (`Pacotes de Widgets`):** legacy/quick-switch folder manager accessible from the `Widgets` menu bar (`Open Pack`, `Open Additive`, `Close Pack`).
+
+---
+
 ## How Widgets Work
 
-A **Widget** is a frameless, always-on-top, transparent on-screen HUD element rendered directly over your game or desktop. Any item in your profile can become a Widget — whether it is bound to a **controller button** or created as a **standalone screen/keyboard Widget** (`+ Novo Widget` / *No Controller Required*).
+A **Widget** is a frameless, always-on-top, transparent on-screen HUD element rendered directly over your game or desktop. Any item in your profile can become a Widget — whether it is bound to a **controller button** or created as a **standalone screen/keyboard Widget** (`+ Widget` / *No Controller Required*).
 
 ### Widget Types
 
 1. **Single-Action Widget (1 symbol)**
    - Created from **Simple Key**, **Key Combination** (`Ctrl+1`, `Shift+F2`, etc.), or **Mouse** actions.
-   - Displays a single clickable symbol on screen with custom shape, color, text, photo, and optional cooldown timer.
+   - Displays a single clickable symbol on screen with custom shape, width/height, opacity, color, text, photo, and optional cooldown/fade behavior.
 2. **Step-Cycle Sequence Widget (N symbols)**
    - Created from **Macro / Sequence → `1 action per click (step_cycle)`**.
    - Automatically displays **one symbol per actionable step** (2, 3, 6, 8, 12+ symbols — no fixed cap).
    - Each press advances to the next step (`1 → 2 → ... → N → 1`), visually highlighting the active symbol (`+5px` growth + active color/photo highlight) and deactivating the previous one.
    - **Dynamic Button Overrides per Step:** each step can temporarily remap one or more *other* controller buttons while that step is active (e.g., Step 1 makes Button X cast Combo A; Step 2 makes Button X cast Combo B; Step 3 restores Button X's default action). Held keys are safely released on every transition.
 
-### Visual Rendering, Shapes & Customization
+### Visual Rendering, Shapes, Dimensions & Cooldown Fade
 
 - **Per-Pixel Transparency (`UpdateLayeredWindow` + GDI+ PARGB):**
   - 100% invisible, click-through window background (no dark box, no borders, no title bar).
-  - Symbols default to **50% opacity** when inactive and highlight cleanly (`+5px` + vibrant border/photo) when active.
+  - Adjustable **per-widget opacity (`10%`–`100%`, default `50%`)**.
   - Uses `WS_EX_NOACTIVATE` so clicking any widget sends the action to your target window **without stealing game focus**.
-- **6 Geometric Shapes:**
-  - `Circle`, `Square`, `Rounded Square`, `Triangle`, `Diamond`, and `Hexagon` — configurable per widget (in the editor or via right-click `Forma do widget ▸`) and optionally overridden per individual item.
-  - Photos, borders, cooldown overlays, and mouse hit-testing all follow the exact geometry of the chosen shape.
+- **6 Geometric Shapes & Independent Dimensions:**
+  - `Circle`, `Square`, `Rounded Square`, `Triangle`, `Diamond`, and `Hexagon` — configurable per widget and optionally overridden per individual item.
+  - Independent **Width & Height (`22px`–`240px`)** with optional aspect-ratio lock (`W = H`), multiplied dynamically by the parent **Group Scale (`40%`–`200%`)**.
+  - Photos, borders, cooldown overlays, and mouse hit-testing all follow the exact geometry of the chosen shape and dimensions.
 - **Colors, Custom Text & Photos:**
   - Quick color palette + native Windows color picker (`comdlg32.dll`) for inactive fill, active fill, and text color (with automatic luminance contrast).
-  - Custom photos (`PNG`, `JPG`, `BMP`, `GIF`, `TIFF`) clipped cleanly to the shape (`Cover` or `Contain`), rendered at **50% opacity** when inactive and **90% opacity** when active, and cached in RAM so source files on disk are never locked.
-  - When a photo is set without custom text, automatic key labels stay hidden for a clean icon look; typing custom text displays it on top.
-- **Size & Orientation:**
-  - Adjustable size slider (`22px`–`100px`) in the editor, plus **Vertical** or **Horizontal** orientation (toggleable in the editor or via right-click).
-- **Cooldown Timers:**
-  - Configurable in **seconds or minutes** both on the whole button and individually per step/item.
-  - While on cooldown, symbols show a dark translucent mask, a progress indicator (radial arc on circles, progress bar on polygons), and a live countdown (`3:00`, `2:05`, `45s`).
+  - Custom photos (`PNG`, `JPG`, `BMP`, `GIF`, `TIFF`) clipped cleanly to the shape (`Cover` or `Contain`), cached in RAM so source files on disk are never locked.
+- **Cooldown Timers & Fade Display Modes:**
+  - Configurable in **seconds or minutes** both on the whole widget and individually per step/item.
+  - Three extensible cooldown display modes (plus a live **`▶ Testar Temporizador / Fade na Tela`** preview button):
+    1. **Always Visible (`always`):** stays visible with a dark translucent mask, progress indicator (radial arc on circles, progress bar on polygons), and live countdown (`3:00`, `2:05`, `45s`).
+    2. **Show Only When Ready (`only_when_ready`):** hides immediately upon trigger (100% transparent & click-through while cooling down) and fades back in once the timer hits zero.
+    3. **Hide on Trigger & Fade In While Recharging (`fade_in_during_cd`):** disappears upon trigger and smoothly fades back in from `0%` to its configured opacity as the cooldown progresses, displaying the remaining countdown seconds on top.
   - Clicking an item on cooldown is blocked until ready; in `step_cycle` macros, controller presses automatically skip steps that are still cooling down and trigger the next ready step.
 - **Lock Mode, Alignment Grid & Saved Layouts:**
-  - **Lock Mode (`Bloquear widgets`):** disables dragging and right-click menus so widgets act strictly as clickable HUD triggers during gameplay. Toggle anytime from the **Widgets** menu bar.
-  - **Alignment Grid (`Grid de alinhamento`):** full-screen click-through translucent guide (`20px` minor lines, `100px` major lines, screen center axes) with live magnetic snapping (`WM_MOVING`) to both the grid and sibling widget edges/centers, plus one-click **`Alinhar widgets agora`**.
-  - **Saved Layouts (`Layouts salvos`):** save and switch between multiple named layouts per profile (restoring positions, sizes, shapes, orientations, and open/closed states).
+  - **Lock Mode (`Travado` / `Bloquear widgets`):** disables dragging and right-click menus so widgets act strictly as clickable HUD triggers during gameplay.
+  - **Alignment Grid (`Grid`):** full-screen click-through translucent guide (`20px` minor lines, `100px` major lines, screen center axes) with live magnetic snapping (`WM_MOVING`) to both the grid and sibling widget edges/centers, plus one-click alignment.
+  - **Saved Layouts (`Layouts salvos`):** save and switch between multiple named layouts per profile.
 
 ---
 
@@ -89,35 +116,25 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
                                             │
                                             ▼
                               RotationManager → Widgets
-                   (Updates active highlight +5px & cooldown countdown)
+                   (Updates active highlight +5px, cooldown & fade)
 ```
 
 ### How It Works in Practice
 
-Suppose you have a Widget mapped to a controller button with a 3-step `step_cycle` (`Ctrl+1`, `Ctrl+2`, `Ctrl+3`), where each step changes another controller button's combo and starts a cooldown:
-
-1. **Pressing the Controller Button:** executes the next ready step (e.g., sends `Ctrl+1` to the game), highlights Symbol #1 (`+5px`), applies Step #1's button overrides to your other controller buttons, and starts the cooldown.
-2. **Pressing `Ctrl+1` Directly on the Physical Keyboard:** `KeyboardSync` registers passthrough hotkeys (`~^1`, `~F9`, etc.) using AutoHotkey's keyboard hook.
-   - The physical `Ctrl+1` passes straight through to the game natively (never duplicated and never looping on synthetic keys sent by `ActionExecutor`).
-   - Simultaneously, JoystickPxg detects it and synchronizes everything: highlights Symbol #1 on the Widget, positions the cycle so the next controller press triggers Step #2 (`Ctrl+2`), applies Step #1's button overrides, and starts the cooldown.
-   - Only fires when the app is **Active** (not paused), matches the profile's **Target Window**, and ignores keys typed inside JoystickPxg's own configuration windows.
-3. **Clicking Symbol #2 Directly on the Screen:** ensures the target window has focus (or keeps the current game focused via `WS_EX_NOACTIVATE`), sends `Ctrl+2`, highlights Symbol #2, applies Step #2's overrides, starts the cooldown, and queues Step #3 as next.
+1. **Pressing the Controller Button:** executes the next ready step (e.g., sends `Ctrl+1` to the game), highlights Symbol #1 (`+5px`), applies Step #1's button overrides to your other controller buttons, and starts the cooldown/fade.
+2. **Pressing `Ctrl+1` Directly on the Physical Keyboard:** `KeyboardSync` registers passthrough hotkeys (`~^1`, `~F9`, etc.) using AutoHotkey's keyboard hook. The physical key passes natively to the game (never duplicated and never looping on synthetic keys) while synchronizing the HUD highlight, next cycle index, step overrides, and cooldown.
+3. **Clicking Symbol #2 Directly on the Screen:** keeps or focuses the target window (`WS_EX_NOACTIVATE`), sends `Ctrl+2`, highlights Symbol #2, applies Step #2's overrides, starts the cooldown, and queues Step #3 as next.
 
 ---
 
 ## Key Features
 
-- **Universal Controller Detection (`+ Detectar Botão`):**
-  - **HID Raw Input (`user32.dll` + `hid.dll`)**: background listening (`RIDEV_INPUTSINK`) across button usage pages, analog sticks, triggers, and D-Pad/Hat Switch.
-  - **Raw Bit Discovery (`RAWBIT`)**: calibrates resting noise (such as DualShock 3 gyro/accelerometer) and detects raw bit changes directly in HID packets to capture hidden/extra buttons.
-  - **Extended XInput (`XInputGetStateEx`, ordinal 100)**: detects all 15 XInput buttons **including PS / Guide (`0x0400`)**, triggers, and sticks.
-  - **Legacy WinMM Fallback (`winmm.dll\joyGetPosEx`)**: extra compatibility for DirectInput/virtual gamepads.
-- **Full Action Editor:**
-  - **Simple Key** (*Hold*, *Tap*, *Toggle*, *Turbo*)
-  - **Key Combination** (`Ctrl` / `Shift` / `Alt` / `Win` + key, with *Capture Combination*)
-  - **Mouse** (Left/Right/Middle/X1/X2, Double Click, Scroll Up/Down, Auto-Click)
-  - **Timed & Step-Cycle Macros** (non-blocking `SetTimer`-based execution: *Once*, *Repeat While Held*, *Toggle Loop*, and *1 Action per Click*)
-- **Live Device Monitor (HID Debug):** inspect connected devices, real-time signals, and raw hexadecimal HID reports.
+- **Universal Controller Detection (`+ Controle`):**
+  - **HID Raw Input (`user32.dll` + `hid.dll`)** with background listening (`RIDEV_INPUTSINK`) and **Raw Bit Discovery (`RAWBIT`)** with resting noise calibration (DualShock 3 gyro/extra buttons).
+  - **Extended XInput (`XInputGetStateEx`, ordinal 100)** detecting all 15 XInput buttons **including PS / Guide (`0x0400`)**, triggers, and sticks.
+  - **Legacy WinMM Fallback (`winmm.dll\joyGetPosEx`)** for DirectInput/virtual gamepads.
+- **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`).
+- **Live Device Monitor (`Monitor HID`):** inspect connected devices, live signals, and raw hexadecimal HID reports.
 - **Profiles, Target Window & Global Pause:** JSON profiles in `profiles/*.json`, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
 
 ---
@@ -126,8 +143,8 @@ Suppose you have a Widget mapped to a controller button with a 3-step `step_cycl
 
 - **Runtime / Language:** [AutoHotkey v2.0+](https://www.autohotkey.com/) (pure AHK v2, zero external libraries or build steps)
 - **Graphics & Transparent Overlays:** Windows **GDI+** (`gdiplus.dll`) with `CreateDIBSection` (`PixelFormat32bppPARGB`) and **`UpdateLayeredWindow`** (`user32.dll`)
-- **Input & Hardware APIs:** Win32 **Raw Input HID** (`user32.dll`, `hid.dll`), **XInput** (`xinput1_4.dll` / `xinput1_3.dll` via `XInputGetStateEx`), **WinMM** (`winmm.dll`), and native **AHK Keyboard Hook** (`Hotkey` passthrough)
-- **Native System Dialogs:** `comdlg32.dll` (`ChooseColorW`), `dwmapi.dll`, and built-in Win32 `Gui` / `MenuBar` controls
+- **UI & Native Controls:** Win32 `TreeView` (`SysTreeView32`) with custom GDI+ `ImageList` (`comctl32.dll`), Win32 drag-and-drop (`TVN_BEGINDRAG` / `TVM_HITTEST`), `Tab3`, `WinSetTransparent`, `uxtheme.dll`, and `comdlg32.dll`
+- **Input & Hardware APIs:** Win32 **Raw Input HID**, **XInput** (`XInputGetStateEx`), **WinMM**, and native **AHK Keyboard Hook** (`Hotkey` passthrough)
 - **Storage:** Custom pure-AHK UTF-8 **JSON** parser/serializer (`src/utils/Json.ahk`) storing profiles in `profiles/*.json` and local preferences in `settings.json`
 
 ---
@@ -142,7 +159,11 @@ JoystickPxg/
 ├── LICENSE                              # MIT License
 ├── settings.json                        # Local app settings & widget positions (gitignored)
 ├── profiles/
-│   └── default.json                     # Default profile (mappings, widgets & saved layouts)
+│   └── default.json                     # Default profile (mappings, groups, widgets & layouts)
+├── docs/
+│   └── superpowers/
+│       ├── specs/                       # Design specifications
+│       └── plans/                       # Implementation plans
 ├── src/
 │   ├── utils/
 │   │   └── Json.ahk                     # Pure AHK v2 JSON parser and serializer
@@ -152,17 +173,21 @@ JoystickPxg/
 │   │   ├── WinMMJoystick.ahk            # Legacy WinMM (joyGetPosEx) fallback engine
 │   │   └── KeyboardSync.ahk             # Physical keyboard passthrough (~) synchronizer
 │   ├── core/
-│   │   ├── ConfigManager.ahk            # JSON profiles, widget metadata, layouts & settings
+│   │   ├── ConfigManager.ahk            # JSON profiles, widgetGroups, widgetPacks, layouts & settings
 │   │   ├── ActionExecutor.ahk           # Non-blocking executor, step_cycle, overrides & cooldowns
 │   │   └── InputManager.ahk             # Unified input orchestrator & Detect mode
 │   └── ui/
-│       ├── MainWindow.ahk               # Main window, Widgets menu bar & live mapping table
-│       ├── DetectDialog.ahk             # "+ Detectar Botão" wizard with resting calibration
-│       ├── ActionEditor.ahk             # Key / Combo / Mouse / Macro & Widget HUD editor
+│       ├── ThemeHelper.ahk              # 3-color theme, window opacity & GDI+ tree icons
+│       ├── SidebarTree.ahk              # WeakAuras-style group/widget tree, search & drag-and-drop
+│       ├── InspectorPanel.ahk           # Contextual right-hand tabbed editor (Group & Widget modes)
+│       ├── MainWindow.ahk               # Unified split-view main window, top bar & tray
+│       ├── DetectDialog.ahk             # Controller button detection wizard with resting calibration
+│       ├── ActionEditor.ahk             # Standalone action editor (used for step overrides)
 │       ├── StepOverridesDialog.ahk      # Per-step dynamic button override configurator
 │       ├── StepStyleDialog.ahk          # Per-item color, text, photo, shape & cooldown editor
-│       ├── RotationWindow.ahk           # Layered transparent HUD widget renderer (6 shapes)
-│       ├── RotationManager.ahk          # Multi-widget manager, magnetic snap & saved layouts
+│       ├── WidgetPacksDialog.ahk        # Widget packs quick-switch modal
+│       ├── RotationWindow.ahk           # Layered HUD renderer (6 shapes, w×h, opacity & fade)
+│       ├── RotationManager.ahk          # Multi-widget/group manager, dragTogether, snap & restore
 │       ├── GridOverlay.ahk              # Full-screen click-through alignment grid overlay
 │       └── DeviceMonitor.ahk            # Live device monitor & raw HID hex debugger
 └── tests/
@@ -176,7 +201,11 @@ JoystickPxg/
     ├── test_cooldown.ahk                # Button & per-step cooldown logic, skipping & UI tests
     ├── test_keyboard_sync.ahk           # Physical keyboard passthrough sync & guard tests
     ├── test_grid_layouts.ahk            # Magnetic grid snapping, GridOverlay & layout persistence
-    └── test_widgets_shapes.ahk          # Standalone widgets, single-action widgets & all 6 shapes
+    ├── test_widgets_shapes.ahk          # Standalone widgets, single-action widgets & all 6 shapes
+    ├── test_widget_packs.ahk            # Widget packs CRUD, 1-click switch & additive open tests
+    ├── test_widget_groups.ahk           # Hierarchical widgetGroups CRUD, exclusivity & migration
+    ├── test_widget_fade_groups.ahk      # w×h dimensions, group scale, fade modes & dragTogether
+    └── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
 ```
 
 ---
@@ -192,18 +221,15 @@ JoystickPxg/
 
 1. Install **AutoHotkey v2**.
 2. Run `JoystickPxg.ahk` (if your target game runs elevated, right-click `JoystickPxg.ahk` and choose **Run as administrator**).
-3. **To map a controller button:**
-   - Click **`+ Detectar Botão`**, hold still for ~0.4s during calibration, press the desired button/stick/D-Pad, and configure its action in the **Action Editor**.
-4. **To create a standalone Widget (no controller needed):**
-   - Click **`+ Novo Widget`** (on the toolbar or under **`Widgets → + Novo Widget`**), pick a **Simple Key / Combo / Mouse** or **Macro (`1 ação por clique`)**, choose the **Shape**, **Size**, and **Style / Photo**, then save.
-5. **To organize your HUD:**
-   - Open the **`Widgets`** menu bar to open/close widgets, enable **`Grid de alinhamento`** for magnetic snapping, save presets under **`Layouts salvos`**, and enable **`Bloquear widgets`** when you are ready to play.
+3. **Create a Group or Widget:** click **`+ Grupo`**, **`+ Widget`** (standalone screen/keyboard), or **`+ Controle`** (detect a controller button) in the left sidebar.
+4. **Organize with Drag-and-Drop:** drag widgets into any group or into `Sem Grupo`, and click any group or widget to customize its appearance, size, opacity, actions, macros, and cooldown/fade in the right panel.
+5. **Align & Lock:** toggle **`Grid`** in the top bar for magnetic alignment, scale or move entire groups from the Group panel, and enable **`Travado`** when you are ready to play.
 
 ---
 
 ## Running Automated Tests
 
-All 11 test suites run directly under AutoHotkey v2 without external frameworks (393 assertions total):
+All **15 test suites** run directly under AutoHotkey v2 without external frameworks (**598 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
@@ -213,11 +239,21 @@ Get-ChildItem tests\test_*.ahk | ForEach-Object {
 }
 ```
 
-You can also validate syntax/loading of the main script with:
+Validate syntax/loading of the main script:
 
 ```powershell
 & "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe" /validate /ErrorStdOut JoystickPxg.ahk
 ```
+
+---
+
+## Branching & Versioning (Gitflow)
+
+This repository follows a **Gitflow-style** workflow:
+
+- `main`: stable, production-ready releases.
+- `teste`: integration and testing branch where new features and UI iterations are validated before merging into `main`.
+- `feature/*` / `fix/*`: optional short-lived branches merged into `teste` first.
 
 ---
 
