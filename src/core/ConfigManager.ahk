@@ -296,6 +296,8 @@ class ConfigManager {
             "enabled", 1,
             "widgetIcon", "",
             "widgetVisible", 0,
+            "triggerKey", "",
+            "triggerModifiers", [],
             "action", act
         )
     }
@@ -724,6 +726,44 @@ class ConfigManager {
         m["widgetIcon"] := Trim(String(iconPath))
         this.SaveProfile()
         return true
+    }
+
+    SetWidgetKeyboardTrigger(mappingId, keyName, modifiers := "") {
+        m := this.FindMappingById(mappingId)
+        if !(m is Map)
+            return false
+        cleanKey := Trim(String(keyName))
+        mods := []
+        if (modifiers is Array) {
+            for mod in modifiers {
+                cm := Trim(String(mod))
+                if (cm != "")
+                    mods.Push(cm)
+            }
+        }
+        m["triggerKey"] := cleanKey
+        m["triggerModifiers"] := (cleanKey != "") ? mods : []
+        this.SaveProfile()
+        return true
+    }
+
+    ClearWidgetKeyboardTrigger(mappingId) {
+        return this.SetWidgetKeyboardTrigger(mappingId, "", [])
+    }
+
+    static FormatKeyboardTrigger(mapping) {
+        if !(mapping is Map)
+            return ""
+        k := Trim(String(mapping.Get("triggerKey", "")))
+        if (k = "")
+            return ""
+        mods := mapping.Get("triggerModifiers", [])
+        s := ""
+        if (mods is Array) {
+            for mod in mods
+                s .= mod "+"
+        }
+        return s k
     }
 
     _RemoveWidgetGroupReferences(removedId) {

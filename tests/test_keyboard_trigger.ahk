@@ -1,0 +1,209 @@
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+
+OnError((err, mode) => (
+    FileAppend("[ERROR] " err.Message " (" err.What " at " err.File ":" err.Line ")`n", "**"),
+    ExitApp(1)
+))
+
+#Include "..\src\utils\Json.ahk"
+#Include "..\src\input\HidRawInput.ahk"
+#Include "..\src\input\XInputEngine.ahk"
+#Include "..\src\input\WinMMJoystick.ahk"
+#Include "..\src\input\KeyboardSync.ahk"
+#Include "..\src\core\ConfigManager.ahk"
+#Include "..\src\core\ActionExecutor.ahk"
+#Include "..\src\core\InputManager.ahk"
+#Include "..\src\ui\ThemeHelper.ahk"
+#Include "..\src\ui\DetectDialog.ahk"
+#Include "..\src\ui\StepStyleDialog.ahk"
+#Include "..\src\ui\StepOverridesDialog.ahk"
+#Include "..\src\ui\ActionEditor.ahk"
+#Include "..\src\ui\DeviceMonitor.ahk"
+#Include "..\src\ui\GridOverlay.ahk"
+#Include "..\src\ui\RotationWindow.ahk"
+#Include "..\src\ui\WidgetPacksDialog.ahk"
+#Include "..\src\ui\RotationManager.ahk"
+#Include "..\src\ui\SidebarTree.ahk"
+#Include "..\src\ui\InspectorPanel.ahk"
+#Include "..\src\ui\MainWindow.ahk"
+
+global gPassed := 0
+global gFailed := 0
+
+AssertEq(actual, expected, msg) {
+    global gPassed, gFailed
+    if (actual == expected) {
+        gPassed += 1
+        FileAppend("[PASS] " msg "`n", "*")
+    } else {
+        gFailed += 1
+        FileAppend("[FAIL] " msg " | expected='" expected "' actual='" actual "'`n", "*")
+    }
+}
+
+AssertTrue(cond, msg) {
+    AssertEq(cond ? 1 : 0, 1, msg)
+}
+
+CreateTempDir(tag) {
+    dir := A_Temp "\jpxg_" tag "_" A_TickCount "_" Random(1000, 9999)
+    DirCreate(dir)
+    return dir
+}
+
+class MockTriggerExecutor extends ActionExecutor {
+    events := []
+
+    HandleMapping(mapping, isDown) {
+        this.events.Push({ id: mapping.Get("id", ""), isDown: isDown ? 1 : 0 })
+    }
+}
+
+TestConfigAndHotkeyBuilding() {
+    dir := CreateTempDir("kbd_trig_cfg")
+    try {
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("g", []), "$g", "BuildBlockingHotkeyString builds $g for simple key")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("1", ["Alt"]), "$!1", "BuildBlockingHotkeyString builds $!1 for Alt+1")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("x", ["Ctrl", "Shift"]), "$^+x", "BuildBlockingHotkeyString builds $^+x for Ctrl+Shift+X")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("{F8}", []), "$F8", "BuildBlockingHotkeyString strips braces for {F8}")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("LButton", []), "", "BuildBlockingHotkeyString rejects mouse buttons")
+
+        m := ConfigManager.CreateStandaloneWidgetMapping("Skill G")
+        AssertEq(ConfigManager.FormatKeyboardTrigger(m), "", "New widget starts with empty keyboard trigger")
+
+        cfg := ConfigManager(dir)
+        m["id"] := "w_g"
+        cfg.AddMapping(m)
+        AssertTrue(cfg.SetWidgetKeyboardTrigger("w_g", "g", ["Alt"]), "SetWidgetKeyboardTrigger persists Alt+g")
+        AssertEq(ConfigManager.FormatKeyboardTrigger(cfg.FindMappingById("w_g")), "Alt+g", "FormatKeyboardTrigger returns Alt+g")
+
+        ; Recarrega do disco
+        cfg2 := ConfigManager(dir)
+        mReload := cfg2.FindMappingById("w_g")
+        AssertEq(mReload.Get("triggerKey", ""), "g", "triggerKey persists in JSON")
+        AssertEq(mReload.Get("triggerModifiers", []).Length, 1, "triggerModifiers persists in JSON")
+
+        AssertTrue(cfg2.ClearWidgetKeyboardTrigger("w_g"), "ClearWidgetKeyboardTrigger clears trigger")
+        AssertEq(ConfigManager.FormatKeyboardTrigger(cfg2.FindMappingById("w_g")), "", "FormatKeyboardTrigger empty after clear")
+    } finally {
+        try DirDelete(dir, true)
+    }
+}
+
+TestBlockingTriggerRegistrationExecutionAndDeduplication() {
+    dir := CreateTempDir("kbd_trig_exec")
+    ks := ""
+    try {
+        cfg := ConfigManager(dir)
+        exec := MockTriggerExecutor()
+        canRun := true
+        highlights := []
+
+        m1 := ConfigManager.CreateStandaloneWidgetMapping("Macro Rot")
+        m1["id"] := "w1"
+        m1["action"]["type"] := "macro"
+        m1["action"]["triggerMode"] := "step_cycle"
+        m1["action"]["steps"] := [
+            Map("kind", "tap", "key", "F1", "modifiers", [], "ms", 50),
+            Map("kind", "tap", "key", "F2", "modifiers", [], "ms", 50)
+        ]
+        m1["triggerKey"] := "F9"
+        m1["triggerModifiers"] := ["Ctrl", "Alt"]
+        cfg.AddMapping(m1)
+
+        ; Widget com triggerKey igual a sua propria action key: bloqueador deve ter prioridade sem conflito com ~ passthrough
+        m2 := ConfigManager.CreateStandaloneWidgetMapping("Same Key")
+        m2["id"] := "w2"
+        m2["action"]["type"] := "key"
+        m2["action"]["key"] := "F10"
+        m2["triggerKey"] := "F10"
+        m2["triggerModifiers"] := ["Ctrl", "Alt"]
+        cfg.AddMapping(m2)
+
+        ks := KeyboardSync(cfg, exec, () => canRun, (mid, isDown) => highlights.Push({ id: mid, isDown: isDown ? 1 : 0 }))
+        ks.SyncFromConfig()
+
+        AssertTrue(ks.HasRegisteredTriggerHotkey("$^!F9"), "Registers blocking hotkey $^!F9 with HotIf")
+        AssertTrue(ks.HasRegisteredTriggerHotkey("$^!F10"), "Registers blocking hotkey $^!F10")
+        AssertTrue(ks.HasRegisteredHotkey("~F1"), "Keeps passthrough sync hotkey ~F1 for macro step")
+        AssertTrue(!ks.HasRegisteredHotkey("~^!F10"), "Does not register conflicting passthrough ~ for same combo as blocking trigger")
+
+        ; Dispara Down -> executa HandleMapping(true) e destaca UI
+        ks._OnTriggerHotkeyDown("$^!F9")
+        AssertEq(exec.events.Length, 1, "Trigger Down calls HandleMapping(true) once")
+        AssertEq(exec.events[1].id, "w1", "Triggered mapping is w1")
+        AssertEq(exec.events[1].isDown, 1, "Event isDown=1")
+        AssertEq(highlights.Length, 1, "UI highlight notified on trigger Down")
+
+        ; Auto-repeat do Windows (segundo Down antes de Up) deve ser ignorado
+        ks._OnTriggerHotkeyDown("$^!F9")
+        AssertEq(exec.events.Length, 1, "Auto-repeat Down ignored while key is already held")
+
+        ; Dispara Up -> executa HandleMapping(false) e limpa destaque
+        ks._OnTriggerHotkeyUp("$^!F9")
+        AssertEq(exec.events.Length, 2, "Trigger Up calls HandleMapping(false)")
+        AssertEq(exec.events[2].isDown, 0, "Event isDown=0")
+        AssertEq(highlights.Length, 2, "UI highlight cleared on trigger Up")
+        AssertEq(highlights[2].isDown, 0, "Highlight isDown=0")
+
+        ; Com canRun=false (pausado ou fora da janela alvo), Down e ignorado
+        canRun := false
+        ks._OnTriggerHotkeyDown("$^!F9")
+        AssertEq(exec.events.Length, 2, "Trigger Down blocked when canSyncCallback returns false")
+
+        ks.Stop()
+        AssertEq(ks.GetRegisteredTriggerCount(), 0, "Stop clears all registered blocking trigger hotkeys")
+    } finally {
+        if (ks)
+            try ks.Stop()
+        try DirDelete(dir, true)
+    }
+}
+
+TestInspectorAndSidebarTriggerUI() {
+    dir := CreateTempDir("kbd_trig_ui")
+    mw := ""
+    try {
+        cfg := ConfigManager(dir)
+        m := ConfigManager.CreateStandaloneWidgetMapping("Combo Z")
+        m["id"] := "w_ui"
+        m["action"]["key"] := "1"
+        m["action"]["modifiers"] := ["Ctrl"]
+        m["action"]["type"] := "combo"
+        m["triggerKey"] := "z"
+        m["triggerModifiers"] := ["Alt"]
+        cfg.AddMapping(m)
+
+        exec := ActionExecutor()
+        mw := MainWindow(cfg, exec)
+        mw.RefreshUI()
+
+        mw.sidebar.SelectItem("widget", "w_ui")
+        mw._OnSidebarSelect("widget", "w_ui")
+
+        AssertEq(mw.inspector.edtWidKbdTrigger.Value, "Alt+z", "Inspector displays configured keyboard trigger 'Alt+z'")
+        lbl := mw.sidebar.GetMappingNodeLabel("w_ui")
+        AssertTrue(InStr(lbl, "Alt+z") > 0, "SidebarTree node label shows configured keyboard trigger")
+
+        ; Limpar gatilho pelo inspector
+        mw.inspector._OnClearKeyboardTrigger()
+        AssertEq(mw.inspector.edtWidKbdTrigger.Value, "(Nenhum)", "Clearing trigger updates inspector field to (Nenhum)")
+        AssertEq(cfg.FindMappingById("w_ui").Get("triggerKey", ""), "", "Clearing trigger persists empty triggerKey")
+    } finally {
+        if (mw) {
+            try mw.rotationMgr.CloseAll()
+            try mw.inspector.CloseSubDialogs()
+            try mw.sidebar.Destroy()
+            try mw.gui.Destroy()
+        }
+        try DirDelete(dir, true)
+    }
+}
+
+TestConfigAndHotkeyBuilding()
+TestBlockingTriggerRegistrationExecutionAndDeduplication()
+TestInspectorAndSidebarTriggerUI()
+
+FileAppend("`nTotal: " gPassed " passed, " gFailed " failed`n", "*")
+ExitApp(gFailed > 0 ? 1 : 0)

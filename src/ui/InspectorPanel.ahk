@@ -91,6 +91,9 @@ class InspectorPanel {
     edtWidSignal := ""
     btnWidDetectCtrl := ""
     btnWidDetachCtrl := ""
+    edtWidKbdTrigger := ""
+    btnWidCaptureKbdTrigger := ""
+    btnWidClearKbdTrigger := ""
     ddlActType := ""
     lblActMods := ""
     chkActCtrl := ""
@@ -381,17 +384,26 @@ class InspectorPanel {
 
         ; --- Widget Aba 2: Ação / Gatilho ---
         this.tabWidget.UseTab(2)
-        g.AddText("x" (ox + 18) " y" (oy + 88) " w125 " muted, "Sinal do Controle:")
-        this.edtWidSignal := g.AddEdit("x" (ox + 148) " y" (oy + 84) " w265 h24 ReadOnly " surf)
-        this.btnWidDetectCtrl := g.AddButton("x" (ox + 420) " y" (oy + 83) " w132 h26", "Detectar Botão...")
+        g.AddText("x" (ox + 18) " y" (oy + 84) " w140 " muted, "Sinal do Controle:")
+        this.edtWidSignal := g.AddEdit("x" (ox + 162) " y" (oy + 80) " w250 h24 ReadOnly " surf)
+        this.btnWidDetectCtrl := g.AddButton("x" (ox + 418) " y" (oy + 79) " w132 h26", "Detectar Botão...")
         this.btnWidDetectCtrl.OnEvent("Click", (*) => this._InvokeCallback("onRebindControl", this.currentMappingId))
         ThemeHelper.ApplyDarkButton(this.btnWidDetectCtrl)
-        this.btnWidDetachCtrl := g.AddButton("x" (ox + 558) " y" (oy + 83) " w124 h26", "Widget Livre")
+        this.btnWidDetachCtrl := g.AddButton("x" (ox + 556) " y" (oy + 79) " w124 h26", "Widget Livre")
         this.btnWidDetachCtrl.OnEvent("Click", (*) => this._OnDetachControl())
         ThemeHelper.ApplyDarkButton(this.btnWidDetachCtrl)
 
-        g.AddText("x" (ox + 18) " y" (oy + 128) " w125 " muted, "Tipo de Ação:")
-        this.ddlActType := g.AddDropDownList("x" (ox + 148) " y" (oy + 124) " w220 Choose1", [
+        g.AddText("x" (ox + 18) " y" (oy + 118) " w140 " muted, "Gatilho do Teclado:")
+        this.edtWidKbdTrigger := g.AddEdit("x" (ox + 162) " y" (oy + 114) " w250 h24 ReadOnly " surf, "(Nenhum)")
+        this.btnWidCaptureKbdTrigger := g.AddButton("x" (ox + 418) " y" (oy + 113) " w132 h26", "Capturar Atalho")
+        this.btnWidCaptureKbdTrigger.OnEvent("Click", (*) => this._OnCaptureKeyboardTrigger())
+        ThemeHelper.ApplyDarkButton(this.btnWidCaptureKbdTrigger)
+        this.btnWidClearKbdTrigger := g.AddButton("x" (ox + 556) " y" (oy + 113) " w124 h26", "Limpar Atalho")
+        this.btnWidClearKbdTrigger.OnEvent("Click", (*) => this._OnClearKeyboardTrigger())
+        ThemeHelper.ApplyDarkButton(this.btnWidClearKbdTrigger)
+
+        g.AddText("x" (ox + 18) " y" (oy + 156) " w140 " muted, "Tipo de Ação:")
+        this.ddlActType := g.AddDropDownList("x" (ox + 162) " y" (oy + 152) " w220 Choose1", [
             "Tecla Simples",
             "Combinação (Ctrl/Shift/Alt)",
             "Mouse",
@@ -400,35 +412,35 @@ class InspectorPanel {
         this.ddlActType.OnEvent("Change", (*) => this._OnActionTypeChanged())
         ThemeHelper.ApplyDarkControl(this.ddlActType)
 
-        this.lblActMods := g.AddText("x" (ox + 18) " y" (oy + 166) " w125 " muted, "Modificadores:")
-        this.chkActCtrl := g.AddCheckBox("x" (ox + 148) " y" (oy + 166) " w62 c" ThemeHelper.COLOR_TEXT, "Ctrl")
-        this.chkActShift := g.AddCheckBox("x" (ox + 216) " y" (oy + 166) " w66 c" ThemeHelper.COLOR_TEXT, "Shift")
-        this.chkActAlt := g.AddCheckBox("x" (ox + 288) " y" (oy + 166) " w58 c" ThemeHelper.COLOR_TEXT, "Alt")
-        this.chkActWin := g.AddCheckBox("x" (ox + 352) " y" (oy + 166) " w62 c" ThemeHelper.COLOR_TEXT, "Win")
+        this.lblActMods := g.AddText("x" (ox + 18) " y" (oy + 194) " w140 " muted, "Modificadores:")
+        this.chkActCtrl := g.AddCheckBox("x" (ox + 162) " y" (oy + 194) " w62 c" ThemeHelper.COLOR_TEXT, "Ctrl")
+        this.chkActShift := g.AddCheckBox("x" (ox + 230) " y" (oy + 194) " w66 c" ThemeHelper.COLOR_TEXT, "Shift")
+        this.chkActAlt := g.AddCheckBox("x" (ox + 302) " y" (oy + 194) " w58 c" ThemeHelper.COLOR_TEXT, "Alt")
+        this.chkActWin := g.AddCheckBox("x" (ox + 366) " y" (oy + 194) " w62 c" ThemeHelper.COLOR_TEXT, "Win")
         for chk in [this.chkActCtrl, this.chkActShift, this.chkActAlt, this.chkActWin]
             chk.OnEvent("Click", (*) => this._SaveActionFields())
 
-        this.lblActKey := g.AddText("x" (ox + 18) " y" (oy + 202) " w125 " muted, "Tecla:")
-        this.edtActKey := g.AddEdit("x" (ox + 148) " y" (oy + 198) " w170 h24 " surf)
+        this.lblActKey := g.AddText("x" (ox + 18) " y" (oy + 230) " w140 " muted, "Tecla:")
+        this.edtActKey := g.AddEdit("x" (ox + 162) " y" (oy + 226) " w170 h24 " surf)
         this.edtActKey.OnEvent("LoseFocus", (*) => this._SaveActionFields())
         ThemeHelper.ApplyDarkControl(this.edtActKey)
 
-        this.btnActCapture := g.AddButton("x" (ox + 324) " y" (oy + 197) " w152 h26", "Capturar Tecla")
+        this.btnActCapture := g.AddButton("x" (ox + 338) " y" (oy + 225) " w152 h26", "Capturar Tecla")
         this.btnActCapture.OnEvent("Click", (*) => this._CaptureActionKey())
         ThemeHelper.ApplyDarkButton(this.btnActCapture)
 
-        this.lblActCommon := g.AddText("x" (ox + 18) " y" (oy + 238) " w125 " muted, "Atalho rápido:")
-        this.ddlActCommon := g.AddDropDownList("x" (ox + 148) " y" (oy + 234) " w170", ActionEditor.COMMON_KEYS)
+        this.lblActCommon := g.AddText("x" (ox + 18) " y" (oy + 266) " w140 " muted, "Atalho rápido:")
+        this.ddlActCommon := g.AddDropDownList("x" (ox + 162) " y" (oy + 262) " w170", ActionEditor.COMMON_KEYS)
         this.ddlActCommon.OnEvent("Change", (*) => this._OnApplyCommonKey())
         ThemeHelper.ApplyDarkControl(this.ddlActCommon)
 
-        this.lblActMouse := g.AddText("x" (ox + 18) " y" (oy + 166) " w125 Hidden " muted, "Botão do mouse:")
-        this.ddlActMouse := g.AddDropDownList("x" (ox + 148) " y" (oy + 162) " w240 Choose1 Hidden", ActionEditor.MOUSE_LABELS)
+        this.lblActMouse := g.AddText("x" (ox + 18) " y" (oy + 194) " w140 Hidden " muted, "Botão do mouse:")
+        this.ddlActMouse := g.AddDropDownList("x" (ox + 162) " y" (oy + 190) " w240 Choose1 Hidden", ActionEditor.MOUSE_LABELS)
         this.ddlActMouse.OnEvent("Change", (*) => this._SaveActionFields())
         ThemeHelper.ApplyDarkControl(this.ddlActMouse)
 
-        this.lblActMode := g.AddText("x" (ox + 18) " y" (oy + 280) " w125 " muted, "Modo de disparo:")
-        this.ddlActMode := g.AddDropDownList("x" (ox + 148) " y" (oy + 276) " w260 Choose1", [
+        this.lblActMode := g.AddText("x" (ox + 18) " y" (oy + 308) " w140 " muted, "Modo de disparo:")
+        this.ddlActMode := g.AddDropDownList("x" (ox + 162) " y" (oy + 304) " w260 Choose1", [
             "Segurar enquanto pressionado (Hold)",
             "Clique único ao apertar (Tap)",
             "Alternar Segurar/Soltar (Toggle)",
@@ -437,12 +449,12 @@ class InspectorPanel {
         this.ddlActMode.OnEvent("Change", (*) => this._SaveActionFields())
         ThemeHelper.ApplyDarkControl(this.ddlActMode)
 
-        this.lblActTurbo := g.AddText("x" (ox + 18) " y" (oy + 318) " w125 " muted, "Intervalo Turbo (ms):")
-        this.edtActTurbo := g.AddEdit("x" (ox + 148) " y" (oy + 314) " w90 h24 Number " surf, "120")
+        this.lblActTurbo := g.AddText("x" (ox + 18) " y" (oy + 346) " w140 " muted, "Intervalo Turbo (ms):")
+        this.edtActTurbo := g.AddEdit("x" (ox + 162) " y" (oy + 342) " w90 h24 Number " surf, "120")
         this.edtActTurbo.OnEvent("LoseFocus", (*) => this._SaveActionFields())
         ThemeHelper.ApplyDarkControl(this.edtActTurbo)
 
-        this.lblActMacroHint := g.AddText("x" (ox + 18) " y" (oy + 172) " w650 h50 Hidden " muted,
+        this.lblActMacroHint := g.AddText("x" (ox + 18) " y" (oy + 200) " w650 h50 Hidden " muted,
             "Ação configurada como Macro / Sequência. Use a aba 'Macro / Passos' ao lado para gerenciar os passos, estilo individual e trocas de botão.")
 
         ; --- Widget Aba 3: Macro / Passos ---
@@ -836,6 +848,8 @@ class InspectorPanel {
 
         ; Aba 2: Ação / Gatilho
         this.edtWidSignal.Value := m.Get("deviceName", "") " (" m.Get("backend", "") ": " m.Get("inputId", "") ")"
+        kbdTrigTxt := ConfigManager.FormatKeyboardTrigger(m)
+        this.edtWidKbdTrigger.Value := (kbdTrigTxt != "") ? kbdTrigTxt : "(Nenhum)"
         t := act.Get("type", "key")
         typeIdx := (t = "combo") ? 2 : ((t = "mouse") ? 3 : ((t = "macro") ? 4 : 1))
         this.ddlActType.Choose(typeIdx)
@@ -1163,6 +1177,50 @@ class InspectorPanel {
         m["inputId"] := "HUD_" A_TickCount "_" Random(100, 999)
         m["inputLabel"] := "Somente Tela/Teclado"
         this.SyncCurrentFromConfig()
+        this._PersistAndSyncWidget(true)
+    }
+
+    _OnCaptureKeyboardTrigger() {
+        if (this.currentMappingId = "")
+            return
+        if (this._activeHook) {
+            try this._activeHook.Stop()
+            this._activeHook := ""
+        }
+        oldText := this.btnWidCaptureKbdTrigger.Text
+        this.btnWidCaptureKbdTrigger.Text := "Pressione..."
+        ih := InputHook("L0")
+        ih.KeyOpt("{All}", "E")
+        ih.KeyOpt("{LControl}{RControl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        this._activeHook := ih
+        ih.Start()
+        ih.Wait(6)
+        this._activeHook := ""
+        this.btnWidCaptureKbdTrigger.Text := oldText
+
+        if (ih.EndKey != "" && ih.EndKey != "Escape") {
+            mods := []
+            if GetKeyState("Ctrl", "P")
+                mods.Push("Ctrl")
+            if GetKeyState("Shift", "P")
+                mods.Push("Shift")
+            if GetKeyState("Alt", "P")
+                mods.Push("Alt")
+            if (GetKeyState("LWin", "P") || GetKeyState("RWin", "P"))
+                mods.Push("Win")
+            this.config.SetWidgetKeyboardTrigger(this.currentMappingId, ih.EndKey, mods)
+            m := this._GetCurrentMapping()
+            kbdTrigTxt := ConfigManager.FormatKeyboardTrigger(m)
+            this.edtWidKbdTrigger.Value := (kbdTrigTxt != "") ? kbdTrigTxt : "(Nenhum)"
+            this._PersistAndSyncWidget(true)
+        }
+    }
+
+    _OnClearKeyboardTrigger() {
+        if (this.currentMappingId = "")
+            return
+        this.config.ClearWidgetKeyboardTrigger(this.currentMappingId)
+        this.edtWidKbdTrigger.Value := "(Nenhum)"
         this._PersistAndSyncWidget(true)
     }
 

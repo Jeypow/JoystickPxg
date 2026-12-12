@@ -122,8 +122,9 @@ O JoystickPxg mantém **três canais de entrada** sincronizados por meio de um n
 ### Como Funciona na Prática
 
 1. **Apertando o botão no Controle:** executa o próximo passo disponível (ex.: envia `Ctrl+1` para o jogo), destaca o Símbolo #1 (`+5px`), aplica as trocas de botão do Passo #1 nos outros botões do controle e inicia o cooldown/fade.
-2. **Apertando `Ctrl+1` diretamente no Teclado Físico:** o módulo `KeyboardSync` registra hotkeys *passthrough* (`~^1`, `~F9`, etc.) via Keyboard Hook do AutoHotkey v2. O atalho passa nativamente para o jogo (sem duplicação e sem loop com teclas virtuais) enquanto sincroniza destaque, ciclo, overrides e cooldown no HUD.
-3. **Clicando no Símbolo #2 diretamente na Tela:** mantém ou foca a janela alvo (`WS_EX_NOACTIVATE`), envia `Ctrl+2`, destaca o Símbolo #2, aplica as trocas do Passo #2, inicia o cooldown e prepara o Passo #3 como próximo.
+2. **Apertando o Gatilho do Teclado do Widget (`Gatilho do Teclado`):** qualquer widget (livre ou vinculado ao controle) pode receber uma tecla ou combinação própria do teclado (ex.: `G`, `F8`, `Alt+Q`) na aba **`Ação / Gatilho`**. Enquanto o JoystickPxg estiver ativo na janela alvo (`HotIf`), a tecla física é **bloqueada e substituída** (hook `$`) pela ação/macro/rotação configurada no widget — e volta a funcionar normalmente fora do jogo ou quando pausado.
+3. **Apertando `Ctrl+1` diretamente no Teclado Físico:** o módulo `KeyboardSync` registra hotkeys *passthrough* (`~^1`, `~F9`, etc.) via Keyboard Hook do AutoHotkey v2. O atalho passa nativamente para o jogo (sem duplicação e sem loop com teclas virtuais) enquanto sincroniza destaque, ciclo, overrides e cooldown no HUD.
+4. **Clicando no Símbolo #2 diretamente na Tela:** mantém ou foca a janela alvo (`WS_EX_NOACTIVATE`), envia `Ctrl+2`, destaca o Símbolo #2, aplica as trocas do Passo #2, inicia o cooldown e prepara o Passo #3 como próximo.
 
 ---
 
@@ -205,7 +206,8 @@ JoystickPxg/
     ├── test_widget_packs.ahk            # CRUD de pacotes, troca em 1 clique e abertura somada
     ├── test_widget_groups.ahk           # CRUD de widgetGroups, exclusividade e migração legada
     ├── test_widget_fade_groups.ahk      # Dimensões w×h, escala do grupo, fade e dragTogether
-    └── test_weakaura_ui.ahk             # Testes do ThemeHelper, SidebarTree, InspectorPanel e MainWindow
+    ├── test_weakaura_ui.ahk             # Testes do ThemeHelper, SidebarTree, InspectorPanel e MainWindow
+    └── test_keyboard_trigger.ahk        # Gatilhos bloqueadores de teclado ($ + HotIf), dedup e UI
 ```
 
 ---
@@ -229,7 +231,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **15 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**605 verificações no total**):
+Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**636 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
