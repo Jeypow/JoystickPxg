@@ -231,7 +231,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**636 verificações no total**):
+Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**637 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
