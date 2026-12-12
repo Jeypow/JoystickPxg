@@ -44,6 +44,7 @@ class RotationWindow {
     onToggleGridCallback := ""
     isGridEnabledCallback := ""
     onDragDeltaCallback := ""
+    onToggleGroupDragCallback := ""
 
     gui := ""
     activeSlot := 0
@@ -64,6 +65,7 @@ class RotationWindow {
     _slotReadyTick := Map()
     _previewCdEndTick := 0
     _previewCdTotalMs := 0
+    _dragMovedGroup := false
     _styleDlg := ""
 
     __New(config, mappingId := "", executor := "", onCloseCallback := "", onLockCallback := "") {
@@ -80,8 +82,9 @@ class RotationWindow {
         this.isGridEnabledCallback := isGridEnabledCb
     }
 
-    SetGroupDragHook(onDragDeltaCb) {
+    SetGroupDragHook(onDragDeltaCb, onToggleGroupDragCb := "") {
         this.onDragDeltaCallback := onDragDeltaCb
+        this.onToggleGroupDragCallback := onToggleGroupDragCb
     }
 
     GetBounds() {
@@ -1251,8 +1254,14 @@ class RotationWindow {
         this._posX := newX
         this._posY := newY
 
-        if ((dx != 0 || dy != 0) && this.onDragDeltaCallback)
-            this.onDragDeltaCallback.Call(this.mappingId, dx, dy, false)
+        if ((dx != 0 || dy != 0) && this.onDragDeltaCallback) {
+            altHeld := GetKeyState("Alt", "P")
+            this.onDragDeltaCallback.Call(this.mappingId, dx, dy, false, altHeld)
+            gid := this.config ? this.config.FindWidgetGroupId(this.mappingId) : ""
+            grp := (gid != "") ? this.config.GetWidgetGroup(gid) : ""
+            if (grp is Map && (!!grp.Get("dragTogether", 1) != !!altHeld))
+                this._dragMovedGroup := true
+        }
 
         if (changed)
             return true
@@ -1262,8 +1271,14 @@ class RotationWindow {
         if (!this.gui || hwnd != this.gui.Hwnd)
             return
         this._SaveWindowPos()
-        if (this.onDragDeltaCallback)
-            this.onDragDeltaCallback.Call(this.mappingId, 0, 0, true)
+        movedGroup := this._dragMovedGroup
+        this._dragMovedGroup := false
+        if (movedGroup && this.onDragDeltaCallback) {
+            gid := this.config ? this.config.FindWidgetGroupId(this.mappingId) : ""
+            grp := (gid != "") ? this.config.GetWidgetGroup(gid) : ""
+            invertToForceTrue := (grp is Map && !grp.Get("dragTogether", 1))
+            this.onDragDeltaCallback.Call(this.mappingId, 0, 0, true, invertToForceTrue)
+        }
     }
 
     _OnLButtonDown(wParam, lParam, msg, hwnd) {
@@ -1337,6 +1352,15 @@ class RotationWindow {
         }
 
         ctx.Add()
+        gid := (this.config && this.mappingId != "") ? this.config.FindWidgetGroupId(this.mappingId) : ""
+        grp := (gid != "") ? this.config.GetWidgetGroup(gid) : ""
+        if (grp is Map) {
+            dragLbl := "Mover grupo inteiro junto (Alt inverte)"
+            capturedGid := gid
+            ctx.Add(dragLbl, ((g, *) => this._ToggleGroupDragTogether(g)).Bind(capturedGid))
+            if (grp.Get("dragTogether", 1))
+                ctx.Check(dragLbl)
+        }
         if (this.onToggleGridCallback) {
             ctx.Add("Grid de alinhamento", (*) => this.onToggleGridCallback.Call())
             if (this.isGridEnabledCallback && this.isGridEnabledCallback.Call())
@@ -1345,6 +1369,17 @@ class RotationWindow {
         ctx.Add("Bloquear widgets", (*) => this._LockRotations())
         ctx.Add("Fechar", (*) => this.Close())
         return ctx
+    }
+
+    _ToggleGroupDragTogether(groupId) {
+        if (this.onToggleGroupDragCallback) {
+            this.onToggleGroupDragCallback.Call(groupId)
+            return
+        }
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return
+        this.config.SetGroupDragTogether(groupId, !grp.Get("dragTogether", 1))
     }
 
     _LockRotations() {

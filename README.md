@@ -40,7 +40,7 @@ The main window (`MainWindow`) uses a **split-view WeakAuras-style layout** with
 - **Right Contextual Inspector (`InspectorPanel`):**
   - **When a Group is selected (`Grupo` | `Posição & Grid`):**
     - Show/hide the entire group (or *"Só Este Grupo"* to switch exclusively to it).
-    - **Drag Group Together:** dragging any widget moves all widgets in the group together while keeping their relative layout.
+    - **Drag Group Together (`Alt` to invert):** dragging any widget moves all widgets in the group together while keeping their relative layout; hold **`Alt` while dragging** to move a single widget independently (or toggle **`Mover grupo inteiro junto (Alt inverte)`** directly in the widget's right-click menu or Group panel).
     - **Group Scale (`40%`–`200%`):** scales all widgets inside the group in real time without altering each widget's base size.
     - Move the whole group with directional nudge buttons and snap/align the group to the Grid.
   - **When a Widget is selected (`Exibição` | `Ação / Gatilho` | `Macro / Passos` | `Temporizador & Fade` | `Geral`):**
@@ -122,8 +122,9 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
 ### How It Works in Practice
 
 1. **Pressing the Controller Button:** executes the next ready step (e.g., sends `Ctrl+1` to the game), highlights Symbol #1 (`+5px`), applies Step #1's button overrides to your other controller buttons, and starts the cooldown/fade.
-2. **Pressing `Ctrl+1` Directly on the Physical Keyboard:** `KeyboardSync` registers passthrough hotkeys (`~^1`, `~F9`, etc.) using AutoHotkey's keyboard hook. The physical key passes natively to the game (never duplicated and never looping on synthetic keys) while synchronizing the HUD highlight, next cycle index, step overrides, and cooldown.
-3. **Clicking Symbol #2 Directly on the Screen:** keeps or focuses the target window (`WS_EX_NOACTIVATE`), sends `Ctrl+2`, highlights Symbol #2, applies Step #2's overrides, starts the cooldown, and queues Step #3 as next.
+2. **Pressing a Widget's Keyboard Trigger (`Gatilho do Teclado`):** any widget (standalone or controller-bound) can bind a custom keyboard shortcut (e.g., `G`, `F8`, `Alt+Q`) under the **`Ação / Gatilho`** tab. While JoystickPxg is active in the target window (`HotIf`), the physical key is **blocked and replaced** (`$` hook) by the widget's configured action/macro/cycle — and works normally outside the game or when paused.
+3. **Pressing `Ctrl+1` Directly on the Physical Keyboard:** `KeyboardSync` registers passthrough hotkeys (`~^1`, `~F9`, etc.) using AutoHotkey's keyboard hook. The physical key passes natively to the game (never duplicated and never looping on synthetic keys) while synchronizing the HUD highlight, next cycle index, step overrides, and cooldown.
+4. **Clicking Symbol #2 Directly on the Screen:** keeps or focuses the target window (`WS_EX_NOACTIVATE`), sends `Ctrl+2`, highlights Symbol #2, applies Step #2's overrides, starts the cooldown, and queues Step #3 as next.
 
 ---
 
@@ -205,7 +206,8 @@ JoystickPxg/
     ├── test_widget_packs.ahk            # Widget packs CRUD, 1-click switch & additive open tests
     ├── test_widget_groups.ahk           # Hierarchical widgetGroups CRUD, exclusivity & migration
     ├── test_widget_fade_groups.ahk      # w×h dimensions, group scale, fade modes & dragTogether
-    └── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
+    ├── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
+    └── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
 ```
 
 ---
@@ -229,7 +231,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **15 test suites** run directly under AutoHotkey v2 without external frameworks (**598 assertions total**):
+All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**636 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

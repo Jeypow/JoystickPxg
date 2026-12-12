@@ -33,7 +33,12 @@ class InputManager {
         this.hid := HidRawInput(hwnd, evtHandler, rawHandler)
         this.xinput := XInputEngine(evtHandler)
         this.winmm := WinMMJoystick(evtHandler)
-        this.kbdSync := KeyboardSync(config, executor, ObjBindMethod(this, "_CanSyncKeyboard"))
+        this.kbdSync := KeyboardSync(
+            config,
+            executor,
+            ObjBindMethod(this, "_CanSyncKeyboard"),
+            ObjBindMethod(this, "_OnKeyboardTriggerHighlight")
+        )
 
         this.ApplySettings()
     }
@@ -187,6 +192,18 @@ class InputManager {
 
             ; Despacha execução de ação fora do thread WM_INPUT
             SetTimer(ObjBindMethod(this.executor, "HandleMapping", m, evt.isDown), -1)
+        }
+    }
+
+    _OnKeyboardTriggerHighlight(mappingId, isDown) {
+        if (!this.uiHighlightCallback || mappingId = "")
+            return
+        mappings := this.config.GetMappings()
+        for idx, m in mappings {
+            if (m.Get("id", "") = mappingId) {
+                SetTimer(this.uiHighlightCallback.Bind(idx, isDown), -1)
+                break
+            }
         }
     }
 

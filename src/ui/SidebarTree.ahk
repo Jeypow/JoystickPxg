@@ -374,6 +374,9 @@ class SidebarTree {
             return true
         if (InStr(StrLower(m.Get("inputId", "")), q))
             return true
+        trig := ConfigManager.FormatKeyboardTrigger(m)
+        if (trig != "" && InStr(StrLower(trig), q))
+            return true
         act := m.Has("action") ? m["action"] : ConfigManager.CreateDefaultAction()
         if (InStr(StrLower(ConfigManager.FormatActionSummary(act)), q))
             return true
@@ -391,7 +394,9 @@ class SidebarTree {
         pressedPrefix := this._pressedIds.Has(mid) ? "▶ " : ""
         visDot := this._IsWidgetVisibleNow(mid) ? "● " : "○ "
         disabledTag := m.Get("enabled", 1) ? "" : " [OFF]"
-        return pressedPrefix visDot m.Get("name", "Widget") disabledTag "  —  " summary
+        trig := ConfigManager.FormatKeyboardTrigger(m)
+        trigTag := (trig != "") ? (" [⌨ " trig "]") : ""
+        return pressedPrefix visDot m.Get("name", "Widget") trigTag disabledTag "  —  " summary
     }
 
     ; =========================================================================

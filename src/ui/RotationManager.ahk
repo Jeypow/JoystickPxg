@@ -227,7 +227,10 @@ class RotationManager {
             ObjBindMethod(this, "ToggleGrid"),
             ObjBindMethod(this, "IsGridEnabled")
         )
-        w.SetGroupDragHook(ObjBindMethod(this, "_OnWindowDragDelta"))
+        w.SetGroupDragHook(
+            ObjBindMethod(this, "_OnWindowDragDelta"),
+            ObjBindMethod(this, "ToggleGroupDragTogether")
+        )
         this.windows[mappingId] := w
         w.Show(defaultX, defaultY)
         this._NotifyChanged()
@@ -645,14 +648,30 @@ class RotationManager {
         return restored
     }
 
-    _OnWindowDragDelta(mappingId, dx, dy, isFinal) {
+    static ShouldMoveGroupTogether(dragTogether, invertModifier := false) {
+        return (!!dragTogether != !!invertModifier)
+    }
+
+    _OnWindowDragDelta(mappingId, dx, dy, isFinal, invertModifier := false) {
         gid := this.config.FindWidgetGroupId(mappingId)
         if (gid = "")
             return
         grp := this.config.GetWidgetGroup(gid)
-        if !(grp is Map) || !grp.Get("dragTogether", 1)
+        if !(grp is Map)
+            return
+        if (!RotationManager.ShouldMoveGroupTogether(grp.Get("dragTogether", 1), invertModifier))
             return
         this.MoveGroupByDelta(gid, dx, dy, isFinal, mappingId)
+    }
+
+    ToggleGroupDragTogether(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        newVal := !grp.Get("dragTogether", 1)
+        this.config.SetGroupDragTogether(groupId, newVal)
+        this._NotifyChanged()
+        return newVal
     }
 
     ; =========================================================================
