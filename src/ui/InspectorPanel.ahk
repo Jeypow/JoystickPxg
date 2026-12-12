@@ -1377,15 +1377,16 @@ class InspectorPanel {
             return
         for idx, s in steps {
             kind := s.Get("kind", "tap")
+            delayMs := s.Has("delayAfterMs") ? s["delayAfterMs"] : s.Get("ms", 0)
             switch kind {
                 case "wait":
                     this.lvSteps.Add(, idx, "Aguardar", "—", s.Get("ms", 100) " ms")
                 case "mouse":
-                    info := s.Get("ms", 50) " ms" this._FormatStepMeta(s)
+                    info := delayMs " ms" this._FormatStepMeta(s)
                     this.lvSteps.Add(, idx, "Clique Mouse", ConfigManager.MouseFriendlyName(s.Get("mouseButton", "LButton")), info)
                 default:
                     lbl := (kind = "keydown") ? "Segurar" : ((kind = "keyup") ? "Soltar" : "Clicar Tecla")
-                    info := s.Get("ms", 50) " ms" this._FormatStepMeta(s)
+                    info := delayMs " ms" this._FormatStepMeta(s)
                     this.lvSteps.Add(, idx, lbl, ConfigManager._FormatStepCombo(s), info)
             }
         }
@@ -1449,7 +1450,7 @@ class InspectorPanel {
             act["steps"].Push(Map("kind", "wait", "ms", Max(10, ms)))
         } else if (kindIdx = 5) {
             mIdx := Max(1, Min(ActionEditor.MOUSE_CODES.Length, this.ddlStepMouse.Value))
-            act["steps"].Push(Map("kind", "mouse", "mouseButton", ActionEditor.MOUSE_CODES[mIdx], "ms", ms))
+            act["steps"].Push(Map("kind", "mouse", "mouseButton", ActionEditor.MOUSE_CODES[mIdx], "holdMs", 30, "delayAfterMs", ms))
         } else {
             k := Trim(this.edtStepKey.Value)
             if (k = "")
@@ -1462,7 +1463,7 @@ class InspectorPanel {
             if (this.chkStepAlt.Value)
                 mods.Push("Alt")
             kCode := (kindIdx = 3) ? "keydown" : ((kindIdx = 4) ? "keyup" : "tap")
-            act["steps"].Push(Map("kind", kCode, "key", k, "modifiers", mods, "ms", ms))
+            act["steps"].Push(Map("kind", kCode, "key", k, "modifiers", mods, "holdMs", 35, "delayAfterMs", ms))
         }
         act["type"] := "macro"
         act["triggerMode"] := ActionEditor._IdxToMacroMode(this.ddlMacroMode.Value)

@@ -231,7 +231,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**637 assertions total**):
+All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**644 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
