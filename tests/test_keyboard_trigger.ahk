@@ -190,6 +190,11 @@ TestInspectorAndSidebarTriggerUI() {
         mw.inspector._OnClearKeyboardTrigger()
         AssertEq(mw.inspector.edtWidKbdTrigger.Value, "(Nenhum)", "Clearing trigger updates inspector field to (Nenhum)")
         AssertEq(cfg.FindMappingById("w_ui").Get("triggerKey", ""), "", "Clearing trigger persists empty triggerKey")
+
+        ; Digitar gatilho diretamente no campo e sair do foco
+        mw.inspector.edtWidKbdTrigger.Value := "Ctrl+Shift+g"
+        mw.inspector._OnKeyboardTriggerEditChanged()
+        AssertEq(ConfigManager.FormatKeyboardTrigger(cfg.FindMappingById("w_ui")), "Ctrl+Shift+g", "Typing 'Ctrl+Shift+g' directly in field saves keyboard trigger")
     } finally {
         if (mw) {
             try mw.rotationMgr.CloseAll()

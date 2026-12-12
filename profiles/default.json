@@ -590,7 +590,9 @@
         "circleImageFit": "cover",
         "circleText": "mahogany",
         "circleTextColor": "",
+        "cooldownDisplayMode": "always",
         "cooldownSec": 0,
+        "fadeDurationMs": 300,
         "key": "Numpad9",
         "modifiers": [
           "Ctrl"
@@ -610,9 +612,11 @@
       "deviceName": "Widget (Tela / Teclado)",
       "enabled": 1,
       "id": "m_80896921_3359",
-      "inputId": "HUD_80872875_678",
+      "inputId": "HUD_46898921_274",
       "inputLabel": "Somente Tela/Teclado",
-      "name": "Widget #19"
+      "name": "Widget #19",
+      "triggerKey": "ScrollLock",
+      "triggerModifiers": []
     },
     {
       "action": {

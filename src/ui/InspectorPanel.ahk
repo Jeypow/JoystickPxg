@@ -394,7 +394,9 @@ class InspectorPanel {
         ThemeHelper.ApplyDarkButton(this.btnWidDetachCtrl)
 
         g.AddText("x" (ox + 18) " y" (oy + 118) " w140 " muted, "Gatilho do Teclado:")
-        this.edtWidKbdTrigger := g.AddEdit("x" (ox + 162) " y" (oy + 114) " w250 h24 ReadOnly " surf, "(Nenhum)")
+        this.edtWidKbdTrigger := g.AddEdit("x" (ox + 162) " y" (oy + 114) " w250 h24 " surf, "(Nenhum)")
+        this.edtWidKbdTrigger.OnEvent("LoseFocus", (*) => this._OnKeyboardTriggerEditChanged())
+        ThemeHelper.ApplyDarkControl(this.edtWidKbdTrigger)
         this.btnWidCaptureKbdTrigger := g.AddButton("x" (ox + 418) " y" (oy + 113) " w132 h26", "Capturar Atalho")
         this.btnWidCaptureKbdTrigger.OnEvent("Click", (*) => this._OnCaptureKeyboardTrigger())
         ThemeHelper.ApplyDarkButton(this.btnWidCaptureKbdTrigger)
@@ -1188,25 +1190,31 @@ class InspectorPanel {
             this._activeHook := ""
         }
         oldText := this.btnWidCaptureKbdTrigger.Text
-        this.btnWidCaptureKbdTrigger.Text := "Pressione..."
-        ih := InputHook("L0")
+        this.btnWidCaptureKbdTrigger.Text := "Aperte a tecla..."
+        this.btnWidCaptureKbdTrigger.Enabled := false
+
+        ih := InputHook("T6")
+        ih.VisibleNonText := false
         ih.KeyOpt("{All}", "E")
-        ih.KeyOpt("{LControl}{RControl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
         this._activeHook := ih
         ih.Start()
-        ih.Wait(6)
+        ih.Wait()
         this._activeHook := ""
-        this.btnWidCaptureKbdTrigger.Text := oldText
 
-        if (ih.EndKey != "" && ih.EndKey != "Escape") {
+        this.btnWidCaptureKbdTrigger.Text := oldText
+        this.btnWidCaptureKbdTrigger.Enabled := true
+
+        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
+            endMods := ih.EndMods
             mods := []
-            if GetKeyState("Ctrl", "P")
+            if InStr(endMods, "^")
                 mods.Push("Ctrl")
-            if GetKeyState("Shift", "P")
+            if InStr(endMods, "+")
                 mods.Push("Shift")
-            if GetKeyState("Alt", "P")
+            if InStr(endMods, "!")
                 mods.Push("Alt")
-            if (GetKeyState("LWin", "P") || GetKeyState("RWin", "P"))
+            if InStr(endMods, "#")
                 mods.Push("Win")
             this.config.SetWidgetKeyboardTrigger(this.currentMappingId, ih.EndKey, mods)
             m := this._GetCurrentMapping()
@@ -1214,6 +1222,66 @@ class InspectorPanel {
             this.edtWidKbdTrigger.Value := (kbdTrigTxt != "") ? kbdTrigTxt : "(Nenhum)"
             this._PersistAndSyncWidget(true)
         }
+    }
+
+    _OnKeyboardTriggerEditChanged() {
+        if (this._loading || this.currentMappingId = "")
+            return
+        raw := Trim(this.edtWidKbdTrigger.Value)
+        if (raw = "" || StrLower(raw) = "(nenhum)") {
+            this.config.ClearWidgetKeyboardTrigger(this.currentMappingId)
+            this.edtWidKbdTrigger.Value := "(Nenhum)"
+            this._PersistAndSyncWidget(true)
+            return
+        }
+        parsed := InspectorPanel.ParseKeyboardTriggerText(raw)
+        if (parsed.key != "") {
+            this.config.SetWidgetKeyboardTrigger(this.currentMappingId, parsed.key, parsed.modifiers)
+            m := this._GetCurrentMapping()
+            kbdTrigTxt := ConfigManager.FormatKeyboardTrigger(m)
+            this.edtWidKbdTrigger.Value := (kbdTrigTxt != "") ? kbdTrigTxt : "(Nenhum)"
+            this._PersistAndSyncWidget(true)
+        }
+    }
+
+    static ParseKeyboardTriggerText(rawText) {
+        clean := Trim(String(rawText))
+        if (clean = "" || StrLower(clean) = "(nenhum)")
+            return { key: "", modifiers: [] }
+        parts := StrSplit(clean, "+")
+        mods := []
+        seen := Map()
+        mainKey := ""
+        for idx, part in parts {
+            p := Trim(part)
+            if (p = "")
+                continue
+            low := StrLower(p)
+            if (idx < parts.Length) {
+                if (low = "ctrl" || low = "control") && !seen.Has("Ctrl") {
+                    seen["Ctrl"] := true
+                    mods.Push("Ctrl")
+                    continue
+                }
+                if (low = "shift") && !seen.Has("Shift") {
+                    seen["Shift"] := true
+                    mods.Push("Shift")
+                    continue
+                }
+                if (low = "alt") && !seen.Has("Alt") {
+                    seen["Alt"] := true
+                    mods.Push("Alt")
+                    continue
+                }
+                if (low = "win") && !seen.Has("Win") {
+                    seen["Win"] := true
+                    mods.Push("Win")
+                    continue
+                }
+            }
+            mainKey := p
+        }
+        return { key: mainKey, modifiers: mods }
     }
 
     _OnClearKeyboardTrigger() {
@@ -1278,16 +1346,21 @@ class InspectorPanel {
             this._activeHook := ""
         }
         oldText := targetBtn.Text
-        targetBtn.Text := "Pressione..."
-        ih := InputHook("L0")
+        targetBtn.Text := "Aperte a tecla..."
+        targetBtn.Enabled := false
+
+        ih := InputHook("T5")
+        ih.VisibleNonText := false
         ih.KeyOpt("{All}", "E")
-        ih.KeyOpt("{LControl}{RControl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
         this._activeHook := ih
         ih.Start()
-        ih.Wait(5)
+        ih.Wait()
         this._activeHook := ""
+
         targetBtn.Text := oldText
-        if (ih.EndKey != "" && ih.EndKey != "Escape") {
+        targetBtn.Enabled := true
+        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
             targetEdit.Value := ih.EndKey
             if (saveAction)
                 this._SaveActionFields()
