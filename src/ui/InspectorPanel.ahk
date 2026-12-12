@@ -220,7 +220,7 @@ class InspectorPanel {
         this.chkGrpVisible := g.AddCheckBox("x" (ox + 18) " y" (oy + 126) " w340 c" ThemeHelper.COLOR_TEXT, "Exibir todos os widgets deste grupo na tela")
         this.chkGrpVisible.OnEvent("Click", (*) => this._OnGroupVisibleChanged())
 
-        this.chkGrpDragTogether := g.AddCheckBox("x" (ox + 18) " y" (oy + 156) " w420 c" ThemeHelper.COLOR_TEXT, "Arrastar qualquer widget move o grupo inteiro junto")
+        this.chkGrpDragTogether := g.AddCheckBox("x" (ox + 18) " y" (oy + 156) " w480 c" ThemeHelper.COLOR_TEXT, "Arrastar widget move o grupo inteiro junto (segure Alt p/ inverter)")
         this.chkGrpDragTogether.OnEvent("Click", (*) => this._OnGroupDragTogetherChanged())
 
         g.AddText("x" (ox + 18) " y" (oy + 198) " w260 " muted, "Tamanho / Escala do Grupo (todos os widgets):")

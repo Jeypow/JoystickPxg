@@ -211,6 +211,24 @@ TestManagerGroupOperationsDragAndRestore() {
         AssertEq(mgr.GetWindow("w2").GetBounds().x, 245, "w2 shifted by dx=+45 preserving relative spacing")
         AssertEq(mgr.GetWindow("w2").GetBounds().y, 100, "w2 shifted by dy=-20")
 
+        ; Teste Alt + Arrastar (inverte modo de arraste em grupo para mover somente 1 widget)
+        AssertTrue(RotationManager.ShouldMoveGroupTogether(true, false), "dragTogether=1 without Alt moves whole group")
+        AssertTrue(!RotationManager.ShouldMoveGroupTogether(true, true), "dragTogether=1 WITH Alt moves only 1 widget")
+        AssertTrue(!RotationManager.ShouldMoveGroupTogether(false, false), "dragTogether=0 without Alt moves only 1 widget")
+        AssertTrue(RotationManager.ShouldMoveGroupTogether(false, true), "dragTogether=0 WITH Alt moves whole group")
+
+        ; Com dragTogether=1 + Alt segurado (invertModifier=true), w2 NAO deve se mover ao arrastar w1
+        mgr._OnWindowDragDelta("w1", 50, 50, true, true)
+        AssertEq(mgr.GetWindow("w2").GetBounds().x, 245, "Alt+Drag with dragTogether=1 leaves sibling w2 untouched (moves only 1 widget)")
+
+        ; Com dragTogether=0 sem Alt, w2 tambem nao se move; com Alt, w2 se move junto
+        cfg.SetGroupDragTogether(grp["id"], false)
+        mgr._OnWindowDragDelta("w1", 30, 0, true, false)
+        AssertEq(mgr.GetWindow("w2").GetBounds().x, 245, "Drag with dragTogether=0 leaves sibling w2 untouched")
+        mgr._OnWindowDragDelta("w1", 30, 0, true, true)
+        AssertEq(mgr.GetWindow("w2").GetBounds().x, 275, "Alt+Drag with dragTogether=0 moves sibling w2 together")
+        cfg.SetGroupDragTogether(grp["id"], true)
+
         ; RestoreVisibleWidgets reabre grupo visible=1 + widget solto widgetVisible=1
         mgr.CloseAll()
         AssertEq(mgr.GetOpenCount(), 0, "All windows closed before restore test")

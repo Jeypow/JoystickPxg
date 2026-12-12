@@ -40,7 +40,7 @@ The main window (`MainWindow`) uses a **split-view WeakAuras-style layout** with
 - **Right Contextual Inspector (`InspectorPanel`):**
   - **When a Group is selected (`Grupo` | `Posição & Grid`):**
     - Show/hide the entire group (or *"Só Este Grupo"* to switch exclusively to it).
-    - **Drag Group Together:** dragging any widget moves all widgets in the group together while keeping their relative layout.
+    - **Drag Group Together (`Alt` to invert):** dragging any widget moves all widgets in the group together while keeping their relative layout; hold **`Alt` while dragging** to move a single widget independently (or toggle **`Mover grupo inteiro junto (Alt inverte)`** directly in the widget's right-click menu or Group panel).
     - **Group Scale (`40%`–`200%`):** scales all widgets inside the group in real time without altering each widget's base size.
     - Move the whole group with directional nudge buttons and snap/align the group to the Grid.
   - **When a Widget is selected (`Exibição` | `Ação / Gatilho` | `Macro / Passos` | `Temporizador & Fade` | `Geral`):**
@@ -229,7 +229,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **15 test suites** run directly under AutoHotkey v2 without external frameworks (**598 assertions total**):
+All **15 test suites** run directly under AutoHotkey v2 without external frameworks (**605 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

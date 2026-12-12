@@ -40,7 +40,7 @@ A janela principal (`MainWindow`) adota um layout **split-view inspirado no Weak
 - **Painel Direito Contextual (`InspectorPanel`):**
   - **Ao selecionar um Grupo (`Grupo` | `Posição & Grid`):**
     - Exibir/ocultar o grupo inteiro (ou **`Só Este Grupo`** para trocar imediatamente para aquele grupo).
-    - **Arrastar Grupo Inteiro:** arrastar qualquer widget do grupo move todos os outros widgets do grupo juntos mantendo o alinhamento relativo.
+    - **Arrastar Grupo Inteiro (`Alt` inverte):** arrastar qualquer widget do grupo move todos os outros widgets do grupo juntos mantendo o alinhamento relativo; segure **`Alt` ao arrastar** para mover apenas 1 widget individualmente (ou alterne **`Mover grupo inteiro junto (Alt inverte)`** direto no menu de clique direito do widget ou no painel do Grupo).
     - **Tamanho / Escala do Grupo (`40%`–`200%`):** redimensiona proporcionalmente todos os widgets do grupo em tempo real sem perder o tamanho base individual de cada um.
     - Controles de deslocamento em bloco (`↑ ↓ ← →`) e alinhamento do grupo ao Grid.
   - **Ao selecionar um Widget (`Exibição` | `Ação / Gatilho` | `Macro / Passos` | `Temporizador & Fade` | `Geral`):**
@@ -229,7 +229,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **15 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**598 verificações no total**):
+Todas as **15 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**605 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

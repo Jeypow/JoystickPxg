@@ -58,7 +58,8 @@
       "id": "m_104660890_1189",
       "inputId": "Y",
       "inputLabel": "Triângulo / Y",
-      "name": "Triângulo / Y"
+      "name": "Triângulo / Y",
+      "widgetVisible": 0
     },
     {
       "action": {
@@ -190,7 +191,7 @@
         "modifiers": [],
         "mouseButton": "XButton1",
         "steps": [],
-        "syncRotation": 0,
+        "syncRotation": 1,
         "triggerMode": "hold",
         "turboMs": 120,
         "type": "mouse"
@@ -202,7 +203,8 @@
       "id": "m_104788328_2440",
       "inputId": "RB",
       "inputLabel": "R1 / RB",
-      "name": "R1 / RB"
+      "name": "R1 / RB",
+      "widgetVisible": 0
     },
     {
       "action": {
@@ -475,6 +477,7 @@
         "modifiers": [],
         "mouseButton": "LButton",
         "steps": [],
+        "syncRotation": 1,
         "triggerMode": "hold",
         "turboMs": 120,
         "type": "key"
@@ -774,6 +777,128 @@
       "inputId": "HUD_107609140_203",
       "inputLabel": "Somente Tela/Teclado",
       "name": "Widget #24"
+    },
+    {
+      "action": {
+        "_dimExplicit": 1,
+        "circleActiveColor": "",
+        "circleColor": "EC4899",
+        "circleImage": "C:\\Users\\JP_BR\\Desktop\\Medicine.png",
+        "circleImageFit": "cover",
+        "circleShape": "",
+        "circleText": "",
+        "circleTextColor": "",
+        "cooldownDisplayMode": "always",
+        "cooldownSec": 0,
+        "fadeDurationMs": 300,
+        "key": "Numpad0",
+        "modifiers": [],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 58,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "key",
+        "widgetHeight": 58,
+        "widgetLockRatio": 1,
+        "widgetOpacity": 100,
+        "widgetShape": "circle",
+        "widgetWidth": 58
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_17766765_7069",
+      "inputId": "HUD_17766765_236",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "medicine",
+      "widgetIcon": "C:\\Users\\JP_BR\\Desktop\\Medicine.png",
+      "widgetVisible": 0
+    },
+    {
+      "action": {
+        "_dimExplicit": 1,
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleText": "arboville",
+        "circleTextColor": "",
+        "cooldownDisplayMode": "always",
+        "cooldownSec": 0,
+        "fadeDurationMs": 300,
+        "key": "Home",
+        "modifiers": [
+          "Ctrl"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetHeight": 50,
+        "widgetLockRatio": 1,
+        "widgetOpacity": 50,
+        "widgetShape": "circle",
+        "widgetWidth": 50
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_5305484_5293",
+      "inputId": "HUD_5305484_605",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #26",
+      "widgetIcon": "",
+      "widgetVisible": 0
+    },
+    {
+      "action": {
+        "_dimExplicit": 1,
+        "circleActiveColor": "",
+        "circleColor": "EF4444",
+        "circleImage": "",
+        "circleImageFit": "cover",
+        "circleText": "cianwood",
+        "circleTextColor": "",
+        "cooldownDisplayMode": "always",
+        "cooldownSec": 0,
+        "fadeDurationMs": 300,
+        "key": "Numpad9",
+        "modifiers": [
+          "Alt"
+        ],
+        "mouseButton": "LButton",
+        "rotationCircleSize": 50,
+        "rotationOrientation": "vertical",
+        "steps": [],
+        "syncRotation": 1,
+        "triggerMode": "tap",
+        "turboMs": 120,
+        "type": "combo",
+        "widgetHeight": 50,
+        "widgetLockRatio": 1,
+        "widgetOpacity": 50,
+        "widgetShape": "circle",
+        "widgetWidth": 50
+      },
+      "backend": "Widget",
+      "deviceId": "WIDGET",
+      "deviceName": "Widget (Tela / Teclado)",
+      "enabled": 1,
+      "id": "m_15838125_4799",
+      "inputId": "HUD_15838125_300",
+      "inputLabel": "Somente Tela/Teclado",
+      "name": "Widget #27",
+      "widgetIcon": "",
+      "widgetVisible": 1
     }
   ],
   "name": "default",
@@ -789,6 +914,42 @@
   },
   "rotationLayouts": {},
   "targetWindow": "pxgme.exe",
+  "widgetGroups": [
+    {
+      "dragTogether": 0,
+      "expanded": 1,
+      "icon": "",
+      "id": "grp_16632609_6537_0",
+      "name": "teleportes",
+      "scale": 100,
+      "visible": 1,
+      "widgetIds": [
+        "m_80896921_3359",
+        "m_80971843_5797",
+        "m_81033109_4151",
+        "m_81202484_9612",
+        "m_81416531_5796",
+        "m_17766765_7069",
+        "m_5305484_5293",
+        "m_15838125_4799"
+      ]
+    },
+    {
+      "dragTogether": 1,
+      "expanded": 0,
+      "icon": "",
+      "id": "grp_25459156_7043",
+      "name": "nw",
+      "scale": 100,
+      "visible": 0,
+      "widgetIds": [
+        "m_107474218_7106",
+        "m_107477968_2849",
+        "m_107484703_1673",
+        "m_30473578_7079"
+      ]
+    }
+  ],
   "widgetPacks": {
     "teleportes": [
       "m_80896921_3359",
