@@ -247,6 +247,28 @@ TestInspectorPanelGroupAndWidgetModes() {
         AssertEq(mSaved["action"]["widgetHeight"], 52, "Height stays 52 when lockRatio is off")
         AssertEq(mSaved["action"]["widgetOpacity"], 90, "Opacity 90 saved from inspector")
         AssertEq(mSaved["action"]["cooldownDisplayMode"], "only_when_ready", "Cooldown display mode saved as only_when_ready")
+
+        ; Teste regressao: adicionar passo de macro pelo InspectorPanel salva delayAfterMs e holdMs
+        insp.ddlMacroMode.Choose(1) ; once
+        insp.ddlStepKind.Choose(1)  ; tap
+        insp.edtStepKey.Value := "F1"
+        insp.edtStepMs.Value := "450"
+        insp._AddStep()
+
+        insp.ddlStepKind.Choose(5)  ; mouse
+        insp.edtStepMs.Value := "250"
+        insp._AddStep()
+
+        stepsSaved := cfg.FindMappingById("w1")["action"]["steps"]
+        AssertEq(stepsSaved.Length, 2, "InspectorPanel._AddStep adds 2 steps")
+        AssertEq(stepsSaved[1].Get("delayAfterMs", -1), 450, "Tap step saves delayAfterMs=450 for ActionExecutor")
+        AssertEq(stepsSaved[1].Get("holdMs", -1), 35, "Tap step saves holdMs=35")
+        AssertEq(stepsSaved[2].Get("delayAfterMs", -1), 250, "Mouse step saves delayAfterMs=250 for ActionExecutor")
+        AssertTrue(InStr(insp.lvSteps.GetText(1, 4), "450 ms") > 0, "lvSteps displays 450 ms for step 1")
+
+        ; Fallback em ActionExecutor para passos salvos anteriormente com chave 'ms'
+        AssertEq(ActionExecutor._GetStepDelayAfterMs(Map("kind", "tap", "key", "a", "delayAfterMs", 320), 0), 320, "ActionExecutor reads delayAfterMs")
+        AssertEq(ActionExecutor._GetStepDelayAfterMs(Map("kind", "tap", "key", "a", "ms", 600), 0), 600, "ActionExecutor falls back to legacy 'ms' key")
     } finally {
         if (insp)
             try insp.CloseSubDialogs()
