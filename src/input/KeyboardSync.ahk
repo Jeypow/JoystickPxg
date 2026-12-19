@@ -55,10 +55,10 @@ class KeyboardSync {
 
         ; 1) Coleta gatilhos bloqueadores de teclado configurados nos widgets/mapeamentos
         for m in mappings {
-            if !(m is Map) || !m.Get("enabled", 1)
+            if !(m is Map)
                 continue
             mid := m.Get("id", "")
-            if (mid = "")
+            if (mid = "" || !this.config.IsMappingHotkeysEnabled(mid))
                 continue
             trigKey := Trim(String(m.Get("triggerKey", "")))
             if (trigKey != "") {
@@ -72,10 +72,10 @@ class KeyboardSync {
 
         ; 2) Coleta sincronizadores passthrough (~), evitando conflito com hotkeys bloqueadoras iguais
         for m in mappings {
-            if !(m is Map) || !m.Get("enabled", 1)
+            if !(m is Map)
                 continue
             mid := m.Get("id", "")
-            if (mid = "" || !m.Has("action") || !(m["action"] is Map))
+            if (mid = "" || !this.config.IsMappingHotkeysEnabled(mid) || !m.Has("action") || !(m["action"] is Map))
                 continue
 
             act := m["action"]
@@ -187,8 +187,10 @@ class KeyboardSync {
 
         this._heldTriggers[bhk] := true
         for mid in this._triggerBindings[bhk] {
+            if (!this.config.IsMappingHotkeysEnabled(mid))
+                continue
             m := this.config.FindMappingById(mid)
-            if !(m is Map) || !m.Get("enabled", 1)
+            if !(m is Map)
                 continue
             if (this.triggerHighlightCallback)
                 try this.triggerHighlightCallback.Call(mid, true)
@@ -220,8 +222,10 @@ class KeyboardSync {
             return
 
         for target in this._bindings[hk] {
+            if (!this.config.IsMappingHotkeysEnabled(target.mappingId))
+                continue
             m := this.config.FindMappingById(target.mappingId)
-            if !(m is Map) || !m.Get("enabled", 1)
+            if !(m is Map)
                 continue
             if (target.kind = "macro_step") {
                 this.executor.SyncStepFromExternalTrigger(m, target.stepIndex)

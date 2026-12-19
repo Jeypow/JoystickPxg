@@ -1,7 +1,7 @@
 # JoystickPxg
 
 <p align="center">
-  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a>
+  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
 </p>
 
 **JoystickPxg** is a lightweight, zero-dependency **WeakAuras-inspired interactive HUD Widgets & universal controller/keyboard/mouse mapper** built in **AutoHotkey v2** for Windows.
@@ -16,6 +16,7 @@ Originally inspired by JoyToKey (with full support for DualShock 3 extra/hidden 
 - [How Widgets Work](#how-widgets-work)
 - [Controller, Keyboard & Widget Synchronization](#controller-keyboard--widget-synchronization)
 - [Key Features](#key-features)
+- [Safe Updates, Assets & Installer](#safe-updates-assets--installer)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Prerequisites & Getting Started](#prerequisites--getting-started)
@@ -40,6 +41,7 @@ The main window (`MainWindow`) uses a **split-view WeakAuras-style layout** with
 - **Right Contextual Inspector (`InspectorPanel`):**
   - **When a Group is selected (`Grupo` | `Posição & Grid`):**
     - Show/hide the entire group (or *"Só Este Grupo"* to switch exclusively to it).
+    - **Independent Group Hotkeys Toggle:** enable or disable all keyboard/controller hotkeys for a group independently of whether its widgets are visible on screen (also available from the group's right-click menu; shows `[Hotkeys OFF]` in the sidebar when disabled).
     - **Drag Group Together (`Alt` to invert):** dragging any widget moves all widgets in the group together while keeping their relative layout; hold **`Alt` while dragging** to move a single widget independently (or toggle **`Mover grupo inteiro junto (Alt inverte)`** directly in the widget's right-click menu or Group panel).
     - **Group Scale (`40%`–`200%`):** scales all widgets inside the group in real time without altering each widget's base size.
     - Move the whole group with directional nudge buttons and snap/align the group to the Grid.
@@ -134,9 +136,25 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
   - **HID Raw Input (`user32.dll` + `hid.dll`)** with background listening (`RIDEV_INPUTSINK`) and **Raw Bit Discovery (`RAWBIT`)** with resting noise calibration (DualShock 3 gyro/extra buttons).
   - **Extended XInput (`XInputGetStateEx`, ordinal 100)** detecting all 15 XInput buttons **including PS / Guide (`0x0400`)**, triggers, and sticks.
   - **Legacy WinMM Fallback (`winmm.dll\joyGetPosEx`)** for DirectInput/virtual gamepads.
-- **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`).
+- **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`, with one-click **`Trocar Todos ms...`** bulk delay editor).
 - **Live Device Monitor (`Monitor HID`):** inspect connected devices, live signals, and raw hexadecimal HID reports.
-- **Profiles, Target Window & Global Pause:** JSON profiles in `profiles/*.json`, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
+- **Profiles, Export/Import, Target Window & Global Pause:** self-contained JSON profiles in `profiles/*.json` (including each widget's exact screen coordinates in `widgetPositions` and portable `assets/` paths), 1-click **`Perfis → Exportar / Importar`** to share profiles between installations or friends, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
+- **Organized Assets Folder (`assets/`):** ready-to-use folders for button images (`assets/buttons/{skills,items,teleports,custom}`) and sidebar icons (`assets/icons/{groups,widgets}`), opened automatically by the image pickers.
+- **Built-in Safe Auto-Updater & Installer (`Atualizações`):** automatically checks `version.json` on GitHub at startup (or manually via the menu/tray) and updates ONLY the application engine while strictly preserving `profiles/`, `assets/`, and `settings.json`.
+
+---
+
+## Safe Updates, Assets & Installer
+
+JoystickPxg separates the **application engine** (`JoystickPxg.ahk`, `src/`, `version.json`, docs) from **user data** (`profiles/`, `assets/`, `settings.json`) so you can publish bugfixes without anyone losing their configurations or images:
+
+- **In-App Update Checker & Updater (`src/core/UpdateManager.ahk`):**
+  - Checks the remote `version.json` on GitHub automatically at startup (configurable under **`Atualizações → Verificar automaticamente ao iniciar`**) or on demand via **`Atualizações → Verificar atualizações agora...`**.
+  - When a newer version is detected, displays a friendly prompt showing the release notes and confirming that `profiles/`, `assets/`, and `settings.json` will remain untouched.
+  - Downloads and extracts the update package into a temporary folder, replaces only engine files, ensures `assets/` subfolders exist, and restarts the app.
+- **Inno Setup Installer & Release Packager:**
+  - `installer/JoystickPxg.iss` installs to `{localappdata}\JoystickPxg` (no admin required) with `onlyifdoesntexist uninsneveruninstall` rules protecting `profiles/`, `assets/`, and `settings.json`.
+  - Run `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` to generate a clean portable ZIP (`installer/v<ver>/JoystickPxg-v<ver>-portable.zip`) and, when Inno Setup 6 (`ISCC.exe`) is installed, compile `installer/v<ver>/JoystickPxg-Setup-v<ver>.exe` inside a dedicated version folder.
 
 ---
 
@@ -155,13 +173,32 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
 ```text
 JoystickPxg/
 ├── JoystickPxg.ahk                      # Application entry point & global hotkeys
+├── version.json                         # Current app version & remote update manifest
 ├── README.md                            # Documentation (English)
 ├── README.pt-BR.md                      # Documentation (Portuguese - BR)
 ├── LICENSE                              # MIT License
 ├── settings.json                        # Local app settings & widget positions (gitignored)
+├── assets/                              # User button images & sidebar icons (preserved on updates)
+│   ├── README.md                        # Assets folder guide
+│   ├── buttons/{skills,items,teleports,custom}/
+│   └── icons/{groups,widgets}/
 ├── profiles/
 │   └── default.json                     # Default profile (mappings, groups, widgets & layouts)
+├── installer/
+│   └── JoystickPxg.iss                  # Inno Setup 6 installer (preserves profiles/, assets/ & settings.json)
+├── scripts/
+│   └── build_release.ps1                # Portable ZIP & Inno Setup release packager
+├── .github/
+│   └── workflows/
+│       └── deploy-docs.yml              # GitHub Actions workflow deploying VitePress docs to GitHub Pages
 ├── docs/
+│   ├── .vitepress/                      # VitePress Cookbook config, custom theme & interactive Vue demos
+│   ├── public/                          # Custom SVG logo & HUD hero artwork
+│   ├── tutorial/                        # 5-lesson hands-on Cookbook tutorial (zero to full HUD)
+│   ├── guia/                            # Getting started & interactive interface tour (pt-BR)
+│   ├── widgets/                         # Groups, shapes/photos, cooldown/fade & grid guides
+│   ├── acoes/                           # Actions, macros/rotations/overrides & input sync guides
+│   ├── sistema/                         # Profiles, safe updates/installer & FAQ guides
 │   └── superpowers/
 │       ├── specs/                       # Design specifications
 │       └── plans/                       # Implementation plans
@@ -175,6 +212,7 @@ JoystickPxg/
 │   │   └── KeyboardSync.ahk             # Physical keyboard passthrough (~) synchronizer
 │   ├── core/
 │   │   ├── ConfigManager.ahk            # JSON profiles, widgetGroups, widgetPacks, layouts & settings
+│   │   ├── UpdateManager.ahk            # GitHub version checker & safe in-place updater
 │   │   ├── ActionExecutor.ahk           # Non-blocking executor, step_cycle, overrides & cooldowns
 │   │   └── InputManager.ahk             # Unified input orchestrator & Detect mode
 │   └── ui/
@@ -207,7 +245,9 @@ JoystickPxg/
     ├── test_widget_groups.ahk           # Hierarchical widgetGroups CRUD, exclusivity & migration
     ├── test_widget_fade_groups.ahk      # w×h dimensions, group scale, fade modes & dragTogether
     ├── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
-    └── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
+    ├── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
+    ├── test_updater.ahk                 # Semver comparison, manifest parsing & safe update preservation tests
+    └── test_profile_export.ahk          # Profile-stored widgetPositions, legacy migration & Export/Import tests
 ```
 
 ---
@@ -231,7 +271,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**644 assertions total**):
+All **18 test suites** run directly under AutoHotkey v2 without external frameworks (**770 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
@@ -254,8 +294,9 @@ Validate syntax/loading of the main script:
 This repository follows a **Gitflow-style** workflow:
 
 - `main`: stable, production-ready releases.
-- `teste`: integration and testing branch where new features and UI iterations are validated before merging into `main`.
-- `feature/*` / `fix/*`: optional short-lived branches merged into `teste` first.
+- `teste`: integration and testing branch where new features and fixes are validated.
+- `release/*` (e.g., `release/v1.0.0`): release candidate branches cut from `teste` for final verification before merging into `main`.
+- `feature/*` / `fix/*`: short-lived branches merged into `teste`.
 
 ---
 

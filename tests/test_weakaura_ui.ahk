@@ -12,6 +12,7 @@ OnError((err, mode) => (
 #Include "..\src\input\WinMMJoystick.ahk"
 #Include "..\src\input\KeyboardSync.ahk"
 #Include "..\src\core\ConfigManager.ahk"
+#Include "..\src\core\UpdateManager.ahk"
 #Include "..\src\core\ActionExecutor.ahk"
 #Include "..\src\core\InputManager.ahk"
 #Include "..\src\ui\ThemeHelper.ahk"
@@ -269,6 +270,26 @@ TestInspectorPanelGroupAndWidgetModes() {
         ; Fallback em ActionExecutor para passos salvos anteriormente com chave 'ms'
         AssertEq(ActionExecutor._GetStepDelayAfterMs(Map("kind", "tap", "key", "a", "delayAfterMs", 320), 0), 320, "ActionExecutor reads delayAfterMs")
         AssertEq(ActionExecutor._GetStepDelayAfterMs(Map("kind", "tap", "key", "a", "ms", 600), 0), 600, "ActionExecutor falls back to legacy 'ms' key")
+
+        ; Trocar atraso de TODOS os passos da macro de uma vez (tap, mouse e wait)
+        insp.ddlStepKind.Choose(2) ; wait
+        insp.edtStepMs.Value := "120"
+        insp._AddStep()
+
+        updatedCnt := insp.ApplyDelayToAllSteps(180)
+        AssertEq(updatedCnt, 3, "ApplyDelayToAllSteps updates all 3 steps")
+        stepsAfterBulk := cfg.FindMappingById("w1")["action"]["steps"]
+        AssertEq(stepsAfterBulk[1]["delayAfterMs"], 180, "Bulk delay updates tap step delayAfterMs to 180")
+        AssertEq(stepsAfterBulk[2]["delayAfterMs"], 180, "Bulk delay updates mouse step delayAfterMs to 180")
+        AssertEq(stepsAfterBulk[3]["ms"], 180, "Bulk delay updates wait step ms to 180")
+        AssertEq(insp.edtStepMs.Value, "180", "Bulk delay syncs edtStepMs input to 180")
+        AssertTrue(InStr(insp.lvSteps.GetText(1, 4), "180 ms") > 0, "lvSteps shows updated 180 ms for step 1")
+        AssertTrue(InStr(insp.lvSteps.GetText(3, 4), "180 ms") > 0, "lvSteps shows updated 180 ms for wait step 3")
+
+        ; Passar 0ms zera delayAfterMs nos passos de acao mas preserva minimo 10ms em wait
+        insp.ApplyDelayToAllSteps(0)
+        AssertEq(stepsAfterBulk[1]["delayAfterMs"], 0, "Bulk delay 0 sets tap delayAfterMs=0")
+        AssertEq(stepsAfterBulk[3]["ms"], 10, "Bulk delay 0 keeps safe minimum 10ms on wait step")
     } finally {
         if (insp)
             try insp.CloseSubDialogs()

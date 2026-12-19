@@ -203,10 +203,12 @@ class SidebarTree {
                 continue
 
             isVis := !!grp.Get("visible", 0)
+            hkOn := !!grp.Get("hotkeysEnabled", 1)
             iconIdx := this._ResolveGroupIconIndex(grp, isVis)
             totalCount := (wIds is Array) ? wIds.Length : 0
             visMark := isVis ? "● " : "○ "
-            grpLabel := visMark gName " (" totalCount ")"
+            hkTag := hkOn ? "" : " [Hotkeys OFF]"
+            grpLabel := visMark gName " (" totalCount ")" hkTag
             opts := "Icon" iconIdx
             if (grp.Get("expanded", 1) || q != "")
                 opts .= " Expand"
@@ -452,8 +454,10 @@ class SidebarTree {
             if !(grp is Map)
                 return
             isVis := !!grp.Get("visible", 0)
+            hkOn := !!grp.Get("hotkeysEnabled", 1)
             ctx.Add(isVis ? "Ocultar Grupo da Tela" : "Exibir Grupo na Tela", (*) => this._CtxToggleGroup(gid))
             ctx.Add("Exibir Somente Este Grupo", (*) => this._CtxSoloGroup(gid))
+            ctx.Add(hkOn ? "Desativar Hotkeys do Grupo" : "Ativar Hotkeys do Grupo", (*) => this._CtxToggleGroupHotkeys(gid))
             ctx.Add()
             ctx.Add("+ Novo Widget neste Grupo", (*) => this._InvokeCallback("onNewWidgetInGroup", gid))
             ctx.Add("Alterar Ícone do Grupo...", (*) => this._CtxPickGroupIcon(gid))
@@ -511,8 +515,20 @@ class SidebarTree {
         this._InvokeCallback("onSelect", "group", gid)
     }
 
+    _CtxToggleGroupHotkeys(gid) {
+        grp := this.config.GetWidgetGroup(gid)
+        if !(grp is Map)
+            return
+        newVal := !grp.Get("hotkeysEnabled", 1)
+        this.config.SetGroupHotkeysEnabled(gid, newVal)
+        this.Refresh(true)
+        this._InvokeCallback("onGroupHotkeysToggled", gid, newVal)
+        this._InvokeCallback("onSelect", "group", gid)
+    }
+
     _CtxPickGroupIcon(gid) {
-        p := FileSelect(3, , "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\groups") ? (A_ScriptDir "\assets\icons\groups") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetGroupIcon(gid, p)
             this.Refresh(true)
@@ -561,7 +577,8 @@ class SidebarTree {
     }
 
     _CtxPickWidgetIcon(wid) {
-        p := FileSelect(3, , "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\widgets") ? (A_ScriptDir "\assets\icons\widgets") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetWidgetIcon(wid, p)
             this.Refresh(true)

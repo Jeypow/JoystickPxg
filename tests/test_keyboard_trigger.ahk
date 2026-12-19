@@ -12,6 +12,7 @@ OnError((err, mode) => (
 #Include "..\src\input\WinMMJoystick.ahk"
 #Include "..\src\input\KeyboardSync.ahk"
 #Include "..\src\core\ConfigManager.ahk"
+#Include "..\src\core\UpdateManager.ahk"
 #Include "..\src\core\ActionExecutor.ahk"
 #Include "..\src\core\InputManager.ahk"
 #Include "..\src\ui\ThemeHelper.ahk"
@@ -206,9 +207,83 @@ TestInspectorAndSidebarTriggerUI() {
     }
 }
 
+TestGroupHotkeysToggleIndependentFromVisibility() {
+    dir := CreateTempDir("grp_hk_toggle")
+    ks := ""
+    mw := ""
+    try {
+        cfg := ConfigManager(dir)
+        exec := MockTriggerExecutor()
+
+        m1 := ConfigManager.CreateStandaloneWidgetMapping("Skill Grupo")
+        m1["id"] := "w_g1"
+        m1["action"]["type"] := "key"
+        m1["action"]["key"] := "F5"
+        m1["triggerKey"] := "F11"
+        m1["triggerModifiers"] := ["Ctrl", "Alt"]
+        cfg.AddMapping(m1)
+
+        grp := cfg.CreateWidgetGroup("GrupoHotkeys")
+        cfg.MoveWidgetToGroup("w_g1", grp["id"])
+
+        ; Padrao: hotkeysEnabled=1, visible=0 (independentes!)
+        AssertTrue(cfg.IsGroupHotkeysEnabled(grp["id"]), "New group starts with hotkeysEnabled=1")
+        AssertTrue(cfg.IsMappingHotkeysEnabled("w_g1"), "Widget hotkeys active even when group visible=0")
+
+        ks := KeyboardSync(cfg, exec, () => true)
+        ks.SyncFromConfig()
+        AssertTrue(ks.HasRegisteredTriggerHotkey("$^!F11"), "Trigger hotkey registered when group hotkeysEnabled=1 and visible=0")
+        AssertTrue(ks.HasRegisteredHotkey("~F5"), "Passthrough hotkey registered when group hotkeysEnabled=1")
+
+        ; Desativa hotkeys do grupo mantendo visible=1 (na tela, mas sem hotkeys!)
+        cfg.SetGroupVisible(grp["id"], true)
+        AssertTrue(cfg.SetGroupHotkeysEnabled(grp["id"], false), "SetGroupHotkeysEnabled(false) succeeds")
+        AssertEq(cfg.GetWidgetGroup(grp["id"])["visible"], 1, "Disabling group hotkeys does NOT hide group visibility")
+        AssertTrue(!cfg.IsMappingHotkeysEnabled("w_g1"), "IsMappingHotkeysEnabled returns false when group hotkeys disabled")
+
+        ks.SyncFromConfig()
+        AssertTrue(!ks.HasRegisteredTriggerHotkey("$^!F11"), "Blocking trigger hotkey unregistered when group hotkeys disabled")
+        AssertTrue(!ks.HasRegisteredHotkey("~F5"), "Passthrough hotkey unregistered when group hotkeys disabled")
+
+        ; Persiste apos recarregar do disco
+        cfg2 := ConfigManager(dir)
+        AssertTrue(!cfg2.IsGroupHotkeysEnabled(grp["id"]), "Group hotkeysEnabled=0 persists in JSON")
+
+        ; UI: InspectorPanel e SidebarTree refletem e alternam chkGrpHotkeysEnabled independentemente
+        mw := MainWindow(cfg, exec)
+        mw.RefreshUI()
+        mw.sidebar.SelectItem("group", grp["id"])
+        mw._OnSidebarSelect("group", grp["id"])
+
+        AssertEq(mw.inspector.chkGrpHotkeysEnabled.Value, 0, "Inspector loads chkGrpHotkeysEnabled=0")
+        grpNodeId := mw.sidebar._groupNodeById[grp["id"]]
+        AssertTrue(InStr(mw.sidebar.tv.GetText(grpNodeId), "Hotkeys OFF") > 0, "SidebarTree shows [Hotkeys OFF] tag on group")
+
+        ; Reativa pelo checkbox do inspector
+        mw.inspector.chkGrpHotkeysEnabled.Value := 1
+        mw.inspector._OnGroupHotkeysEnabledChanged()
+        AssertTrue(cfg.IsGroupHotkeysEnabled(grp["id"]), "Re-enabling chkGrpHotkeysEnabled sets hotkeysEnabled=1")
+        AssertTrue(cfg.IsMappingHotkeysEnabled("w_g1"), "Widget hotkeys active again after re-enabling group")
+
+        ks.SyncFromConfig()
+        AssertTrue(ks.HasRegisteredTriggerHotkey("$^!F11"), "Trigger hotkey re-registered after re-enabling group hotkeys")
+    } finally {
+        if (ks)
+            try ks.Stop()
+        if (mw) {
+            try mw.rotationMgr.CloseAll()
+            try mw.inspector.CloseSubDialogs()
+            try mw.sidebar.Destroy()
+            try mw.gui.Destroy()
+        }
+        try DirDelete(dir, true)
+    }
+}
+
 TestConfigAndHotkeyBuilding()
 TestBlockingTriggerRegistrationExecutionAndDeduplication()
 TestInspectorAndSidebarTriggerUI()
+TestGroupHotkeysToggleIndependentFromVisibility()
 
 FileAppend("`nTotal: " gPassed " passed, " gFailed " failed`n", "*")
 ExitApp(gFailed > 0 ? 1 : 0)
