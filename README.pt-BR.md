@@ -1,7 +1,7 @@
 # JoystickPxg
 
 <p align="center">
-  <a href="README.md">🇺🇸 English</a> | <strong>🇧🇷 Português (BR)</strong>
+  <a href="README.md">🇺🇸 English</a> | <strong>🇧🇷 Português (BR)</strong> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
 </p>
 
 **JoystickPxg** é um sistema leve e sem dependências externas de **Widgets interativos em HUD estilo WeakAuras + mapeador universal de controle, teclado e mouse**, desenvolvido em **AutoHotkey v2** para Windows.
@@ -138,7 +138,7 @@ O JoystickPxg mantém **três canais de entrada** sincronizados por meio de um n
   - **Fallback WinMM (`winmm.dll\joyGetPosEx`)** para drivers legados/DirectInput e controles virtuais.
 - **Suporte Completo a Ações:** Tecla Simples (*Segurar/Toque/Alternar/Turbo*), Combinação (`Ctrl/Shift/Alt/Win`), Mouse (*Cliques/Duplo Clique/Scroll/Auto-Click*) e Macros Temporizadas / Sequência Cíclica (não-bloqueante via `SetTimer`, com botão **`Trocar Todos ms...`** para alterar o atraso de todos os passos de uma vez).
 - **Monitor ao Vivo (`Monitor HID`):** visualize dispositivos conectados, eventos em tempo real e dump hexadecimal dos pacotes HID brutos.
-- **Perfis, Filtro de Janela e Pausa Global:** perfis em `profiles/*.json`, filtro opcional por janela alvo (ex.: `pxgme.exe`), bandeja do sistema e atalho global `Ctrl+Alt+P` para pausar/retomar.
+- **Perfis, Exportar/Importar, Filtro de Janela e Pausa Global:** perfis JSON autocontidos em `profiles/*.json` (incluindo a posição exata na tela de cada widget em `widgetPositions` e caminhos portáteis de `assets/`), menu **`Perfis → Exportar / Importar`** em 1 clique para transferir entre instalações ou compartilhar com outra pessoa, filtro opcional por janela alvo (ex.: `pxgme.exe`), bandeja do sistema e atalho global `Ctrl+Alt+P`.
 - **Pasta Organizada de Imagens (`assets/`):** estrutura pronta para imagens dos botões (`assets/buttons/{skills,items,teleports,custom}`) e ícones da barra lateral (`assets/icons/{groups,widgets}`), aberta automaticamente nos seletores de arquivo.
 - **Atualizador Seguro e Instalador (`Atualizações`):** verifica `version.json` no GitHub ao iniciar (ou manualmente pelo menu/bandeja) e atualiza SOMENTE o motor do programa, preservando intactos `profiles/`, `assets/` e `settings.json`.
 
@@ -188,7 +188,15 @@ JoystickPxg/
 │   └── JoystickPxg.iss                  # Script Inno Setup 6 (preserva profiles/, assets/ e settings.json)
 ├── scripts/
 │   └── build_release.ps1                # Empacotador de release (ZIP portátil + compilação Inno Setup)
+├── .github/
+│   └── workflows/
+│       └── deploy-docs.yml              # Workflow do GitHub Actions para publicar o VitePress no GitHub Pages
 ├── docs/
+│   ├── .vitepress/                      # Configuração e tema do site VitePress (GitHub Pages)
+│   ├── guia/                            # Primeiros passos e guia da interface
+│   ├── widgets/                         # Grupos, formas/fotos, cooldown/fade e grid/layouts
+│   ├── acoes/                           # Ações, macros/rotações/overrides e controle/teclado
+│   ├── sistema/                         # Perfis, atualizações/instalador e solução de problemas (FAQ)
 │   └── superpowers/
 │       ├── specs/                       # Especificações de design
 │       └── plans/                       # Planos de implementação
@@ -236,7 +244,8 @@ JoystickPxg/
     ├── test_widget_fade_groups.ahk      # Dimensões w×h, escala do grupo, fade e dragTogether
     ├── test_weakaura_ui.ahk             # Testes do ThemeHelper, SidebarTree, InspectorPanel e MainWindow
     ├── test_keyboard_trigger.ahk        # Gatilhos bloqueadores de teclado ($ + HotIf), dedup e UI
-    └── test_updater.ahk                 # Comparação semver, manifesto e preservação de dados na atualização
+    ├── test_updater.ahk                 # Comparação semver, manifesto e preservação de dados na atualização
+    └── test_profile_export.ahk          # Posições salvas no perfil (widgetPositions), migração e Exportar/Importar
 ```
 
 ---
@@ -260,7 +269,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **17 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**721 verificações no total**):
+Todas as **18 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**770 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

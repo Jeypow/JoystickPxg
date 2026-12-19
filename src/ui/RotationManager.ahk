@@ -318,6 +318,13 @@ class RotationManager {
         this._NotifyChanged()
     }
 
+    PersistAllOpenPositions() {
+        for _, win in this.windows {
+            if (win.IsOpen())
+                try win._SaveWindowPos()
+        }
+    }
+
     OnMacroStepExecuted(mappingId, executedStepIdx) {
         if (mappingId != "" && this.windows.Has(mappingId)) {
             w := this.windows[mappingId]

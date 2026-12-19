@@ -91,6 +91,8 @@ class ConfigManager {
                     if !this.currentProfile.Has("mappings") || !(this.currentProfile["mappings"] is Array)
                         this.currentProfile["mappings"] := []
                     this._EnsureRotationConfig()
+                    if (this._MigrateLegacyPositionsToProfile() || this._TransformProfileAssetPaths(this.currentProfile, false))
+                        this.SaveProfile()
                     this.SaveSettings()
                     return this.currentProfile
                 }
@@ -359,7 +361,16 @@ class ConfigManager {
     }
 
     GetRotationWindowPos(mappingId) {
-        if (mappingId = "" || !this.settings.Has("rotationWindows"))
+        if (mappingId = "")
+            return ""
+        this._EnsureRotationConfig()
+        pWins := this.currentProfile["widgetPositions"]
+        if (pWins is Map && pWins.Has(mappingId)) {
+            p := pWins[mappingId]
+            if (p is Map && p.Has("x") && p.Has("y"))
+                return Map("x", Integer(p["x"]), "y", Integer(p["y"]))
+        }
+        if !this.settings.Has("rotationWindows")
             return ""
         wins := this.settings["rotationWindows"]
         if !(wins is Map) || !wins.Has(mappingId)
@@ -373,20 +384,253 @@ class ConfigManager {
     SetRotationWindowPos(mappingId, x, y) {
         if (mappingId = "")
             return
+        ix := Integer(x)
+        iy := Integer(y)
+        this._EnsureRotationConfig()
+        this.currentProfile["widgetPositions"][mappingId] := Map("x", ix, "y", iy)
+        this.SaveProfile()
         if !this.settings.Has("rotationWindows") || !(this.settings["rotationWindows"] is Map)
             this.settings["rotationWindows"] := Map()
-        this.settings["rotationWindows"][mappingId] := Map("x", Integer(x), "y", Integer(y))
+        this.settings["rotationWindows"][mappingId] := Map("x", ix, "y", iy)
         this.SaveSettings()
     }
 
     RemoveRotationWindowPos(mappingId) {
-        if (mappingId = "" || !this.settings.Has("rotationWindows"))
+        if (mappingId = "")
             return
-        wins := this.settings["rotationWindows"]
-        if (wins is Map && wins.Has(mappingId)) {
-            wins.Delete(mappingId)
-            this.SaveSettings()
+        this._EnsureRotationConfig()
+        pWins := this.currentProfile["widgetPositions"]
+        if (pWins is Map && pWins.Has(mappingId)) {
+            pWins.Delete(mappingId)
+            this.SaveProfile()
         }
+        if this.settings.Has("rotationWindows") {
+            wins := this.settings["rotationWindows"]
+            if (wins is Map && wins.Has(mappingId)) {
+                wins.Delete(mappingId)
+                this.SaveSettings()
+            }
+        }
+    }
+
+    ToPortableAssetPath(filePath) {
+        p := Trim(String(filePath))
+        if (p = "")
+            return ""
+        normBase := RTrim(StrReplace(this.baseDir, "/", "\"), "\")
+        normPath := StrReplace(p, "/", "\")
+        prefix := normBase "\assets\"
+        if (StrLen(normPath) > StrLen(prefix) && StrLower(SubStr(normPath, 1, StrLen(prefix))) = StrLower(prefix))
+            return "assets\" SubStr(normPath, StrLen(prefix) + 1)
+        return p
+    }
+
+    ResolveAssetPath(filePath) {
+        p := Trim(String(filePath))
+        if (p = "")
+            return ""
+        normPath := StrReplace(p, "/", "\")
+        if (StrLower(SubStr(normPath, 1, 7)) = "assets\") {
+            normBase := RTrim(StrReplace(this.baseDir, "/", "\"), "\")
+            return normBase "\" normPath
+        }
+        return p
+    }
+
+    _TransformProfileAssetPaths(profileMap, toPortable := true) {
+        if !(profileMap is Map)
+            return false
+        changed := false
+        if (profileMap.Has("mappings") && profileMap["mappings"] is Array) {
+            for m in profileMap["mappings"] {
+                if !(m is Map)
+                    continue
+                if (m.Has("icon") && Trim(String(m["icon"])) != "") {
+                    oldV := String(m["icon"])
+                    newV := toPortable ? this.ToPortableAssetPath(oldV) : this.ResolveAssetPath(oldV)
+                    if (newV != oldV) {
+                        m["icon"] := newV
+                        changed := true
+                    }
+                }
+                if (m.Has("action") && m["action"] is Map) {
+                    act := m["action"]
+                    if (act.Has("circleImage") && Trim(String(act["circleImage"])) != "") {
+                        oldV := String(act["circleImage"])
+                        newV := toPortable ? this.ToPortableAssetPath(oldV) : this.ResolveAssetPath(oldV)
+                        if (newV != oldV) {
+                            act["circleImage"] := newV
+                            changed := true
+                        }
+                    }
+                    if (act.Has("steps") && act["steps"] is Array) {
+                        for st in act["steps"] {
+                            if (st is Map && st.Has("circleImage") && Trim(String(st["circleImage"])) != "") {
+                                oldV := String(st["circleImage"])
+                                newV := toPortable ? this.ToPortableAssetPath(oldV) : this.ResolveAssetPath(oldV)
+                                if (newV != oldV) {
+                                    st["circleImage"] := newV
+                                    changed := true
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (profileMap.Has("widgetGroups") && profileMap["widgetGroups"] is Array) {
+            for grp in profileMap["widgetGroups"] {
+                if (grp is Map && grp.Has("icon") && Trim(String(grp["icon"])) != "") {
+                    oldV := String(grp["icon"])
+                    newV := toPortable ? this.ToPortableAssetPath(oldV) : this.ResolveAssetPath(oldV)
+                    if (newV != oldV) {
+                        grp["icon"] := newV
+                        changed := true
+                    }
+                }
+            }
+        }
+        return changed
+    }
+
+    _MigrateLegacyPositionsToProfile() {
+        this._EnsureRotationConfig()
+        if !this.settings.Has("rotationWindows") || !(this.settings["rotationWindows"] is Map)
+            return false
+        legacy := this.settings["rotationWindows"]
+        pWins := this.currentProfile["widgetPositions"]
+        migrated := false
+        if (this.currentProfile.Has("mappings") && this.currentProfile["mappings"] is Array) {
+            for m in this.currentProfile["mappings"] {
+                if !(m is Map)
+                    continue
+                mid := m.Get("id", "")
+                if (mid != "" && !pWins.Has(mid) && legacy.Has(mid)) {
+                    p := legacy[mid]
+                    if (p is Map && p.Has("x") && p.Has("y")) {
+                        pWins[mid] := Map("x", Integer(p["x"]), "y", Integer(p["y"]))
+                        migrated := true
+                    }
+                }
+            }
+        }
+        return migrated
+    }
+
+    ExportProfile(destPath) {
+        path := Trim(String(destPath))
+        if (path = "")
+            return Map("ok", false, "error", "Caminho de destino não informado.")
+        this._EnsureRotationConfig()
+        this._MigrateLegacyPositionsToProfile()
+
+        exportData := ConfigManager.DeepClone(this.currentProfile)
+        exportData["name"] := this.currentProfileName
+        exportData["_exportFormat"] := "joystickpxg-profile-v1"
+        exportData["_exportedAt"] := FormatTime(, "yyyy-MM-dd HH:mm:ss")
+        this._TransformProfileAssetPaths(exportData, true)
+
+        try {
+            SplitPath(path, , &parentDir)
+            if (parentDir != "" && !DirExist(parentDir))
+                DirCreate(parentDir)
+            this._WriteUtf8(path, Json.Stringify(exportData, 2))
+        } catch as err {
+            return Map("ok", false, "error", "Erro ao gravar arquivo: " err.Message)
+        }
+
+        posCount := 0
+        if (exportData.Has("widgetPositions") && exportData["widgetPositions"] is Map) {
+            for _, _ in exportData["widgetPositions"]
+                posCount += 1
+        }
+        return Map(
+            "ok", true,
+            "error", "",
+            "path", path,
+            "profileName", this.currentProfileName,
+            "widgets", (exportData.Has("mappings") && exportData["mappings"] is Array) ? exportData["mappings"].Length : 0,
+            "groups", (exportData.Has("widgetGroups") && exportData["widgetGroups"] is Array) ? exportData["widgetGroups"].Length : 0,
+            "positions", posCount
+        )
+    }
+
+    ReadExportedProfileName(srcPath) {
+        if !FileExist(srcPath)
+            return ""
+        try {
+            parsed := Json.Parse(FileRead(srcPath, "UTF-8"))
+            if (parsed is Map && parsed.Has("name")) {
+                clean := ConfigManager.SanitizeName(parsed["name"])
+                if (clean != "")
+                    return clean
+            }
+        }
+        SplitPath(srcPath, , , , &nameNoExt)
+        return ConfigManager.SanitizeName(nameNoExt)
+    }
+
+    ImportProfile(srcPath, targetName := "", overwrite := true) {
+        if !FileExist(srcPath)
+            return Map("ok", false, "error", "Arquivo de perfil não encontrado.", "exists", false)
+        try {
+            parsed := Json.Parse(FileRead(srcPath, "UTF-8"))
+        } catch as err {
+            return Map("ok", false, "error", "JSON inválido: " err.Message, "exists", false)
+        }
+        if !(parsed is Map) || !parsed.Has("mappings") || !(parsed["mappings"] is Array)
+            return Map("ok", false, "error", "Arquivo não é um perfil válido do JoystickPxg (campo 'mappings' ausente).", "exists", false)
+
+        cleanName := ConfigManager.SanitizeName(targetName)
+        if (cleanName = "")
+            cleanName := this.ReadExportedProfileName(srcPath)
+        if (cleanName = "")
+            cleanName := "importado"
+
+        destFile := this.profilesDir "\" cleanName ".json"
+        if (!overwrite && FileExist(destFile))
+            return Map("ok", false, "error", "Já existe um perfil chamado '" cleanName "'.", "exists", true, "profileName", cleanName)
+
+        imported := ConfigManager.DeepClone(parsed)
+        if imported.Has("_exportFormat")
+            imported.Delete("_exportFormat")
+        if imported.Has("_exportedAt")
+            imported.Delete("_exportedAt")
+        imported["name"] := cleanName
+        if !imported.Has("targetWindow")
+            imported["targetWindow"] := ""
+        if !imported.Has("widgetPositions") || !(imported["widgetPositions"] is Map)
+            imported["widgetPositions"] := Map()
+
+        this._TransformProfileAssetPaths(imported, false)
+
+        ; Sincroniza posições importadas também em settings["rotationWindows"] para compatibilidade total
+        if !this.settings.Has("rotationWindows") || !(this.settings["rotationWindows"] is Map)
+            this.settings["rotationWindows"] := Map()
+        posCount := 0
+        for mid, pos in imported["widgetPositions"] {
+            if (pos is Map && pos.Has("x") && pos.Has("y")) {
+                this.settings["rotationWindows"][mid] := Map("x", Integer(pos["x"]), "y", Integer(pos["y"]))
+                posCount += 1
+            }
+        }
+
+        try {
+            this._WriteUtf8(destFile, Json.Stringify(imported, 2))
+        } catch as err {
+            return Map("ok", false, "error", "Erro ao salvar perfil importado: " err.Message, "exists", false)
+        }
+
+        this.LoadProfile(cleanName)
+        return Map(
+            "ok", true,
+            "error", "",
+            "exists", false,
+            "profileName", cleanName,
+            "widgets", this.GetMappings().Length,
+            "groups", this.ListWidgetGroups().Length,
+            "positions", posCount
+        )
     }
 
     IsRotationLocked() {
@@ -822,6 +1066,8 @@ class ConfigManager {
             slots.Pop()
         if !this.currentProfile.Has("rotationLayouts") || !(this.currentProfile["rotationLayouts"] is Map)
             this.currentProfile["rotationLayouts"] := Map()
+        if !this.currentProfile.Has("widgetPositions") || !(this.currentProfile["widgetPositions"] is Map)
+            this.currentProfile["widgetPositions"] := Map()
         if !this.currentProfile.Has("activeRotationLayout")
             this.currentProfile["activeRotationLayout"] := ""
         if !this.currentProfile.Has("widgetPacks") || !(this.currentProfile["widgetPacks"] is Map)

@@ -40,6 +40,7 @@ class MainWindow {
     _startupUpdateChecked := false
     rotationMgr := ""
     rotationMenu := ""
+    profileMenu := ""
     updater := ""
     updateMenu := ""
 
@@ -140,12 +141,15 @@ class MainWindow {
         ; =====================================================================
         ; BARRA DE MENU
         ; =====================================================================
+        this.profileMenu := Menu()
+        this._RefreshProfileMenu()
         this.rotationMenu := Menu()
         this._RefreshRotationMenu()
         this.updateMenu := Menu()
         this._RefreshUpdateMenu()
         mb := MenuBar()
         mb.Add("Widgets", this.rotationMenu)
+        mb.Add("Perfis", this.profileMenu)
         mb.Add("Atualizações", this.updateMenu)
         g.MenuBar := mb
 
@@ -280,6 +284,86 @@ class MainWindow {
         A_TrayMenu.Add("Sair", (*) => this._OnExitApp())
         A_TrayMenu.Default := "Abrir JoystickPxg"
         A_TrayMenu.ClickCount := 1
+    }
+
+    _RefreshProfileMenu() {
+        if !this.profileMenu
+            return
+        this.profileMenu.Delete()
+        this.profileMenu.Add("Exportar perfil atual...", (*) => this._OnExportProfile())
+        this.profileMenu.Add("Importar perfil...", (*) => this._OnImportProfile())
+        this.profileMenu.Add()
+        this.profileMenu.Add("Novo perfil...", (*) => this._OnNewProfile())
+        this.profileMenu.Add("Excluir perfil atual", (*) => this._OnDeleteProfile())
+    }
+
+    _OnExportProfile() {
+        if (this.rotationMgr)
+            this.rotationMgr.PersistAllOpenPositions()
+        defaultFile := this.config.currentProfileName "_export.json"
+        destPath := FileSelect("S16", defaultFile, "Exportar Perfil Completo — JoystickPxg", "Perfil JoystickPxg (*.json)")
+        if (destPath = "")
+            return
+        if !RegExMatch(destPath, "i)\.json$")
+            destPath .= ".json"
+        res := this.config.ExportProfile(destPath)
+        if (res["ok"]) {
+            MsgBox(
+                "Perfil '" res["profileName"] "' exportado com sucesso!`n`n"
+                . "• Widgets / mapeamentos: " res["widgets"] "`n"
+                . "• Grupos: " res["groups"] "`n"
+                . "• Posições na tela salvas: " res["positions"] "`n`n"
+                . "Você pode enviar este arquivo .json para outra pessoa ou importar em outra instalação do JoystickPxg.",
+                "Exportar Perfil — JoystickPxg",
+                "Iconi"
+            )
+        } else {
+            MsgBox("Não foi possível exportar o perfil:`n" res["error"], "Exportar Perfil — JoystickPxg", "Icon!")
+        }
+    }
+
+    _OnImportProfile() {
+        srcPath := FileSelect(3, "", "Importar Perfil — JoystickPxg", "Perfil JoystickPxg (*.json)")
+        if (srcPath = "")
+            return
+        suggested := this.config.ReadExportedProfileName(srcPath)
+        if (suggested = "")
+            suggested := "importado"
+        ib := InputBox("Digite o nome para salvar o perfil importado:", "Importar Perfil — JoystickPxg", "w360 h130", suggested)
+        if (ib.Result != "OK")
+            return
+        targetName := ConfigManager.SanitizeName(ib.Value)
+        if (targetName = "") {
+            MsgBox("Nome de perfil inválido.", "Importar Perfil — JoystickPxg", "Icon!")
+            return
+        }
+        existingPath := this.config.profilesDir "\" targetName ".json"
+        if FileExist(existingPath) {
+            ans := MsgBox("Já existe um perfil chamado '" targetName "'.`nDeseja substituí-lo pelo perfil importado?", "Confirmar Substituição", "YesNo Icon?")
+            if (ans != "Yes")
+                return
+        }
+        if (this.rotationMgr)
+            this.rotationMgr.CloseAll()
+        this.executor.ReleaseAll()
+        res := this.config.ImportProfile(srcPath, targetName, true)
+        if (!res["ok"]) {
+            MsgBox("Não foi possível importar o perfil:`n" res["error"], "Importar Perfil — JoystickPxg", "Icon!")
+            return
+        }
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr)
+            this.rotationMgr.RestoreVisibleWidgets()
+        this.RefreshUI()
+        MsgBox(
+            "Perfil '" res["profileName"] "' importado e ativado com sucesso!`n`n"
+            . "• Widgets / mapeamentos: " res["widgets"] "`n"
+            . "• Grupos: " res["groups"] "`n"
+            . "• Posições na tela restauradas: " res["positions"],
+            "Importar Perfil — JoystickPxg",
+            "Iconi"
+        )
     }
 
     _RefreshUpdateMenu() {

@@ -23,6 +23,9 @@
 AppId={{8F6C2B74-9B31-4E5B-9A40-4F92D3A0E711}
 AppName={#AppName}
 AppVersion={#AppVersion}
+AppVerName={#AppName} "v{#AppVersion}"
+VersionInfoDescription={#AppName} "v{#AppVersion}" Setup
+VersionInfoProductName={#AppName} "v{#AppVersion}"
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
@@ -37,7 +40,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
-UninstallDisplayName={#AppName}
+UninstallDisplayName={#AppName} "v{#AppVersion}"
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

@@ -1,7 +1,7 @@
 # JoystickPxg
 
 <p align="center">
-  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a>
+  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
 </p>
 
 **JoystickPxg** is a lightweight, zero-dependency **WeakAuras-inspired interactive HUD Widgets & universal controller/keyboard/mouse mapper** built in **AutoHotkey v2** for Windows.
@@ -138,7 +138,7 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
   - **Legacy WinMM Fallback (`winmm.dll\joyGetPosEx`)** for DirectInput/virtual gamepads.
 - **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`, with one-click **`Trocar Todos ms...`** bulk delay editor).
 - **Live Device Monitor (`Monitor HID`):** inspect connected devices, live signals, and raw hexadecimal HID reports.
-- **Profiles, Target Window & Global Pause:** JSON profiles in `profiles/*.json`, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
+- **Profiles, Export/Import, Target Window & Global Pause:** self-contained JSON profiles in `profiles/*.json` (including each widget's exact screen coordinates in `widgetPositions` and portable `assets/` paths), 1-click **`Perfis → Exportar / Importar`** to share profiles between installations or friends, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
 - **Organized Assets Folder (`assets/`):** ready-to-use folders for button images (`assets/buttons/{skills,items,teleports,custom}`) and sidebar icons (`assets/icons/{groups,widgets}`), opened automatically by the image pickers.
 - **Built-in Safe Auto-Updater & Installer (`Atualizações`):** automatically checks `version.json` on GitHub at startup (or manually via the menu/tray) and updates ONLY the application engine while strictly preserving `profiles/`, `assets/`, and `settings.json`.
 
@@ -188,7 +188,15 @@ JoystickPxg/
 │   └── JoystickPxg.iss                  # Inno Setup 6 installer (preserves profiles/, assets/ & settings.json)
 ├── scripts/
 │   └── build_release.ps1                # Portable ZIP & Inno Setup release packager
+├── .github/
+│   └── workflows/
+│       └── deploy-docs.yml              # GitHub Actions workflow deploying VitePress docs to GitHub Pages
 ├── docs/
+│   ├── .vitepress/                      # VitePress site config & custom theme (GitHub Pages)
+│   ├── guia/                            # Getting started & interface tour (pt-BR)
+│   ├── widgets/                         # Groups, shapes/photos, cooldown/fade & grid guides
+│   ├── acoes/                           # Actions, macros/rotations/overrides & input sync guides
+│   ├── sistema/                         # Profiles, safe updates/installer & FAQ guides
 │   └── superpowers/
 │       ├── specs/                       # Design specifications
 │       └── plans/                       # Implementation plans
@@ -236,7 +244,8 @@ JoystickPxg/
     ├── test_widget_fade_groups.ahk      # w×h dimensions, group scale, fade modes & dragTogether
     ├── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
     ├── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
-    └── test_updater.ahk                 # Semver comparison, manifest parsing & safe update preservation tests
+    ├── test_updater.ahk                 # Semver comparison, manifest parsing & safe update preservation tests
+    └── test_profile_export.ahk          # Profile-stored widgetPositions, legacy migration & Export/Import tests
 ```
 
 ---
@@ -260,7 +269,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **17 test suites** run directly under AutoHotkey v2 without external frameworks (**721 assertions total**):
+All **18 test suites** run directly under AutoHotkey v2 without external frameworks (**770 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
