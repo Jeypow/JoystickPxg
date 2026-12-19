@@ -774,7 +774,8 @@ class InspectorPanel {
     _OnGroupPickIcon() {
         if (this.currentGroupId = "")
             return
-        p := FileSelect(3, , "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\groups") ? (A_ScriptDir "\assets\icons\groups") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetGroupIcon(this.currentGroupId, p)
             this.edtGrpIcon.Value := p
@@ -1099,7 +1100,8 @@ class InspectorPanel {
     _OnWidgetPickIcon() {
         if (this.currentMappingId = "")
             return
-        p := FileSelect(3, , "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\widgets") ? (A_ScriptDir "\assets\icons\widgets") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetWidgetIcon(this.currentMappingId, p)
             this.edtWidIcon.Value := p

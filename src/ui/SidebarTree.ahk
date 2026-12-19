@@ -527,7 +527,8 @@ class SidebarTree {
     }
 
     _CtxPickGroupIcon(gid) {
-        p := FileSelect(3, , "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\groups") ? (A_ScriptDir "\assets\icons\groups") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetGroupIcon(gid, p)
             this.Refresh(true)
@@ -576,7 +577,8 @@ class SidebarTree {
     }
 
     _CtxPickWidgetIcon(wid) {
-        p := FileSelect(3, , "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+        startDir := DirExist(A_ScriptDir "\assets\icons\widgets") ? (A_ScriptDir "\assets\icons\widgets") : (DirExist(A_ScriptDir "\assets") ? (A_ScriptDir "\assets") : "")
+        p := FileSelect(3, startDir, "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
         if (p != "") {
             this.config.SetWidgetIcon(wid, p)
             this.Refresh(true)

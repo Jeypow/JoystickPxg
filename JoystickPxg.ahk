@@ -12,6 +12,7 @@ Persistent()
 #Include "src\input\WinMMJoystick.ahk"
 #Include "src\input\KeyboardSync.ahk"
 #Include "src\core\ConfigManager.ahk"
+#Include "src\core\UpdateManager.ahk"
 #Include "src\core\ActionExecutor.ahk"
 #Include "src\core\InputManager.ahk"
 #Include "src\ui\ThemeHelper.ahk"

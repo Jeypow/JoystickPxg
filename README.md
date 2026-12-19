@@ -16,6 +16,7 @@ Originally inspired by JoyToKey (with full support for DualShock 3 extra/hidden 
 - [How Widgets Work](#how-widgets-work)
 - [Controller, Keyboard & Widget Synchronization](#controller-keyboard--widget-synchronization)
 - [Key Features](#key-features)
+- [Safe Updates, Assets & Installer](#safe-updates-assets--installer)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Prerequisites & Getting Started](#prerequisites--getting-started)
@@ -138,6 +139,22 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
 - **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`, with one-click **`Trocar Todos ms...`** bulk delay editor).
 - **Live Device Monitor (`Monitor HID`):** inspect connected devices, live signals, and raw hexadecimal HID reports.
 - **Profiles, Target Window & Global Pause:** JSON profiles in `profiles/*.json`, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
+- **Organized Assets Folder (`assets/`):** ready-to-use folders for button images (`assets/buttons/{skills,items,teleports,custom}`) and sidebar icons (`assets/icons/{groups,widgets}`), opened automatically by the image pickers.
+- **Built-in Safe Auto-Updater & Installer (`Atualizações`):** automatically checks `version.json` on GitHub at startup (or manually via the menu/tray) and updates ONLY the application engine while strictly preserving `profiles/`, `assets/`, and `settings.json`.
+
+---
+
+## Safe Updates, Assets & Installer
+
+JoystickPxg separates the **application engine** (`JoystickPxg.ahk`, `src/`, `version.json`, docs) from **user data** (`profiles/`, `assets/`, `settings.json`) so you can publish bugfixes without anyone losing their configurations or images:
+
+- **In-App Update Checker & Updater (`src/core/UpdateManager.ahk`):**
+  - Checks the remote `version.json` on GitHub automatically at startup (configurable under **`Atualizações → Verificar automaticamente ao iniciar`**) or on demand via **`Atualizações → Verificar atualizações agora...`**.
+  - When a newer version is detected, displays a friendly prompt showing the release notes and confirming that `profiles/`, `assets/`, and `settings.json` will remain untouched.
+  - Downloads and extracts the update package into a temporary folder, replaces only engine files, ensures `assets/` subfolders exist, and restarts the app.
+- **Inno Setup Installer & Release Packager:**
+  - `installer/JoystickPxg.iss` installs to `{localappdata}\JoystickPxg` (no admin required) with `onlyifdoesntexist uninsneveruninstall` rules protecting `profiles/`, `assets/`, and `settings.json`.
+  - Run `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` to generate a clean portable ZIP (`dist/JoystickPxg-v<ver>-portable.zip`) and, when Inno Setup 6 (`ISCC.exe`) is installed, compile `dist/JoystickPxg-Setup-v<ver>.exe`.
 
 ---
 
@@ -156,12 +173,21 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
 ```text
 JoystickPxg/
 ├── JoystickPxg.ahk                      # Application entry point & global hotkeys
+├── version.json                         # Current app version & remote update manifest
 ├── README.md                            # Documentation (English)
 ├── README.pt-BR.md                      # Documentation (Portuguese - BR)
 ├── LICENSE                              # MIT License
 ├── settings.json                        # Local app settings & widget positions (gitignored)
+├── assets/                              # User button images & sidebar icons (preserved on updates)
+│   ├── README.md                        # Assets folder guide
+│   ├── buttons/{skills,items,teleports,custom}/
+│   └── icons/{groups,widgets}/
 ├── profiles/
 │   └── default.json                     # Default profile (mappings, groups, widgets & layouts)
+├── installer/
+│   └── JoystickPxg.iss                  # Inno Setup 6 installer (preserves profiles/, assets/ & settings.json)
+├── scripts/
+│   └── build_release.ps1                # Portable ZIP & Inno Setup release packager
 ├── docs/
 │   └── superpowers/
 │       ├── specs/                       # Design specifications
@@ -176,6 +202,7 @@ JoystickPxg/
 │   │   └── KeyboardSync.ahk             # Physical keyboard passthrough (~) synchronizer
 │   ├── core/
 │   │   ├── ConfigManager.ahk            # JSON profiles, widgetGroups, widgetPacks, layouts & settings
+│   │   ├── UpdateManager.ahk            # GitHub version checker & safe in-place updater
 │   │   ├── ActionExecutor.ahk           # Non-blocking executor, step_cycle, overrides & cooldowns
 │   │   └── InputManager.ahk             # Unified input orchestrator & Detect mode
 │   └── ui/
@@ -208,7 +235,8 @@ JoystickPxg/
     ├── test_widget_groups.ahk           # Hierarchical widgetGroups CRUD, exclusivity & migration
     ├── test_widget_fade_groups.ahk      # w×h dimensions, group scale, fade modes & dragTogether
     ├── test_weakaura_ui.ahk             # ThemeHelper, SidebarTree, InspectorPanel & MainWindow tests
-    └── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
+    ├── test_keyboard_trigger.ahk        # Blocking keyboard triggers ($ + HotIf), dedup & UI tests
+    └── test_updater.ahk                 # Semver comparison, manifest parsing & safe update preservation tests
 ```
 
 ---
@@ -232,7 +260,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**668 assertions total**):
+All **17 test suites** run directly under AutoHotkey v2 without external frameworks (**721 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

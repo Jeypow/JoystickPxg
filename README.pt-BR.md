@@ -16,6 +16,7 @@ Originalmente inspirado no JoyToKey (com suporte completo aos botões extras/ocu
 - [Como Funcionam os Widgets](#como-funcionam-os-widgets)
 - [Integração entre Controle, Teclado e Widgets](#integração-entre-controle-teclado-e-widgets)
 - [Principais Recursos](#principais-recursos)
+- [Atualizações Seguras, Assets e Instalador](#atualizações-seguras-assets-e-instalador)
 - [Tecnologias Utilizadas](#tecnologias-utilizadas)
 - [Estrutura do Projeto](#estrutura-do-projeto)
 - [Pré-requisitos e Como Usar](#pré-requisitos-e-como-usar)
@@ -138,6 +139,22 @@ O JoystickPxg mantém **três canais de entrada** sincronizados por meio de um n
 - **Suporte Completo a Ações:** Tecla Simples (*Segurar/Toque/Alternar/Turbo*), Combinação (`Ctrl/Shift/Alt/Win`), Mouse (*Cliques/Duplo Clique/Scroll/Auto-Click*) e Macros Temporizadas / Sequência Cíclica (não-bloqueante via `SetTimer`, com botão **`Trocar Todos ms...`** para alterar o atraso de todos os passos de uma vez).
 - **Monitor ao Vivo (`Monitor HID`):** visualize dispositivos conectados, eventos em tempo real e dump hexadecimal dos pacotes HID brutos.
 - **Perfis, Filtro de Janela e Pausa Global:** perfis em `profiles/*.json`, filtro opcional por janela alvo (ex.: `pxgme.exe`), bandeja do sistema e atalho global `Ctrl+Alt+P` para pausar/retomar.
+- **Pasta Organizada de Imagens (`assets/`):** estrutura pronta para imagens dos botões (`assets/buttons/{skills,items,teleports,custom}`) e ícones da barra lateral (`assets/icons/{groups,widgets}`), aberta automaticamente nos seletores de arquivo.
+- **Atualizador Seguro e Instalador (`Atualizações`):** verifica `version.json` no GitHub ao iniciar (ou manualmente pelo menu/bandeja) e atualiza SOMENTE o motor do programa, preservando intactos `profiles/`, `assets/` e `settings.json`.
+
+---
+
+## Atualizações Seguras, Assets e Instalador
+
+O JoystickPxg separa o **motor do programa** (`JoystickPxg.ahk`, `src/`, `version.json`, docs) dos **dados do usuário** (`profiles/`, `assets/`, `settings.json`), permitindo publicar correções sem que ninguém perca suas configurações, macros ou imagens:
+
+- **Verificador e Atualizador Integrado (`src/core/UpdateManager.ahk`):**
+  - Consulta o `version.json` remoto no GitHub automaticamente ao iniciar (configurável em **`Atualizações → Verificar automaticamente ao iniciar`**) ou sob demanda em **`Atualizações → Verificar atualizações agora...`**.
+  - Ao detectar uma versão mais nova, exibe um aviso amigável com as novidades e confirma que `profiles/`, `assets/` e `settings.json` permanecerão intactos.
+  - Baixa e extrai o pacote em uma pasta temporária, substitui apenas os arquivos do motor, garante as subpastas de `assets/` e reinicia o aplicativo.
+- **Instalador Inno Setup e Empacotador de Release:**
+  - `installer/JoystickPxg.iss` instala em `{localappdata}\JoystickPxg` (sem exigir administrador) usando regras `onlyifdoesntexist uninsneveruninstall` que protegem `profiles/`, `assets/` e `settings.json`.
+  - Execute `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` para gerar o ZIP portátil limpo (`dist/JoystickPxg-v<ver>-portable.zip`) e, caso o Inno Setup 6 (`ISCC.exe`) esteja instalado, compilar automaticamente `dist/JoystickPxg-Setup-v<ver>.exe`.
 
 ---
 
@@ -156,12 +173,21 @@ O JoystickPxg mantém **três canais de entrada** sincronizados por meio de um n
 ```text
 JoystickPxg/
 ├── JoystickPxg.ahk                      # Ponto de entrada principal e atalhos globais
+├── version.json                         # Versão atual do app e manifesto remoto de atualização
 ├── README.md                            # Documentação em inglês
 ├── README.pt-BR.md                      # Documentação em português (BR)
 ├── LICENSE                              # Licença MIT
 ├── settings.json                        # Configurações locais e posições dos widgets (ignorado no git)
+├── assets/                              # Imagens dos botões e ícones da barra lateral (preservada)
+│   ├── README.md                        # Guia da estrutura de assets
+│   ├── buttons/{skills,items,teleports,custom}/
+│   └── icons/{groups,widgets}/
 ├── profiles/
 │   └── default.json                     # Perfil padrão (mapeamentos, grupos, widgets e layouts)
+├── installer/
+│   └── JoystickPxg.iss                  # Script Inno Setup 6 (preserva profiles/, assets/ e settings.json)
+├── scripts/
+│   └── build_release.ps1                # Empacotador de release (ZIP portátil + compilação Inno Setup)
 ├── docs/
 │   └── superpowers/
 │       ├── specs/                       # Especificações de design
@@ -176,6 +202,7 @@ JoystickPxg/
 │   │   └── KeyboardSync.ahk             # Sincronizador de teclado físico via hotkeys (~)
 │   ├── core/
 │   │   ├── ConfigManager.ahk            # Perfis JSON, widgetGroups, widgetPacks, layouts e settings
+│   │   ├── UpdateManager.ahk            # Verificador no GitHub e atualizador seguro in-place
 │   │   ├── ActionExecutor.ahk           # Executor não-bloqueante, step_cycle, overrides e cooldowns
 │   │   └── InputManager.ahk             # Orquestrador unificado de entradas e Modo Detectar
 │   └── ui/
@@ -208,7 +235,8 @@ JoystickPxg/
     ├── test_widget_groups.ahk           # CRUD de widgetGroups, exclusividade e migração legada
     ├── test_widget_fade_groups.ahk      # Dimensões w×h, escala do grupo, fade e dragTogether
     ├── test_weakaura_ui.ahk             # Testes do ThemeHelper, SidebarTree, InspectorPanel e MainWindow
-    └── test_keyboard_trigger.ahk        # Gatilhos bloqueadores de teclado ($ + HotIf), dedup e UI
+    ├── test_keyboard_trigger.ahk        # Gatilhos bloqueadores de teclado ($ + HotIf), dedup e UI
+    └── test_updater.ahk                 # Comparação semver, manifesto e preservação de dados na atualização
 ```
 
 ---
@@ -232,7 +260,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**668 verificações no total**):
+Todas as **17 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**721 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"

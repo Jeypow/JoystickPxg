@@ -41,7 +41,8 @@ class ConfigManager {
             "ignoreXInputHid", 1,
             "rotationLocked", 0,
             "gridSize", 20,
-            "mainWindowOpacity", 88
+            "mainWindowOpacity", 88,
+            "checkUpdatesOnStartup", 1
         )
         if FileExist(this.settingsPath) {
             try {

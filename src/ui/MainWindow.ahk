@@ -37,12 +37,16 @@ class MainWindow {
     _monitorDlg := ""
     _packsDlg := ""
     _restoredOnce := false
+    _startupUpdateChecked := false
     rotationMgr := ""
     rotationMenu := ""
+    updater := ""
+    updateMenu := ""
 
     __New(config, executor) {
         this.config := config
         this.executor := executor
+        this.updater := UpdateManager(this.config.baseDir)
         this.rotationMgr := RotationManager(
             this.config,
             this.executor,
@@ -71,6 +75,10 @@ class MainWindow {
         if (!this._restoredOnce && this.rotationMgr) {
             this._restoredOnce := true
             this.rotationMgr.RestoreVisibleWidgets()
+        }
+        if (!this._startupUpdateChecked && A_ScriptName = "JoystickPxg.ahk" && this.config.settings.Get("checkUpdatesOnStartup", 1)) {
+            this._startupUpdateChecked := true
+            SetTimer(ObjBindMethod(this, "_RunStartupUpdateCheck"), -2500)
         }
         this.RefreshUI()
     }
@@ -123,7 +131,8 @@ class MainWindow {
     }
 
     _BuildGui() {
-        g := Gui("+Resize +MinSize920x560", "JoystickPxg — Central de Widgets, Grupos & Controle")
+        appVer := this.updater ? this.updater.GetLocalVersion() : "1.0.0"
+        g := Gui("+Resize +MinSize920x560", "JoystickPxg v" appVer " — Central de Widgets, Grupos & Controle")
         ThemeHelper.ApplyDarkWindow(g, this.config.GetMainWindowOpacity())
         g.OnEvent("Close", (*) => this._OnExitApp())
         g.OnEvent("Size", (guiObj, minMax, w, h) => this._OnResize(minMax, w, h))
@@ -133,8 +142,11 @@ class MainWindow {
         ; =====================================================================
         this.rotationMenu := Menu()
         this._RefreshRotationMenu()
+        this.updateMenu := Menu()
+        this._RefreshUpdateMenu()
         mb := MenuBar()
         mb.Add("Widgets", this.rotationMenu)
+        mb.Add("Atualizações", this.updateMenu)
         g.MenuBar := mb
 
         surf := "Background" ThemeHelper.COLOR_SURFACE " c" ThemeHelper.COLOR_TEXT
@@ -263,10 +275,102 @@ class MainWindow {
         A_TrayMenu.Delete()
         A_TrayMenu.Add("Abrir JoystickPxg", (*) => this.Show())
         A_TrayMenu.Add("Pausar / Retomar (Ctrl+Alt+P)", (*) => this.ToggleActive())
+        A_TrayMenu.Add("Verificar atualizações...", (*) => this.CheckForUpdates(false))
         A_TrayMenu.Add()
         A_TrayMenu.Add("Sair", (*) => this._OnExitApp())
         A_TrayMenu.Default := "Abrir JoystickPxg"
         A_TrayMenu.ClickCount := 1
+    }
+
+    _RefreshUpdateMenu() {
+        if !this.updateMenu
+            return
+        this.updateMenu.Delete()
+        this.updateMenu.Add("Verificar atualizações agora...", (*) => this.CheckForUpdates(false))
+        autoLabel := "Verificar automaticamente ao iniciar"
+        this.updateMenu.Add(autoLabel, (*) => this._ToggleAutoUpdateCheck())
+        if (this.config.settings.Get("checkUpdatesOnStartup", 1))
+            this.updateMenu.Check(autoLabel)
+        this.updateMenu.Add()
+        verLabel := "Versão atual: v" (this.updater ? this.updater.GetLocalVersion() : "1.0.0")
+        this.updateMenu.Add(verLabel, (*) => "")
+        this.updateMenu.Disable(verLabel)
+    }
+
+    _ToggleAutoUpdateCheck() {
+        cur := this.config.settings.Get("checkUpdatesOnStartup", 1) ? 1 : 0
+        this.config.settings["checkUpdatesOnStartup"] := cur ? 0 : 1
+        this.config.SaveSettings()
+        this._RefreshUpdateMenu()
+    }
+
+    _RunStartupUpdateCheck() {
+        try this.CheckForUpdates(true)
+    }
+
+    CheckForUpdates(silent := false) {
+        if !this.updater
+            return Map("ok", false, "error", "UpdateManager não inicializado.")
+
+        if (!silent && this.sb)
+            this.sb.SetText("  Verificando atualizações no GitHub...", 1)
+
+        res := this.updater.CheckForUpdate()
+
+        if (!silent)
+            this._UpdateStatusBar()
+
+        if (!res["ok"]) {
+            if (!silent)
+                MsgBox("Não foi possível verificar atualizações agora.`n`nDetalhes: " res["error"], "Atualizações — JoystickPxg", "Icon!")
+            return res
+        }
+
+        if (!res["updateAvailable"]) {
+            if (!silent)
+                MsgBox("Você já está na versão mais recente do JoystickPxg (v" res["localVersion"] ").", "Atualizações — JoystickPxg", "Iconi")
+            return res
+        }
+
+        notes := Trim(res.Get("notes", ""))
+        notesBlock := (notes != "") ? ("`n`nNovidades:`n" notes) : ""
+        prompt := "Uma nova versão do JoystickPxg está disponível!`n`n"
+            . "Versão instalada: v" res["localVersion"] "`n"
+            . "Nova versão: v" res["remoteVersion"]
+            . notesBlock
+            . "`n`nSeus perfis (profiles/), imagens (assets/) e configurações (settings.json) serão mantidos intactos."
+            . "`n`nDeseja baixar e atualizar agora?"
+
+        ans := MsgBox(prompt, "Nova Atualização Disponível — JoystickPxg", "YesNo Iconi")
+        if (ans != "Yes")
+            return res
+
+        if (this.sb)
+            this.sb.SetText("  Baixando atualização v" res["remoteVersion"] "...", 1)
+
+        inst := this.updater.DownloadAndInstallUpdate(res["downloadUrl"])
+        this._UpdateStatusBar()
+
+        if (inst["ok"]) {
+            MsgBox(
+                "Atualização para v" res["remoteVersion"] " concluída com sucesso! (" inst["updatedFiles"] " arquivos atualizados)`n`n"
+                . "Seus perfis, imagens e configurações foram preservados.`n"
+                . "O JoystickPxg será reiniciado agora.",
+                "Atualização Concluída — JoystickPxg",
+                "Iconi"
+            )
+            Reload()
+        } else {
+            openPage := MsgBox(
+                "Não foi possível aplicar a atualização automaticamente.`n`nMotivo: " inst["error"]
+                . "`n`nDeseja abrir a página de releases no GitHub?",
+                "Erro na Atualização — JoystickPxg",
+                "YesNo Icon!"
+            )
+            if (openPage = "Yes" && res.Get("releaseUrl", "") != "")
+                try Run(res["releaseUrl"])
+        }
+        return res
     }
 
     _RefreshProfilesDropdown() {
