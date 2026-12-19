@@ -1,8 +1,8 @@
 {
   "version": "1.1.0",
-  "channel": "teste",
-  "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/teste/version.json",
-  "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/teste.zip",
+  "channel": "main",
+  "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
+  "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.1.0: Posições dos widgets salvas direto no perfil (widgetPositions), menu Perfis com Exportar/Importar completo, pasta assets/ organizada, atualizador seguro no app, instalador versionado e tutorial VitePress."
+  "notes": "v1.1.0: Posições dos widgets salvas direto no perfil (widgetPositions), menu Perfis com Exportar/Importar completo, pasta assets/ organizada, atualizador seguro no app, instalador versionado e tutorial Cookbook VitePress."
 }
