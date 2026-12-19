@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - teste
+      - 'release/**'
     paths:
       - 'docs/**'
       - '.github/workflows/deploy-docs.yml'

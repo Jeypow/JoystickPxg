@@ -154,7 +154,7 @@ JoystickPxg separates the **application engine** (`JoystickPxg.ahk`, `src/`, `ve
   - Downloads and extracts the update package into a temporary folder, replaces only engine files, ensures `assets/` subfolders exist, and restarts the app.
 - **Inno Setup Installer & Release Packager:**
   - `installer/JoystickPxg.iss` installs to `{localappdata}\JoystickPxg` (no admin required) with `onlyifdoesntexist uninsneveruninstall` rules protecting `profiles/`, `assets/`, and `settings.json`.
-  - Run `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` to generate a clean portable ZIP (`dist/JoystickPxg-v<ver>-portable.zip`) and, when Inno Setup 6 (`ISCC.exe`) is installed, compile `dist/JoystickPxg-Setup-v<ver>.exe`.
+  - Run `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` to generate a clean portable ZIP (`installer/v<ver>/JoystickPxg-v<ver>-portable.zip`) and, when Inno Setup 6 (`ISCC.exe`) is installed, compile `installer/v<ver>/JoystickPxg-Setup-v<ver>.exe` inside a dedicated version folder.
 
 ---
 

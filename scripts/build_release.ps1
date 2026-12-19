@@ -1,13 +1,14 @@
 ﻿<#
 .SYNOPSIS
-    Empacota uma release limpa do JoystickPxg (ZIP portátil + instalador Inno Setup se disponível).
+    Empacota uma release limpa do JoystickPxg dentro de installer\v<Versao>\ (ZIP portátil + instalador Inno Setup).
 
 .DESCRIPTION
-    Lê a versão em version.json (ou aceita -Version), gera um ZIP portátil em dist/
-    contendo apenas o motor do aplicativo + estrutura vazia de assets/, garantindo
-    que perfis locais (profiles/*.json), settings.json e imagens pessoais não sejam
-    incluídos no pacote de distribuição. Se o Inno Setup (ISCC.exe) estiver instalado,
-    também compila installer/JoystickPxg.iss.
+    Lê a versão em version.json (ou aceita -Version), cria uma pasta dedicada
+    installer\v<Versao>\ para cada versão e gera:
+      - installer\v<Versao>\JoystickPxg-v<Versao>-portable.zip
+      - installer\v<Versao>\JoystickPxg-Setup-v<Versao>.exe (quando Inno Setup 6 está instalado)
+    Garante que perfis locais (profiles/*.json), settings.json e instaladores antigos não sejam
+    incluídos no pacote de distribuição.
 #>
 param(
     [string]$Version = ""
@@ -30,60 +31,70 @@ if ([string]::IsNullOrWhiteSpace($Version)) {
     throw "Não foi possível determinar a versão da release."
 }
 
-$distDir = Join-Path $repoRoot "dist"
-$stageDir = Join-Path $distDir "stage\JoystickPxg-v$Version"
-$zipPath = Join-Path $distDir "JoystickPxg-v$Version-portable.zip"
+$outVersionDir = Join-Path $repoRoot ("installer\v" + $Version)
+$stageRoot = Join-Path $env:TEMP ("JoystickPxg_stage_v" + $Version + "_" + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())
+$stageDir = Join-Path $stageRoot ("JoystickPxg-v" + $Version)
+$zipPath = Join-Path $outVersionDir ("JoystickPxg-v" + $Version + "-portable.zip")
 
-if (Test-Path $stageDir) {
-    Remove-Item -LiteralPath $stageDir -Recurse -Force
-}
+New-Item -ItemType Directory -Path $outVersionDir -Force | Out-Null
+New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+
 if (Test-Path $zipPath) {
     Remove-Item -LiteralPath $zipPath -Force
 }
 
-New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+try {
+    # 1. Copia arquivos raiz do motor
+    $rootFiles = @("JoystickPxg.ahk", "version.json", "LICENSE", "README.md", "README.pt-BR.md")
+    foreach ($file in $rootFiles) {
+        $src = Join-Path $repoRoot $file
+        if (Test-Path $src) {
+            Copy-Item -LiteralPath $src -Destination (Join-Path $stageDir $file) -Force
+        }
+    }
 
-# 1. Copia arquivos raiz do motor
-$rootFiles = @("JoystickPxg.ahk", "version.json", "LICENSE", "README.md", "README.pt-BR.md")
-foreach ($file in $rootFiles) {
-    $src = Join-Path $repoRoot $file
-    if (Test-Path $src) {
-        Copy-Item -LiteralPath $src -Destination (Join-Path $stageDir $file) -Force
+    # 2. Copia pastas do motor (src e scripts) + apenas o .iss de installer/ (nunca empacota installer/v*)
+    foreach ($dir in @("src", "scripts")) {
+        $srcDir = Join-Path $repoRoot $dir
+        if (Test-Path $srcDir) {
+            Copy-Item -LiteralPath $srcDir -Destination (Join-Path $stageDir $dir) -Recurse -Force
+        }
+    }
+    $issSource = Join-Path $repoRoot "installer\JoystickPxg.iss"
+    if (Test-Path $issSource) {
+        $stageInst = Join-Path $stageDir "installer"
+        New-Item -ItemType Directory -Path $stageInst -Force | Out-Null
+        Copy-Item -LiteralPath $issSource -Destination (Join-Path $stageInst "JoystickPxg.iss") -Force
+    }
+
+    # 3. Cria estrutura vazia de dados do usuário (sem copiar profiles/*.json ou settings.json locais)
+    $scaffoldDirs = @(
+        "profiles",
+        "assets\buttons\skills",
+        "assets\buttons\items",
+        "assets\buttons\teleports",
+        "assets\buttons\custom",
+        "assets\icons\groups",
+        "assets\icons\widgets"
+    )
+    foreach ($sd in $scaffoldDirs) {
+        New-Item -ItemType Directory -Path (Join-Path $stageDir $sd) -Force | Out-Null
+    }
+    $assetsReadme = Join-Path $repoRoot "assets\README.md"
+    if (Test-Path $assetsReadme) {
+        Copy-Item -LiteralPath $assetsReadme -Destination (Join-Path $stageDir "assets\README.md") -Force
+    }
+
+    # 4. Gera ZIP portátil dentro de installer\v<Versao>\
+    Compress-Archive -Path $stageDir -DestinationPath $zipPath -Force
+    Write-Host "[OK] Pacote portátil criado: $zipPath" -ForegroundColor Green
+} finally {
+    if (Test-Path $stageRoot) {
+        Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 
-# 2. Copia pastas do motor (excluindo dados pessoais do usuário)
-foreach ($dir in @("src", "installer", "scripts")) {
-    $srcDir = Join-Path $repoRoot $dir
-    if (Test-Path $srcDir) {
-        Copy-Item -LiteralPath $srcDir -Destination (Join-Path $stageDir $dir) -Recurse -Force
-    }
-}
-
-# 3. Cria estrutura vazia de dados do usuário (sem copiar profiles/*.json ou settings.json locais)
-$scaffoldDirs = @(
-    "profiles",
-    "assets\buttons\skills",
-    "assets\buttons\items",
-    "assets\buttons\teleports",
-    "assets\buttons\custom",
-    "assets\icons\groups",
-    "assets\icons\widgets"
-)
-foreach ($sd in $scaffoldDirs) {
-    New-Item -ItemType Directory -Path (Join-Path $stageDir $sd) -Force | Out-Null
-}
-$assetsReadme = Join-Path $repoRoot "assets\README.md"
-if (Test-Path $assetsReadme) {
-    Copy-Item -LiteralPath $assetsReadme -Destination (Join-Path $stageDir "assets\README.md") -Force
-}
-
-# 4. Gera ZIP portátil
-Compress-Archive -Path $stageDir -DestinationPath $zipPath -Force
-Remove-Item -LiteralPath (Join-Path $distDir "stage") -Recurse -Force
-Write-Host "[OK] Pacote portátil criado: $zipPath" -ForegroundColor Green
-
-# 5. Tenta compilar instalador Inno Setup (ISCC.exe) se estiver instalado
+# 5. Compila instalador Inno Setup (ISCC.exe) dentro de installer\v<Versao>\
 $isccCandidates = @(@(
     (Get-Command "ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
@@ -98,7 +109,8 @@ if ($isccCandidates.Count -gt 0 -and (Test-Path $issFile)) {
     if ($LASTEXITCODE -ne 0) {
         throw "Falha ao compilar o instalador Inno Setup (código $LASTEXITCODE)."
     }
-    Write-Host "[OK] Instalador gerado em: $(Join-Path $distDir "JoystickPxg-Setup-v$Version.exe")" -ForegroundColor Green
+    $exeOut = Join-Path $outVersionDir ("JoystickPxg-Setup-v" + $Version + ".exe")
+    Write-Host "[OK] Instalador gerado em: $exeOut" -ForegroundColor Green
 } else {
     Write-Host "[INFO] Inno Setup (ISCC.exe) não detectado nesta máquina; apenas o ZIP portátil foi gerado." -ForegroundColor Yellow
     Write-Host "       Para gerar o .exe do instalador, instale o Inno Setup 6 e execute este script novamente." -ForegroundColor Yellow

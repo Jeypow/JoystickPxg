@@ -154,7 +154,7 @@ O JoystickPxg separa o **motor do programa** (`JoystickPxg.ahk`, `src/`, `versio
   - Baixa e extrai o pacote em uma pasta temporária, substitui apenas os arquivos do motor, garante as subpastas de `assets/` e reinicia o aplicativo.
 - **Instalador Inno Setup e Empacotador de Release:**
   - `installer/JoystickPxg.iss` instala em `{localappdata}\JoystickPxg` (sem exigir administrador) usando regras `onlyifdoesntexist uninsneveruninstall` que protegem `profiles/`, `assets/` e `settings.json`.
-  - Execute `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` para gerar o ZIP portátil limpo (`dist/JoystickPxg-v<ver>-portable.zip`) e, caso o Inno Setup 6 (`ISCC.exe`) esteja instalado, compilar automaticamente `dist/JoystickPxg-Setup-v<ver>.exe`.
+  - Execute `powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1` para gerar o ZIP portátil limpo (`installer/v<ver>/JoystickPxg-v<ver>-portable.zip`) e, caso o Inno Setup 6 (`ISCC.exe`) esteja instalado, compilar automaticamente `installer/v<ver>/JoystickPxg-Setup-v<ver>.exe` em uma pasta dedicada para cada versão.
 
 ---
 

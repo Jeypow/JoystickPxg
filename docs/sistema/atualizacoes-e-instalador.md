@@ -48,6 +48,6 @@ Execute o script de empacotamento no PowerShell:
 powershell -ExecutionPolicy Bypass -File scripts\build_release.ps1
 ```
 
-O script lê automaticamente a versão em `version.json` e gera na pasta `dist/` (ignorada pelo Git):
-- **`dist/JoystickPxg-vX.Y.Z-portable.zip`**: pacote portátil limpo, sem `profiles/*.json` nem `settings.json` locais.
-- **`dist/JoystickPxg-Setup-vX.Y.Z.exe`**: instalador do Windows compilado automaticamente quando o **Inno Setup 6 (`ISCC.exe`)** estiver instalado na máquina (usando `installer/JoystickPxg.iss`, que exibe `JoystickPxg "vX.Y.Z"` e protege `profiles/`, `assets/` e `settings.json`).
+O script lê automaticamente a versão em `version.json` e gera tudo em uma pasta própria dentro de `installer/vX.Y.Z/` (ignorada pelo Git):
+- **`installer/vX.Y.Z/JoystickPxg-vX.Y.Z-portable.zip`**: pacote portátil limpo, sem `profiles/*.json` nem `settings.json` locais.
+- **`installer/vX.Y.Z/JoystickPxg-Setup-vX.Y.Z.exe`**: instalador do Windows compilado automaticamente quando o **Inno Setup 6 (`ISCC.exe`)** estiver instalado na máquina (usando `installer/JoystickPxg.iss`, que exibe `JoystickPxg "vX.Y.Z"` e protege `profiles/`, `assets/` e `settings.json`).

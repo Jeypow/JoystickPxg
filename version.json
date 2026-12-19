@@ -1,8 +1,8 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "channel": "teste",
   "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/teste/version.json",
   "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/teste.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "Central unificada estilo WeakAuras, estrutura assets/ para imagens e atualizador seguro que preserva perfis, imagens e configurações."
+  "notes": "v1.1.0: Posições dos widgets salvas direto no perfil (widgetPositions), menu Perfis com Exportar/Importar completo, pasta assets/ organizada, atualizador seguro no app, instalador versionado e tutorial VitePress."
 }
