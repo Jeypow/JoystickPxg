@@ -40,6 +40,7 @@ A janela principal (`MainWindow`) adota um layout **split-view inspirado no Weak
 - **Painel Direito Contextual (`InspectorPanel`):**
   - **Ao selecionar um Grupo (`Grupo` | `Posição & Grid`):**
     - Exibir/ocultar o grupo inteiro (ou **`Só Este Grupo`** para trocar imediatamente para aquele grupo).
+    - **Ativar / Desativar Hotkeys do Grupo (independente da tela):** liga ou desliga todos os gatilhos de teclado e controle do grupo separadamente da visibilidade dos widgets na tela (também acessível pelo clique direito no grupo; exibe `[Hotkeys OFF]` na barra lateral quando desativado).
     - **Arrastar Grupo Inteiro (`Alt` inverte):** arrastar qualquer widget do grupo move todos os outros widgets do grupo juntos mantendo o alinhamento relativo; segure **`Alt` ao arrastar** para mover apenas 1 widget individualmente (ou alterne **`Mover grupo inteiro junto (Alt inverte)`** direto no menu de clique direito do widget ou no painel do Grupo).
     - **Tamanho / Escala do Grupo (`40%`–`200%`):** redimensiona proporcionalmente todos os widgets do grupo em tempo real sem perder o tamanho base individual de cada um.
     - Controles de deslocamento em bloco (`↑ ↓ ← →`) e alinhamento do grupo ao Grid.
@@ -134,7 +135,7 @@ O JoystickPxg mantém **três canais de entrada** sincronizados por meio de um n
   - **HID Raw Input (`user32.dll` + `hid.dll`)** com escuta em segundo plano (`RIDEV_INPUTSINK`) e **Fallback de Bits Brutos (`RAWBIT`)** com calibração de repouso (botões extras do DualShock 3).
   - **XInput Estendido (`XInputGetStateEx`, ordinal 100)** detectando todos os 15 botões XInput, **incluindo PS / Guide (`0x0400`)**, gatilhos e analógicos.
   - **Fallback WinMM (`winmm.dll\joyGetPosEx`)** para drivers legados/DirectInput e controles virtuais.
-- **Suporte Completo a Ações:** Tecla Simples (*Segurar/Toque/Alternar/Turbo*), Combinação (`Ctrl/Shift/Alt/Win`), Mouse (*Cliques/Duplo Clique/Scroll/Auto-Click*) e Macros Temporizadas / Sequência Cíclica (não-bloqueante via `SetTimer`).
+- **Suporte Completo a Ações:** Tecla Simples (*Segurar/Toque/Alternar/Turbo*), Combinação (`Ctrl/Shift/Alt/Win`), Mouse (*Cliques/Duplo Clique/Scroll/Auto-Click*) e Macros Temporizadas / Sequência Cíclica (não-bloqueante via `SetTimer`, com botão **`Trocar Todos ms...`** para alterar o atraso de todos os passos de uma vez).
 - **Monitor ao Vivo (`Monitor HID`):** visualize dispositivos conectados, eventos em tempo real e dump hexadecimal dos pacotes HID brutos.
 - **Perfis, Filtro de Janela e Pausa Global:** perfis em `profiles/*.json`, filtro opcional por janela alvo (ex.: `pxgme.exe`), bandeja do sistema e atalho global `Ctrl+Alt+P` para pausar/retomar.
 
@@ -231,7 +232,7 @@ JoystickPxg/
 
 ## Executando os Testes Automatizados
 
-Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**644 verificações no total**):
+Todas as **16 suítes de testes** rodam diretamente no AutoHotkey v2 sem dependências externas (**668 verificações no total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
@@ -253,9 +254,10 @@ Valide a sintaxe e o carregamento do script principal:
 
 Este repositório utiliza fluxo baseado em **Gitflow**:
 
-- `main`: versão estável pronta para uso.
-- `teste`: branch de integração e testes onde novas funcionalidades e ajustes visuais são validados antes do merge para `main`.
-- `feature/*` / `fix/*`: branches opcionais de trabalho mescladas primeiro na branch `teste`.
+- `main`: versão estável pronta para produção.
+- `teste`: branch de integração e testes onde novas funcionalidades e correções são validadas.
+- `release/*` (ex.: `release/v1.0.0`): branches de preparação de versão criadas a partir de `teste` antes da promoção para `main`.
+- `feature/*` / `fix/*`: branches curtas de trabalho mescladas em `teste`.
 
 ---
 

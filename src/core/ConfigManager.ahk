@@ -604,6 +604,7 @@ class ConfigManager {
             "name", clean,
             "expanded", 1,
             "visible", 0,
+            "hotkeysEnabled", 1,
             "scale", 100,
             "dragTogether", 1,
             "icon", "",
@@ -689,6 +690,32 @@ class ConfigManager {
             return false
         grp["visible"] := visible ? 1 : 0
         this.SaveProfile()
+        return true
+    }
+
+    SetGroupHotkeysEnabled(groupId, enabled) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        grp["hotkeysEnabled"] := enabled ? 1 : 0
+        this.SaveProfile()
+        return true
+    }
+
+    IsGroupHotkeysEnabled(groupId) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return true
+        return !!grp.Get("hotkeysEnabled", 1)
+    }
+
+    IsMappingHotkeysEnabled(mappingId) {
+        m := this.FindMappingById(mappingId)
+        if !(m is Map) || !m.Get("enabled", 1)
+            return false
+        gid := this.FindWidgetGroupId(mappingId)
+        if (gid != "" && !this.IsGroupHotkeysEnabled(gid))
+            return false
         return true
     }
 
@@ -820,6 +847,7 @@ class ConfigManager {
                     "name", String(packName),
                     "expanded", 1,
                     "visible", 0,
+                    "hotkeysEnabled", 1,
                     "scale", 100,
                     "dragTogether", 1,
                     "icon", "",
@@ -838,6 +866,8 @@ class ConfigManager {
                     grp["expanded"] := 1
                 if !grp.Has("visible")
                     grp["visible"] := 0
+                if !grp.Has("hotkeysEnabled")
+                    grp["hotkeysEnabled"] := 1
                 if !grp.Has("scale")
                     grp["scale"] := 100
                 grp["scale"] := Max(40, Min(200, Integer(grp["scale"])))

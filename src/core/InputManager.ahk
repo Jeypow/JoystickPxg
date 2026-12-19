@@ -186,6 +186,10 @@ class InputManager {
             if (!this.isActive)
                 continue
 
+            ; Grupo com hotkeys desativadas bloqueia novos disparos (soltar tecla continua passando!)
+            if (evt.isDown && !this.config.IsMappingHotkeysEnabled(m.Get("id", "")))
+                continue
+
             ; Filtro de janela alvo (sempre permite soltar teclas para nunca ficarem presas!)
             if (evt.isDown && !this._MatchesTargetWindow())
                 continue

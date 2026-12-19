@@ -40,6 +40,7 @@ The main window (`MainWindow`) uses a **split-view WeakAuras-style layout** with
 - **Right Contextual Inspector (`InspectorPanel`):**
   - **When a Group is selected (`Grupo` | `Posição & Grid`):**
     - Show/hide the entire group (or *"Só Este Grupo"* to switch exclusively to it).
+    - **Independent Group Hotkeys Toggle:** enable or disable all keyboard/controller hotkeys for a group independently of whether its widgets are visible on screen (also available from the group's right-click menu; shows `[Hotkeys OFF]` in the sidebar when disabled).
     - **Drag Group Together (`Alt` to invert):** dragging any widget moves all widgets in the group together while keeping their relative layout; hold **`Alt` while dragging** to move a single widget independently (or toggle **`Mover grupo inteiro junto (Alt inverte)`** directly in the widget's right-click menu or Group panel).
     - **Group Scale (`40%`–`200%`):** scales all widgets inside the group in real time without altering each widget's base size.
     - Move the whole group with directional nudge buttons and snap/align the group to the Grid.
@@ -134,7 +135,7 @@ JoystickPxg keeps **three input channels** synchronized through a single state e
   - **HID Raw Input (`user32.dll` + `hid.dll`)** with background listening (`RIDEV_INPUTSINK`) and **Raw Bit Discovery (`RAWBIT`)** with resting noise calibration (DualShock 3 gyro/extra buttons).
   - **Extended XInput (`XInputGetStateEx`, ordinal 100)** detecting all 15 XInput buttons **including PS / Guide (`0x0400`)**, triggers, and sticks.
   - **Legacy WinMM Fallback (`winmm.dll\joyGetPosEx`)** for DirectInput/virtual gamepads.
-- **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`).
+- **Full Action Support:** Simple Key (*Hold/Tap/Toggle/Turbo*), Key Combination (`Ctrl/Shift/Alt/Win`), Mouse (*Clicks/Double/Scroll/Auto-Click*), and Timed / Step-Cycle Macros (non-blocking `SetTimer`, with one-click **`Trocar Todos ms...`** bulk delay editor).
 - **Live Device Monitor (`Monitor HID`):** inspect connected devices, live signals, and raw hexadecimal HID reports.
 - **Profiles, Target Window & Global Pause:** JSON profiles in `profiles/*.json`, optional per-profile target window filter (e.g., `pxgme.exe`), system tray support, and global pause/resume hotkey (`Ctrl+Alt+P`).
 
@@ -231,7 +232,7 @@ JoystickPxg/
 
 ## Running Automated Tests
 
-All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**644 assertions total**):
+All **16 test suites** run directly under AutoHotkey v2 without external frameworks (**668 assertions total**):
 
 ```powershell
 $ahk = "C:\Program Files\AutoHotkey\v2\AutoHotkey64.exe"
@@ -254,8 +255,9 @@ Validate syntax/loading of the main script:
 This repository follows a **Gitflow-style** workflow:
 
 - `main`: stable, production-ready releases.
-- `teste`: integration and testing branch where new features and UI iterations are validated before merging into `main`.
-- `feature/*` / `fix/*`: optional short-lived branches merged into `teste` first.
+- `teste`: integration and testing branch where new features and fixes are validated.
+- `release/*` (e.g., `release/v1.0.0`): release candidate branches cut from `teste` for final verification before merging into `main`.
+- `feature/*` / `fix/*`: short-lived branches merged into `teste`.
 
 ---
 

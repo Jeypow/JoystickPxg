@@ -222,6 +222,7 @@ class MainWindow {
             "onDuplicateWidget", ObjBindMethod(this, "_DuplicateMappingById"),
             "onDeleteWidget", ObjBindMethod(this, "_RemoveMappingById"),
             "onDeleteGroup", ObjBindMethod(this, "_DeleteGroupById"),
+            "onGroupHotkeysToggled", ObjBindMethod(this, "_OnGroupHotkeysToggled"),
             "onStructureChanged", ObjBindMethod(this, "_OnStructureChanged")
         ))
 
@@ -323,7 +324,18 @@ class MainWindow {
         this._RefreshRotationMenu()
     }
 
+    _OnGroupHotkeysToggled(groupId, enabled) {
+        if (!enabled && this.executor)
+            this.executor.ReleaseAll()
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        if (this.inspector)
+            this.inspector.SyncCurrentFromConfig()
+    }
+
     _OnStructureChanged() {
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
         this._UpdateStatusBar()
         this._RefreshRotationMenu()
     }

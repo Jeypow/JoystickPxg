@@ -43,6 +43,7 @@ class InspectorPanel {
     edtGrpName := ""
     btnGrpSaveName := ""
     chkGrpVisible := ""
+    chkGrpHotkeysEnabled := ""
     chkGrpDragTogether := ""
     sldGrpScale := ""
     lblGrpScaleVal := ""
@@ -122,6 +123,7 @@ class InspectorPanel {
     btnStepClear := ""
     btnStepStyle := ""
     btnStepOverrides := ""
+    btnStepBulkDelay := ""
     ddlStepKind := ""
     chkStepCtrl := ""
     chkStepShift := ""
@@ -220,36 +222,39 @@ class InspectorPanel {
         this.btnGrpSaveName.OnEvent("Click", (*) => this._OnGroupRename())
         ThemeHelper.ApplyDarkButton(this.btnGrpSaveName)
 
-        this.chkGrpVisible := g.AddCheckBox("x" (ox + 18) " y" (oy + 126) " w340 c" ThemeHelper.COLOR_TEXT, "Exibir todos os widgets deste grupo na tela")
+        this.chkGrpVisible := g.AddCheckBox("x" (ox + 18) " y" (oy + 124) " w380 c" ThemeHelper.COLOR_TEXT, "Exibir todos os widgets deste grupo na tela")
         this.chkGrpVisible.OnEvent("Click", (*) => this._OnGroupVisibleChanged())
 
-        this.chkGrpDragTogether := g.AddCheckBox("x" (ox + 18) " y" (oy + 156) " w480 c" ThemeHelper.COLOR_TEXT, "Arrastar widget move o grupo inteiro junto (segure Alt p/ inverter)")
+        this.chkGrpHotkeysEnabled := g.AddCheckBox("x" (ox + 18) " y" (oy + 152) " w420 Checked c" ThemeHelper.COLOR_TEXT, "Ativar hotkeys e gatilhos deste grupo (independente da tela)")
+        this.chkGrpHotkeysEnabled.OnEvent("Click", (*) => this._OnGroupHotkeysEnabledChanged())
+
+        this.chkGrpDragTogether := g.AddCheckBox("x" (ox + 18) " y" (oy + 180) " w480 c" ThemeHelper.COLOR_TEXT, "Arrastar widget move o grupo inteiro junto (segure Alt p/ inverter)")
         this.chkGrpDragTogether.OnEvent("Click", (*) => this._OnGroupDragTogetherChanged())
 
-        g.AddText("x" (ox + 18) " y" (oy + 198) " w260 " muted, "Tamanho / Escala do Grupo (todos os widgets):")
+        g.AddText("x" (ox + 18) " y" (oy + 220) " w260 " muted, "Tamanho / Escala do Grupo (todos os widgets):")
         g.SetFont("s9 Bold " accent, "Segoe UI")
-        this.lblGrpScaleVal := g.AddText("x" (ox + 520) " y" (oy + 198) " w80 Right", "100%")
+        this.lblGrpScaleVal := g.AddText("x" (ox + 520) " y" (oy + 220) " w80 Right", "100%")
         g.SetFont("s9 c" ThemeHelper.COLOR_TEXT, "Segoe UI")
-        this.sldGrpScale := g.AddSlider("x" (ox + 18) " y" (oy + 220) " w582 h28 Range40-200 ToolTip", 100)
+        this.sldGrpScale := g.AddSlider("x" (ox + 18) " y" (oy + 242) " w582 h28 Range40-200 ToolTip", 100)
         this.sldGrpScale.OnEvent("Change", (*) => this._OnGroupScaleChanged())
         g.SetFont("s8 " muted, "Segoe UI")
-        g.AddText("x" (ox + 18) " y" (oy + 250) " w582", "40% (menor)                                            100% (tamanho base individual)                                            200% (dobro)")
+        g.AddText("x" (ox + 18) " y" (oy + 272) " w582", "40% (menor)                                            100% (tamanho base individual)                                            200% (dobro)")
         g.SetFont("s9 c" ThemeHelper.COLOR_TEXT, "Segoe UI")
 
-        g.AddText("x" (ox + 18) " y" (oy + 286) " w140 " muted, "Ícone na barra lateral:")
-        this.edtGrpIcon := g.AddEdit("x" (ox + 162) " y" (oy + 282) " w260 h24 ReadOnly " surf)
-        this.btnGrpPickIcon := g.AddButton("x" (ox + 428) " y" (oy + 281) " w110 h26", "Alterar Ícone...")
+        g.AddText("x" (ox + 18) " y" (oy + 308) " w140 " muted, "Ícone na barra lateral:")
+        this.edtGrpIcon := g.AddEdit("x" (ox + 162) " y" (oy + 304) " w260 h24 ReadOnly " surf)
+        this.btnGrpPickIcon := g.AddButton("x" (ox + 428) " y" (oy + 303) " w110 h26", "Alterar Ícone...")
         this.btnGrpPickIcon.OnEvent("Click", (*) => this._OnGroupPickIcon())
         ThemeHelper.ApplyDarkButton(this.btnGrpPickIcon)
-        this.btnGrpClearIcon := g.AddButton("x" (ox + 544) " y" (oy + 281) " w105 h26", "Pasta Padrão")
+        this.btnGrpClearIcon := g.AddButton("x" (ox + 544) " y" (oy + 303) " w105 h26", "Pasta Padrão")
         this.btnGrpClearIcon.OnEvent("Click", (*) => this._OnGroupClearIcon())
         ThemeHelper.ApplyDarkButton(this.btnGrpClearIcon)
 
-        this.btnGrpNewWidget := g.AddButton("x" (ox + 18) " y" (oy + 340) " w185 h30", "+ Novo Widget neste Grupo")
+        this.btnGrpNewWidget := g.AddButton("x" (ox + 18) " y" (oy + 362) " w185 h30", "+ Novo Widget neste Grupo")
         this.btnGrpNewWidget.OnEvent("Click", (*) => this._InvokeCallback("onNewWidgetInGroup", this.currentGroupId))
         ThemeHelper.ApplyDarkButton(this.btnGrpNewWidget)
 
-        this.btnGrpDelete := g.AddButton("x" (ox + 514) " y" (oy + 340) " w135 h30", "Excluir Grupo")
+        this.btnGrpDelete := g.AddButton("x" (ox + 514) " y" (oy + 362) " w135 h30", "Excluir Grupo")
         this.btnGrpDelete.OnEvent("Click", (*) => this._InvokeCallback("onDeleteGroup", this.currentGroupId))
         ThemeHelper.ApplyDarkButton(this.btnGrpDelete)
 
@@ -490,7 +495,9 @@ class InspectorPanel {
         this.btnStepStyle.OnEvent("Click", (*) => this._OpenSelectedStepStyle())
         this.btnStepOverrides := g.AddButton("x" (ox + 434) " y" (oy + 286) " w152 h25", "Trocas de Botão...")
         this.btnStepOverrides.OnEvent("Click", (*) => this._OpenSelectedStepOverrides())
-        for b in [this.btnStepUp, this.btnStepDown, this.btnStepRem, this.btnStepClear, this.btnStepStyle, this.btnStepOverrides]
+        this.btnStepBulkDelay := g.AddButton("x" (ox + 592) " y" (oy + 286) " w132 h25", "Trocar Todos ms...")
+        this.btnStepBulkDelay.OnEvent("Click", (*) => this._OnBulkChangeStepDelays())
+        for b in [this.btnStepUp, this.btnStepDown, this.btnStepRem, this.btnStepClear, this.btnStepStyle, this.btnStepOverrides, this.btnStepBulkDelay]
             ThemeHelper.ApplyDarkButton(b)
 
         g.AddText("x" (ox + 18) " y" (oy + 324) " w42 " muted, "Tipo:")
@@ -684,6 +691,7 @@ class InspectorPanel {
         this.btnGrpToggleVis.Text := isVis ? "Ocultar Grupo" : "Exibir Grupo na Tela"
         this.edtGrpName.Value := grp.Get("name", "")
         this.chkGrpVisible.Value := isVis ? 1 : 0
+        this.chkGrpHotkeysEnabled.Value := grp.Get("hotkeysEnabled", 1) ? 1 : 0
         this.chkGrpDragTogether.Value := grp.Get("dragTogether", 1) ? 1 : 0
         this.sldGrpScale.Value := scale
         this.lblGrpScaleVal.Text := scale "%"
@@ -727,6 +735,17 @@ class InspectorPanel {
         else
             this.rotationMgr.CloseGroup(this.currentGroupId)
         this.SyncCurrentFromConfig()
+        this._InvokeCallback("onTreeRefresh")
+    }
+
+    _OnGroupHotkeysEnabledChanged() {
+        if (this._loading || this.currentGroupId = "")
+            return
+        enabled := !!this.chkGrpHotkeysEnabled.Value
+        this.config.SetGroupHotkeysEnabled(this.currentGroupId, enabled)
+        if (!enabled && this.executor)
+            this.executor.ReleaseAll()
+        this._InvokeCallback("onMappingUpdated")
         this._InvokeCallback("onTreeRefresh")
     }
 
@@ -1508,6 +1527,63 @@ class InspectorPanel {
         m["action"]["steps"] := []
         this._RefreshStepsList(m["action"])
         this._PersistAndSyncWidget(true)
+    }
+
+    ApplyDelayToAllSteps(msValue) {
+        m := this._GetCurrentMapping()
+        if !(m is Map)
+            return 0
+        act := m["action"]
+        steps := act.Get("steps", [])
+        if !(steps is Array) || steps.Length = 0
+            return 0
+
+        ms := Max(0, Integer(msValue))
+        updated := 0
+        for s in steps {
+            if !(s is Map)
+                continue
+            if (s.Get("kind", "tap") = "wait") {
+                s["ms"] := Max(10, ms)
+            } else {
+                s["delayAfterMs"] := ms
+                if (s.Has("ms"))
+                    s.Delete("ms")
+            }
+            updated += 1
+        }
+        this.edtStepMs.Value := String(ms)
+        this._RefreshStepsList(act)
+        this._PersistAndSyncWidget(true)
+        return updated
+    }
+
+    _OnBulkChangeStepDelays() {
+        m := this._GetCurrentMapping()
+        if !(m is Map)
+            return
+        steps := m["action"].Get("steps", [])
+        if !(steps is Array) || steps.Length = 0 {
+            MsgBox("Adicione pelo menos um passo na macro antes de alterar os atrasos.", "Trocar Todos os Atrasos", "Iconi")
+            return
+        }
+        defaultVal := Trim(this.edtStepMs.Value)
+        if (defaultVal = "")
+            defaultVal := "100"
+        ib := InputBox(
+            "Digite o novo valor de atraso (em ms) para aplicar em todos os " steps.Length " passos desta macro:",
+            "Trocar Todos os Atrasos (ms)",
+            "w360 h135",
+            defaultVal
+        )
+        if (ib.Result != "OK")
+            return
+        raw := Trim(ib.Value)
+        if !RegExMatch(raw, "^\d+$") {
+            MsgBox("Informe um número inteiro válido em milissegundos (ex: 50, 100, 250).", "Valor inválido", "Icon!")
+            return
+        }
+        this.ApplyDelayToAllSteps(Integer(raw))
     }
 
     _OpenSelectedStepStyle() {
