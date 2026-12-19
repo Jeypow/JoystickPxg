@@ -4,6 +4,10 @@ A janela principal do **JoystickPxg** segue um layout **split-view inspirado no 
 
 <InterfaceTour />
 
+### Tela Real do JoystickPxg v1.1.0
+
+![Janela Principal do JoystickPxg v1.1.0](/screenshots/01-grupo-geral.png)
+
 ## Visão Geral das 4 Áreas da Tela
 
 ```text
@@ -89,3 +93,5 @@ O painel direito muda automaticamente conforme o que você selecionou na árvore
 - **Widget selecionado:** mostra as abas **`Exibição`**, **`Ação / Gatilho`**, **`Macro / Passos`**, **`Temporizador & Fade`** e **`Geral`**.
 
 Todas as alterações aplicadas no painel atualizam os widgets abertos na tela **em tempo real**.
+
+![Aba Geral do Widget no Painel Inspetor](/screenshots/07-widget-geral.png)

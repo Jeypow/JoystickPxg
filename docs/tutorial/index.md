@@ -45,6 +45,10 @@ Agora vamos criar uma pasta organizada na barra lateral e adicionar seu primeiro
      - Clique em **`Estilo do Widget...` → `Foto`** — o seletor abre direto dentro de `assets\buttons\`! Escolha sua imagem e deixe o recorte em **`Cover`**.
 5. Dê **duplo clique** no grupo **`Combate`** na barra lateral para exibir o widget na tela.
 
+![Aba Exibição do Widget no JoystickPxg](/screenshots/03-widget-exibicao.png)
+
+![Editor de Estilo do Widget — Cores, Foto e Forma](/screenshots/08-estilo-do-widget.png)
+
 ---
 
 ## Lição 3 — Montar uma Rotação Cíclica com Cooldown e Fade
@@ -63,6 +67,10 @@ Agora vamos criar uma macro de **1 ação por clique** que avança automaticamen
 4. Abra a aba **`Temporizador & Fade`**:
    - Escolha um dos 3 modos — por exemplo **`Sumir ao acionar e voltar em fade carregando`**.
    - Clique em **`▶ Testar Temporizador / Fade na Tela`** para ver o efeito ao vivo sem enviar a tecla para o jogo!
+
+![Configuração de Macro em Modo Ciclo / Rotação no JoystickPxg](/screenshots/05-widget-macro-passos.png)
+
+![Aba Temporizador e Fade no JoystickPxg](/screenshots/06-widget-temporizador-fade.png)
 
 ### Veja o resultado funcionando aqui mesmo
 
@@ -101,6 +109,8 @@ Se quiser desligar temporariamente os atalhos de um grupo inteiro sem apagar nad
 4. **Exporte seu perfil completo:** abra o menu **`Perfis → Exportar perfil atual...`** e salve o arquivo `.json`.
    - Esse arquivo já inclui **todas as posições X/Y na tela (`widgetPositions`)**, grupos, macros, cooldowns e caminhos portáteis de `assets/`.
    - Para enviar a um amigo (ou restaurar em outro PC), basta a pessoa abrir **`Perfis → Importar perfil...`** e escolher esse `.json`!
+
+![Aba Posição e Grid do Grupo — Alinhamento em bloco e Layout](/screenshots/02-grupo-posicao-grid.png)
 
 ---
 

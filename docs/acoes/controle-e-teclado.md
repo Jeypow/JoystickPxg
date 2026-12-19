@@ -32,6 +32,8 @@ O JoystickPxg usa **3 motores simultâneos** para reconhecer praticamente qualqu
 
 ### Passo a Passo para Vincular um Botão
 
+![Assistente Detectar e Adicionar Botão — HID, XInput, WinMM e Calibração de Repouso](/screenshots/12-detectar-controle.png)
+
 1. Clique em **`+ Controle`** na barra lateral (ou em **`Trocar Botão do Controle`** na aba `Ação / Gatilho` de um widget existente).
 2. Aguarde a breve calibração de repouso sem encostar no controle.
 3. Pressione o botão ou direção do analógico desejado.
@@ -41,9 +43,13 @@ O JoystickPxg usa **3 motores simultâneos** para reconhecer praticamente qualqu
 Se algum botão não responder como esperado, clique em **`Monitor HID`** no topo da janela principal para ver em tempo real quais dispositivos estão conectados, qual motor detectou o clique e o relatório hexadecimal bruto do controle.
 :::
 
+![Monitor de Dispositivos e Debug HID em Tempo Real](/screenshots/11-monitor-hid.png)
+
 ---
 
 ## 2. Gatilho do Teclado no Widget (`Gatilho do Teclado`)
+
+![Aba Ação e Gatilho — Sinal do Controle e Gatilho do Teclado no Widget](/screenshots/04-widget-acao-gatilho.png)
 
 Você **não precisa de um controle** para usar macros, rotações ou cooldowns! Qualquer widget pode ser acionado por uma tecla ou combinação do seu próprio teclado (ex.: `G`, `F8`, `Alt+Q`):
 

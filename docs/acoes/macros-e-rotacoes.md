@@ -15,6 +15,8 @@ A aba **`Macro / Passos`** é um dos recursos mais poderosos do JoystickPxg. Tod
 
 ## Configurando Passos e Atrasos (`ms`)
 
+![Aba Macro e Passos — Rotação de 5 passos com Estilo do Passo, Trocas de Botão e Trocar Todos ms](/screenshots/05-widget-macro-passos.png)
+
 Para cada passo da macro você define:
 - **Tecla / Combo:** ex.: `F1`, `Ctrl+1`, `Space`.
 - **Atraso após (`ms`):** quanto tempo (em milissegundos) esperar antes de disparar o próximo passo (ex.: `250` ms = 0,25 segundo).
@@ -58,6 +60,8 @@ Com **Trocas por Passo (`Trocas de Botão...`)**:
 - Quando **L1** avançar para o **Passo 3 (Raio)** → o **Botão X** passa a enviar **`Ctrl+3`** (ou volta ao padrão).
 
 ### Como Configurar
+
+![Janela de Trocas Dinâmicas de Botão por Passo (Step Overrides)](/screenshots/09-trocas-de-botao.png)
 
 1. Selecione sua macro em modo **`Uma ação por clique (Ciclo / Rotação)`**.
 2. Na aba **`Macro / Passos`**, selecione o passo desejado na lista.

@@ -15,6 +15,8 @@ Em ambos os casos, basta informar o número e escolher a unidade (**`seg`** ou *
 
 ## Os 3 Modos de Exibição e Fade
 
+![Aba Temporizador e Fade — Cooldown, Modo de Exibição, Duração do Fade e Teste na Tela](/screenshots/06-widget-temporizador-fade.png)
+
 Na aba **`Temporizador & Fade`**, escolha como o widget deve se comportar na tela durante a recarga:
 
 | Modo | Comportamento ao Acionar | Durante o Cooldown | Quando Zera |

@@ -15,6 +15,8 @@ Clique em **`Grid: OFF`** na barra superior (ou pelo menu `Widgets`) para ativar
   2. Caso não haja vizinho próximo, à linha mais próxima do grid (`20px`).
 - **Alinhamento em 1 clique:** use **`Alinhar Todos ao Grid`** (menu `Widgets`) ou **`Alinhar Grupo ao Grid`** (aba `Posição & Grid` do grupo) para organizar todos de uma vez.
 
+![Aba Posição e Grid do Grupo — Deslocamento em bloco, Alinhar ao Grid e Salvar Layout](/screenshots/02-grupo-posicao-grid.png)
+
 ---
 
 ## Modo Travado (`Travado` / `Bloquear widgets`)

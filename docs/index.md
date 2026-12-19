@@ -53,6 +53,22 @@ features:
 ---
 
 <div class="cookbook-banner">
+  <h3>O JoystickPxg real em funcionamento</h3>
+  <p>À esquerda, a <strong>Central Unificada estilo WeakAuras (v1.1.0)</strong> com grupos, busca, perfil e edição em tempo real. À direita, os <strong>widgets reais transparentes flutuando sobre o jogo</strong> — com o círculo ativo (<code>3</code>) ampliado em verde e botões circulares com fotos:</p>
+</div>
+
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/01-grupo-geral.png" alt="Janela principal do JoystickPxg v1.1.0 com grupos e inspetor lateral" />
+    <figcaption>Central Unificada — Grupos à esquerda, propriedades em tempo real à direita</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/13-hud-widgets-ao-vivo.png" alt="Widgets reais transparentes do JoystickPxg rodando sobre o jogo" />
+    <figcaption>HUD real sobre o jogo: rotação ativa (+5px) + ícones com foto</figcaption>
+  </figure>
+</div>
+
+<div class="cookbook-banner">
   <h3>Teste antes de instalar — Simulador ao vivo do HUD</h3>
   <p>Clique nos botões abaixo para ver na prática como o <strong>JoystickPxg</strong> troca formas geométricas, destaca o passo ativo (<strong>+5px</strong>), aplica <strong>Step Overrides</strong> e anima os <strong>3 modos de Cooldown/Fade</strong>:</p>
 </div>

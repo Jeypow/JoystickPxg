@@ -19,6 +19,8 @@ Excluir um grupo **não apaga** os widgets que estavam dentro dele — todos vol
 
 ## Visibilidade vs Hotkeys (Controles Independentes)
 
+![Aba Grupo no JoystickPxg — Visibilidade, Hotkeys independentes, Arrastar junto e Escala](/screenshots/01-grupo-geral.png)
+
 No painel do Grupo (aba **`Grupo`**) ou pelo **clique direito** no grupo na barra lateral, você controla **dois estados independentes**:
 
 | Opção | O que controla | Exemplo de uso |
@@ -70,6 +72,8 @@ Tanto grupos quanto widgets possuem ícones na árvore lateral:
 ---
 
 ## Pacotes de Widgets (`Widgets → Pacotes de Widgets`)
+
+![Janela de Pacotes e Pastas de Widgets](/screenshots/10-pacotes-de-widgets.png)
 
 Além dos Grupos hierárquicos da barra lateral, o menu **`Widgets`** mantém o gerenciador de **Pacotes de Widgets** para combinações rápidas:
 - **Abrir pacote (substituir):** fecha os widgets atuais e abre só os widgets daquele pacote.

@@ -4,6 +4,8 @@ Cada widget ou botão mapeado pode executar um entre quatro tipos de ação conf
 
 ## 1. Tecla Simples
 
+![Aba Ação e Gatilho — Tecla Simples, Captura, Modo de Disparo e Intervalo Turbo](/screenshots/04b-widget-acao-tecla.png)
+
 Envia uma única tecla do teclado (ex.: `F1`, `Space`, `1`, `E`, `Tab`). Possui **4 modos de disparo**:
 
 | Modo | Como funciona | Melhor uso |

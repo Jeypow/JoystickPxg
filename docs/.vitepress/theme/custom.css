@@ -127,3 +127,46 @@
 .cookbook-banner h3 {
   margin-top: 0 !important;
 }
+
+/* Moldura limpa para screenshots reais do JoystickPxg */
+.vp-doc img[src*="/screenshots/"] {
+  display: block;
+  margin: 1rem auto;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  max-width: 100%;
+  height: auto;
+}
+
+.shot-showcase {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 18px;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+}
+
+@media (max-width: 780px) {
+  .shot-showcase {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shot-card {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  text-align: center;
+}
+
+.shot-card img {
+  margin: 0 auto 8px !important;
+}
+
+.shot-card figcaption {
+  font-size: 0.82rem;
+  color: var(--vp-c-text-2);
+}

@@ -11,6 +11,8 @@ Cada widget no JoystickPxg é renderizado com **transparência real por pixel** 
 
 ## Aba `Exibição` — Propriedades do Widget
 
+![Aba Exibição — Forma, Orientação, Largura, Altura, Transparência e Posição](/screenshots/03-widget-exibicao.png)
+
 Ao selecionar um widget na barra lateral e abrir a aba **`Exibição`**:
 
 | Controle | Descrição |
@@ -29,6 +31,8 @@ Em widgets de rotação (vários símbolos), você pode definir uma forma padrã
 ---
 
 ## Cores e Textos Personalizados
+
+![Editor de Estilo do Widget — Paleta Rápida, Cores, Foto, Cooldown e Forma](/screenshots/08-estilo-do-widget.png)
 
 No editor de estilo (**`Estilo do Widget`** ou **`Estilo do Passo`**):
 
@@ -62,3 +66,7 @@ assets/
 ::: info Arquivos nunca ficam travados no disco
 Todas as fotos são carregadas para um cache em memória RAM — você pode editar ou substituir uma imagem em `assets/` a qualquer momento sem o Windows reclamar que o arquivo está em uso.
 :::
+
+### Resultado Real sobre o Jogo
+
+![Widgets reais com transparência, destaque ativo verde e fotos de poções sobre o jogo](/screenshots/13-hud-widgets-ao-vivo.png)
