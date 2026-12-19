@@ -192,8 +192,10 @@ JoystickPxg/
 │   └── workflows/
 │       └── deploy-docs.yml              # Workflow do GitHub Actions para publicar o VitePress no GitHub Pages
 ├── docs/
-│   ├── .vitepress/                      # Configuração e tema do site VitePress (GitHub Pages)
-│   ├── guia/                            # Primeiros passos e guia da interface
+│   ├── .vitepress/                      # Configuração Cookbook VitePress, tema customizado e simuladores Vue
+│   ├── public/                          # Logo SVG e arte vetorial do HUD
+│   ├── tutorial/                        # Tutorial prático em 5 lições estilo Cookbook (do zero ao HUD)
+│   ├── guia/                            # Primeiros passos e mapa interativo da interface
 │   ├── widgets/                         # Grupos, formas/fotos, cooldown/fade e grid/layouts
 │   ├── acoes/                           # Ações, macros/rotações/overrides e controle/teclado
 │   ├── sistema/                         # Perfis, atualizações/instalador e solução de problemas (FAQ)

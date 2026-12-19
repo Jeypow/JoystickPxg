@@ -64,3 +64,9 @@ Com **Trocas por Passo (`Trocas de Botão...`)**:
 3. Clique em **`Trocas de Botão...`** (`StepOverridesDialog`).
 4. Escolha qual outro botão/mapeamento do perfil será alterado enquanto aquele passo estiver ativo e defina a nova ação dele.
 5. Salve. Sempre que houver troca de passo, o JoystickPxg solta com segurança qualquer tecla que estivesse segurada antes de aplicar a nova função.
+
+### Teste o Ciclo + Troca Dinâmica (Step Override) ao Vivo
+
+Clique em **🎮 Próximo Passo (Ciclo)** abaixo e observe a barra dourada de **Troca Dinâmica** mudando a função do **Botão X** automaticamente a cada passo:
+
+<HudPlayground initial-shape="rounded" initial-fade-mode="always" />

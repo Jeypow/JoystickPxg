@@ -2,6 +2,8 @@
 
 A janela principal do **JoystickPxg** segue um layout **split-view inspirado no WeakAuras**, pensado para gerenciar dezenas de widgets e grupos sem abrir várias janelas extras.
 
+<InterfaceTour />
+
 ## Visão Geral das 4 Áreas da Tela
 
 ```text

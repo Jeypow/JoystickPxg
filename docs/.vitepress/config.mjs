@@ -4,31 +4,48 @@ export default defineConfig({
   base: '/JoystickPxg/',
   lang: 'pt-BR',
   title: 'JoystickPxg',
-  description: 'Tutorial completo e guia de referência do JoystickPxg — Widgets HUD, Macros, Grupos e Controle',
+  description: 'Cookbook e Tutorial Interativo do JoystickPxg — Widgets HUD, Macros, Grupos, Cooldown e Controle',
   cleanUrls: true,
   srcExclude: ['superpowers/**'],
 
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/JoystickPxg/logo.svg' }]
+  ],
+
   themeConfig: {
-    siteTitle: 'JoystickPxg Docs',
+    logo: '/logo.svg',
+    siteTitle: 'JoystickPxg Cookbook',
 
     nav: [
       { text: 'Início', link: '/' },
-      { text: 'Primeiros Passos', link: '/guia/primeiros-passos' },
-      { text: 'Widgets & Visual', link: '/widgets/grupos-e-organizacao' },
-      { text: 'Ações & Macros', link: '/acoes/tipos-de-acao' },
-      { text: 'Sistema & Updates', link: '/sistema/atualizacoes-e-instalador' }
+      { text: 'Tutorial Prático', link: '/tutorial/' },
+      { text: 'Interface', link: '/guia/interface' },
+      { text: 'Widgets & HUD', link: '/widgets/grupos-e-organizacao' },
+      { text: 'Macros & Controle', link: '/acoes/macros-e-rotacoes' },
+      {
+        text: 'v1.1.0',
+        items: [
+          { text: 'Perfis & Exportação', link: '/sistema/perfis-e-janela-alvo' },
+          { text: 'Atualizações & Instalador', link: '/sistema/atualizacoes-e-instalador' },
+          { text: 'FAQ / Solução de Problemas', link: '/sistema/solucao-de-problemas' },
+          { text: 'Repositório no GitHub', link: 'https://github.com/Jeypow/JoystickPxg' }
+        ]
+      }
     ],
 
     sidebar: [
       {
-        text: 'Começando',
+        text: '🚀 Comece Aqui',
+        collapsed: false,
         items: [
-          { text: 'Primeiros Passos', link: '/guia/primeiros-passos' },
-          { text: 'Conhecendo a Interface', link: '/guia/interface' }
+          { text: 'Tutorial Prático (5 Lições)', link: '/tutorial/' },
+          { text: 'Instalação e Primeiros Passos', link: '/guia/primeiros-passos' },
+          { text: 'Mapa Interativo da Interface', link: '/guia/interface' }
         ]
       },
       {
-        text: 'Widgets, Grupos e HUD',
+        text: '🎨 Manual de Widgets & HUD',
+        collapsed: false,
         items: [
           { text: 'Grupos, Drag-and-Drop e Hotkeys', link: '/widgets/grupos-e-organizacao' },
           { text: 'Aparência, Formas, Cores e Fotos', link: '/widgets/aparencia-e-formas' },
@@ -37,17 +54,19 @@ export default defineConfig({
         ]
       },
       {
-        text: 'Ações, Macros e Entradas',
+        text: '⚡ Manual de Ações & Entradas',
+        collapsed: false,
         items: [
           { text: 'Tipos de Ação (Tecla, Combo, Mouse)', link: '/acoes/tipos-de-acao' },
-          { text: 'Macros, Rotações e Trocas (Overrides)', link: '/acoes/macros-e-rotacoes' },
+          { text: 'Macros, Rotações e Overrides', link: '/acoes/macros-e-rotacoes' },
           { text: 'Controle, Teclado e Sincronização', link: '/acoes/controle-e-teclado' }
         ]
       },
       {
-        text: 'Sistema e Manutenção',
+        text: '🛠️ Sistema & Distribuição',
+        collapsed: false,
         items: [
-          { text: 'Perfis e Janela Alvo', link: '/sistema/perfis-e-janela-alvo' },
+          { text: 'Perfis, Posições e Exportar/Importar', link: '/sistema/perfis-e-janela-alvo' },
           { text: 'Atualizações Seguras e Instalador', link: '/sistema/atualizacoes-e-instalador' },
           { text: 'Solução de Problemas (FAQ)', link: '/sistema/solucao-de-problemas' }
         ]
@@ -59,11 +78,11 @@ export default defineConfig({
       options: {
         translations: {
           button: {
-            buttonText: 'Buscar no tutorial',
-            buttonAriaLabel: 'Buscar no tutorial'
+            buttonText: 'Buscar no Cookbook',
+            buttonAriaLabel: 'Buscar no Cookbook'
           },
           modal: {
-            noResultsText: 'Nenhum resultado encontrado para',
+            noResultsText: 'Nenhum tópico encontrado para',
             resetButtonTitle: 'Limpar busca',
             footer: {
               selectText: 'abrir',
@@ -81,14 +100,14 @@ export default defineConfig({
     },
 
     docFooter: {
-      prev: 'Página anterior',
-      next: 'Próxima página'
+      prev: 'Lição anterior',
+      next: 'Próxima lição'
     },
 
     darkModeSwitchLabel: 'Tema',
     lightModeSwitchTitle: 'Mudar para modo claro',
     darkModeSwitchTitle: 'Mudar para modo escuro',
-    sidebarMenuLabel: 'Menu',
+    sidebarMenuLabel: 'Sumário',
     returnToTopLabel: 'Voltar ao topo',
 
     socialLinks: [
@@ -96,7 +115,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'Documentação oficial do JoystickPxg (AutoHotkey v2).',
+      message: 'JoystickPxg Cookbook v1.1.0 — Guia oficial e tutorial interativo.',
       copyright: 'Licença MIT — Jeypow'
     }
   }

@@ -31,6 +31,12 @@ Na aba **`Temporizador & Fade`**, clique em **`▶ Testar Temporizador / Fade na
 - O JoystickPxg dispara uma prévia visual imediata do cooldown e da animação de fade direto no widget aberto, sem enviar a tecla para o jogo.
 - Isso permite ajustar a opacidade, o modo de fade e o tempo exato até ficar do jeito que você quer.
 
+### Simule os 3 Modos de Fade Aqui Mesmo
+
+Troque o seletor **Modo de Temporizador & Fade** abaixo e clique nos widgets para comparar os três comportamentos ao vivo:
+
+<HudPlayground initial-shape="circle" initial-fade-mode="fade_in_during_cd" />
+
 ---
 
 ## Comportamento Inteligente nas Rotações (`step_cycle`)
