@@ -708,6 +708,16 @@ class ActionExecutor {
         this._macroRuns.Delete(id)
     }
 
+    static _GetStepDelayAfterMs(step, defaultMs := 0) {
+        if !(step is Map)
+            return defaultMs
+        if (step.Has("delayAfterMs"))
+            return Max(0, Integer(step["delayAfterMs"]))
+        if (step.Has("ms"))
+            return Max(0, Integer(step["ms"]))
+        return defaultMs
+    }
+
     _ExecuteNextMacroStep(run) {
         if (!run.active)
             return
@@ -740,7 +750,7 @@ class ActionExecutor {
                 key := Trim(step.Get("key", ""))
                 mods := step.Get("modifiers", [])
                 holdMs := Max(10, Integer(step.Get("holdMs", this.pressDuration)))
-                afterMs := Max(0, Integer(step.Get("delayAfterMs", 0)))
+                afterMs := ActionExecutor._GetStepDelayAfterMs(step, 0)
                 seq := this._BuildComboKeyList(mods, key)
                 for k in seq {
                     this._SendKeyDown(k, false)
@@ -759,7 +769,7 @@ class ActionExecutor {
                     this._SendKeyDown(k, false)
                     run.heldKeys.Push(k)
                 }
-                afterMs := Max(5, Integer(step.Get("delayAfterMs", 10)))
+                afterMs := Max(5, ActionExecutor._GetStepDelayAfterMs(step, 10))
                 this._ScheduleMacro(run, afterMs)
 
             case "keyup":
@@ -768,13 +778,13 @@ class ActionExecutor {
                 seq := this._BuildComboKeyList(mods, key)
                 this._ReleaseKeyList(seq)
                 this._RemoveFromList(run.heldKeys, seq)
-                afterMs := Max(5, Integer(step.Get("delayAfterMs", 10)))
+                afterMs := Max(5, ActionExecutor._GetStepDelayAfterMs(step, 10))
                 this._ScheduleMacro(run, afterMs)
 
             case "mouse":
                 btn := step.Get("mouseButton", "LButton")
                 holdMs := Max(10, Integer(step.Get("holdMs", 30)))
-                afterMs := Max(0, Integer(step.Get("delayAfterMs", 0)))
+                afterMs := ActionExecutor._GetStepDelayAfterMs(step, 0)
                 if (btn = "WheelUp" || btn = "WheelDown") {
                     this._SendRaw("{" btn "}")
                     this._ScheduleMacro(run, Max(10, afterMs))

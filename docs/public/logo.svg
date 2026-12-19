@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="12" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22C55E"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" stroke="url(#accent)" stroke-width="2.5"/>
+  <!-- Outer HUD ring -->
+  <circle cx="32" cy="32" r="21" stroke="#22C55E" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="6 4"/>
+  <!-- Active arc -->
+  <path d="M32 11 A21 21 0 0 1 51.5 24" stroke="url(#accent)" stroke-width="3" stroke-linecap="round"/>
+  <!-- Minimal Gamepad silhouette -->
+  <path d="M21 25C17.5 25 15 28 14.5 32.5L13.8 39C13.5 41.5 15.4 43.2 17.6 42.3L22.5 39.5C23.8 38.8 25.3 38.4 26.8 38.4H37.2C38.7 38.4 40.2 38.8 41.5 39.5L46.4 42.3C48.6 43.2 50.5 41.5 50.2 39L49.5 32.5C49 28 46.5 25 43 25H21Z" fill="#1E293B" stroke="#E2E8F0" stroke-width="2" stroke-linejoin="round"/>
+  <!-- D-pad -->
+  <path d="M22 29.5V35.5M19 32.5H25" stroke="#22C55E" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Face buttons -->
+  <circle cx="41.5" cy="30.2" r="1.8" fill="#38BDF8"/>
+  <circle cx="44.8" cy="33.2" r="1.8" fill="#22C55E"/>
+  <circle cx="38.2" cy="33.2" r="1.8" fill="#F59E0B"/>
+  <circle cx="41.5" cy="36.2" r="1.8" fill="#EF4444"/>
+</svg>

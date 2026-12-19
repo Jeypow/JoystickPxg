@@ -1,0 +1,172 @@
+/* ============================================================================
+ * Tema Cookbook JoystickPxg — Estilo Tutorial Interativo (Inspirado no CakePHP Book)
+ * ============================================================================ */
+
+:root {
+  --vp-c-brand-1: #16a34a;
+  --vp-c-brand-2: #15803d;
+  --vp-c-brand-3: #22c55e;
+  --vp-c-brand-soft: rgba(22, 163, 74, 0.14);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #16a34a 20%, #0ea5e9 90%);
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(34, 197, 94, 0.28) 0%, rgba(14, 165, 233, 0.18) 50%, transparent 72%);
+  --vp-home-hero-image-filter: blur(56px);
+}
+
+.dark {
+  --vp-c-brand-1: #22c55e;
+  --vp-c-brand-2: #16a34a;
+  --vp-c-brand-3: #4ade80;
+  --vp-c-brand-soft: rgba(34, 197, 94, 0.16);
+}
+
+/* Destaque editorial na barra de navegação superior */
+.VPNavBar {
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+/* Hero artwork com proporção confortável */
+.VPHero .image-src {
+  max-width: 480px !important;
+  max-height: 360px !important;
+  border-radius: 18px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+/* Cards de features estilo Cookbook com elevação suave */
+.VPFeature {
+  border-radius: 14px !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.VPFeature:hover {
+  transform: translateY(-3px);
+  border-color: var(--vp-c-brand-1) !important;
+  box-shadow: 0 12px 28px rgba(22, 163, 74, 0.12);
+}
+
+/* Teclas de atalho estilo keycap (ex: Ctrl + Alt + P) */
+.vp-doc kbd {
+  display: inline-block;
+  padding: 2px 7px;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  font-family: var(--vp-font-family-mono);
+}
+
+/* Grid de Lições do Cookbook na Home e no Tutorial */
+.cookbook-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 1.5rem 0 2rem;
+}
+
+.cookbook-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.cookbook-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--vp-c-brand-1);
+  box-shadow: 0 12px 26px rgba(22, 163, 74, 0.12);
+}
+
+.cookbook-step {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.cookbook-card h3 {
+  margin: 2px 0 0 !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.cookbook-card p {
+  margin: 0 !important;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--vp-c-text-2);
+}
+
+.cookbook-banner {
+  margin: 1.5rem 0;
+  padding: 18px 22px;
+  border-radius: 14px;
+  border-left: 4px solid var(--vp-c-brand-1);
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.08), rgba(14, 165, 233, 0.06));
+}
+
+.cookbook-banner h3 {
+  margin-top: 0 !important;
+}
+
+/* Moldura limpa para screenshots reais do JoystickPxg */
+.vp-doc img[src*="/screenshots/"] {
+  display: block;
+  margin: 1rem auto;
+  border-radius: 12px;
+  border: 1px solid var(--vp-c-divider);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  max-width: 100%;
+  height: auto;
+}
+
+.shot-showcase {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 18px;
+  align-items: center;
+  margin: 1.5rem 0 2rem;
+}
+
+@media (max-width: 780px) {
+  .shot-showcase {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shot-card {
+  margin: 0;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  text-align: center;
+}
+
+.shot-card img {
+  margin: 0 auto 8px !important;
+}
+
+.shot-card figcaption {
+  font-size: 0.82rem;
+  color: var(--vp-c-text-2);
+}

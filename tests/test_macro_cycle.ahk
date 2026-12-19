@@ -9,6 +9,7 @@ OnError((err, mode) => (
 #Include "..\src\utils\Json.ahk"
 #Include "..\src\core\ConfigManager.ahk"
 #Include "..\src\core\ActionExecutor.ahk"
+#Include "..\src\ui\ThemeHelper.ahk"
 #Include "..\src\ui\StepStyleDialog.ahk"
 #Include "..\src\ui\StepOverridesDialog.ahk"
 #Include "..\src\ui\ActionEditor.ahk"

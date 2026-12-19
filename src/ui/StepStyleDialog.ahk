@@ -95,8 +95,7 @@ class StepStyleDialog {
         if (this.parentHwnd)
             opts .= " +Owner" this.parentHwnd
         g := Gui(opts, "Estilo do Widget / Item #" this.stepIndex)
-        g.SetFont("s9", "Segoe UI")
-        g.BackColor := "FFFFFF"
+        ThemeHelper.ApplyDarkWindow(g)
         g.OnEvent("Close", (*) => this.Close())
         g.OnEvent("Escape", (*) => this.Close())
 
@@ -209,8 +208,12 @@ class StepStyleDialog {
         if (this.imagePath != "" && FileExist(this.imagePath)) {
             SplitPath(this.imagePath, , &dir)
             startDir := dir
+        } else if DirExist(A_ScriptDir "\assets\buttons") {
+            startDir := A_ScriptDir "\assets\buttons"
+        } else if DirExist(A_ScriptDir "\assets") {
+            startDir := A_ScriptDir "\assets"
         }
-        picked := FileSelect(1, startDir, "Escolher Foto para o Círculo", "Imagens (*.png; *.jpg; *.jpeg; *.bmp; *.gif; *.tif; *.tiff)")
+        picked := FileSelect(1, startDir, "Escolher Foto para o Botão", "Imagens (*.png; *.jpg; *.jpeg; *.bmp; *.gif; *.tif; *.tiff)")
         if (picked != "") {
             this.imagePath := picked
             this._RefreshPreviews()

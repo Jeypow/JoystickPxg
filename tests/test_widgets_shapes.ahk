@@ -12,8 +12,10 @@ OnError((err, mode) => (
 #Include "..\src\input\WinMMJoystick.ahk"
 #Include "..\src\input\KeyboardSync.ahk"
 #Include "..\src\core\ConfigManager.ahk"
+#Include "..\src\core\UpdateManager.ahk"
 #Include "..\src\core\ActionExecutor.ahk"
 #Include "..\src\core\InputManager.ahk"
+#Include "..\src\ui\ThemeHelper.ahk"
 #Include "..\src\ui\StepStyleDialog.ahk"
 #Include "..\src\ui\StepOverridesDialog.ahk"
 #Include "..\src\ui\ActionEditor.ahk"
@@ -21,7 +23,10 @@ OnError((err, mode) => (
 #Include "..\src\ui\DeviceMonitor.ahk"
 #Include "..\src\ui\GridOverlay.ahk"
 #Include "..\src\ui\RotationWindow.ahk"
+#Include "..\src\ui\WidgetPacksDialog.ahk"
 #Include "..\src\ui\RotationManager.ahk"
+#Include "..\src\ui\SidebarTree.ahk"
+#Include "..\src\ui\InspectorPanel.ahk"
 #Include "..\src\ui\MainWindow.ahk"
 
 global gPassed := 0
