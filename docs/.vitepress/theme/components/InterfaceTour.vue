@@ -186,22 +186,17 @@ const current = () => zones.find(z => z.id === selectedId.value) || zones[0]
   letter-spacing: 0.06em;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.14);
-  color: #0284c7;
-}
-
-.dark .itour-tag {
-  color: #38bdf8;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
 }
 
 .itour-window {
   margin: 16px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--vp-c-border);
   border-radius: 12px;
   overflow: hidden;
   background: #ffffff;
-  color: #1e293b;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+  color: #111111;
 }
 
 .itour-zone {

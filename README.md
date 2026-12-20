@@ -193,7 +193,7 @@ JoystickPxg/
 │       └── deploy-docs.yml              # GitHub Actions workflow deploying VitePress docs to GitHub Pages
 ├── docs/
 │   ├── .vitepress/                      # VitePress Cookbook config, custom theme & interactive Vue demos
-│   ├── public/                          # Custom SVG logo & HUD hero artwork
+│   ├── public/                          # Official 2-color SVG logo, favicon & real app screenshots
 │   ├── tutorial/                        # 5-lesson hands-on Cookbook tutorial (zero to full HUD)
 │   ├── guia/                            # Getting started & interactive interface tour (pt-BR)
 │   ├── widgets/                         # Groups, shapes/photos, cooldown/fade & grid guides

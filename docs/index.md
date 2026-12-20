@@ -5,48 +5,39 @@ hero:
   name: JoystickPxg
   text: Cookbook & Tutorial Interativo
   tagline: Aprenda passo a passo como montar seu HUD transparente estilo WeakAuras, criar rotações com cooldown, sincronizar controle + teclado e compartilhar perfis completos.
-  image:
-    src: /hero-hud.svg
-    alt: Ilustração do HUD interativo do JoystickPxg com widgets geométricos, cooldown e sincronização controle/teclado
   actions:
     - theme: brand
-      text: 🚀 Começar Tutorial Prático
+      text: Começar Tutorial Prático
       link: /tutorial/
     - theme: alt
-      text: 🗺️ Explorar a Interface
+      text: Explorar a Interface
       link: /guia/interface
     - theme: alt
-      text: 📦 Instalação & Updates
+      text: Instalação & Updates
       link: /guia/primeiros-passos
 
 features:
-  - icon: 📘
-    title: Tutorial Passo a Passo (Cookbook)
+  - title: Tutorial Passo a Passo (Cookbook)
     details: Em 5 lições práticas você sai do zero e monta um grupo completo com fotos, rotação de skills, troca dinâmica de botão e exportação pronta para amigos.
     link: /tutorial/
     linkText: Abrir Tutorial de 5 Lições
-  - icon: 🧩
-    title: Grupos Estilo WeakAuras
+  - title: Grupos Estilo WeakAuras
     details: Organize dezenas de widgets em pastas com drag-and-drop, escala do grupo (40%–200%), Alt+arrastar individual e hotkeys independentes da tela.
     link: /widgets/grupos-e-organizacao
     linkText: Dominar Grupos
-  - icon: ⏱️
-    title: Cooldown Inteligente & 3 Modos de Fade
+  - title: Cooldown Inteligente & 3 Modos de Fade
     details: Acompanhe recargas em segundos ou minutos com contagem regressiva, ocultação automática até zerar ou retorno gradual em fade.
     link: /widgets/cooldown-e-fade
     linkText: Configurar Cooldowns
-  - icon: 🔁
-    title: Rotações & Trocas Dinâmicas (Overrides)
+  - title: Rotações & Trocas Dinâmicas (Overrides)
     details: Avance 1 ação por clique destacando o símbolo ativo (+5px) enquanto muda automaticamente a função de outros botões do controle.
     link: /acoes/macros-e-rotacoes
     linkText: Criar Rotações
-  - icon: 🎮
-    title: Controle + Teclado + Clique Sem Foco
+  - title: Controle + Teclado + Clique Sem Foco
     details: DualShock 3 (HID/RAWBIT), XInput (botão PS), gatilhos bloqueadores de teclado e cliques no HUD que nunca roubam o foco do jogo.
     link: /acoes/controle-e-teclado
     linkText: Conectar Entradas
-  - icon: 📤
-    title: Perfis Portáteis & Auto-Update Seguro
+  - title: Perfis Portáteis & Auto-Update Seguro
     details: Exporte perfis inteiros com posições exatas na tela e atualize o programa em 1 clique sem perder profiles/, assets/ ou settings.json.
     link: /sistema/perfis-e-janela-alvo
     linkText: Exportar & Atualizar
