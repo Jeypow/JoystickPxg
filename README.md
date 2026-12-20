@@ -203,6 +203,9 @@ JoystickPxg/
 │       ├── specs/                       # Design specifications
 │       └── plans/                       # Implementation plans
 ├── src/
+│   ├── assets/
+│   │   ├── app_icon.ico                 # Official 2-color multi-resolution app, tray & installer icon
+│   │   └── app_icon.svg                 # Vector master logo (light + dark variant)
 │   ├── utils/
 │   │   └── Json.ahk                     # Pure AHK v2 JSON parser and serializer
 │   ├── input/

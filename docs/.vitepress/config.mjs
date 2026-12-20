@@ -9,7 +9,8 @@ export default defineConfig({
   srcExclude: ['superpowers/**'],
 
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/JoystickPxg/logo.svg' }]
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/JoystickPxg/logo.svg' }],
+    ['link', { rel: 'alternate icon', href: '/JoystickPxg/favicon.ico' }]
   ],
 
   themeConfig: {

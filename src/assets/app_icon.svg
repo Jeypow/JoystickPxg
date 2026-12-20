@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Fundo: quadrado arredondado verde esmeralda (#16A34A) -->
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="#16A34A"/>
+
+  <!-- Silhueta unificada branca (#FFFFFF): metade esquerda controle + metade direita teclado -->
+  <path
+    d="M72 86
+       C72 78 79 74 90 74
+       C101 74 107 78 111 84
+       H194
+       C207 84 216 93 216 106
+       V148
+       C216 161 207 170 194 170
+       H108
+       C101 170 96 173 91 180
+       L82 191
+       C75 199 63 202 53 197
+       C43 192 39 181 41 169
+       L48 122
+       C51 102 59 90 72 86 Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Recorte do direcional (+) na metade do controle -->
+  <rect x="75" y="103" width="14" height="42" rx="3.5" fill="#16A34A"/>
+  <rect x="61" y="117" width="42" height="14" rx="3.5" fill="#16A34A"/>
+
+  <!-- Recortes das 6 teclas (3x2) na metade do teclado -->
+  <rect x="126" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+  <rect x="154" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+  <rect x="182" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+
+  <rect x="126" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+  <rect x="154" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+  <rect x="182" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+</svg>
