@@ -40,7 +40,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+SetupIconFile=..\src\assets\app_icon.ico
 UninstallDisplayName={#AppName} "v{#AppVersion}"
+UninstallDisplayIcon={app}\src\assets\app_icon.ico
 
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
@@ -78,9 +80,9 @@ Source: "..\assets\README.md"; DestDir: "{app}\assets"; Flags: onlyifdoesntexist
 ; sobrescrevam as configurações, macros ou imagens do usuário.
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"
+Name: "{group}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"; IconFilename: "{app}\src\assets\app_icon.ico"
 Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"; IconFilename: "{app}\src\assets\app_icon.ico"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\{#AppMainFile}"; Description: "Executar {#AppName} agora"; Flags: shellexec postinstall skipifsilent
