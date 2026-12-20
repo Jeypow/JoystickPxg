@@ -228,7 +228,6 @@ function shapeClass(idx) {
   border-radius: 16px;
   overflow: hidden;
   background: var(--vp-c-bg-soft);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
 }
 
 .pg-header {

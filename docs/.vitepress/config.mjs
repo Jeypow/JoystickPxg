@@ -36,7 +36,7 @@ export default defineConfig({
 
     sidebar: [
       {
-        text: '🚀 Comece Aqui',
+        text: 'Comece Aqui',
         collapsed: false,
         items: [
           { text: 'Tutorial Prático (5 Lições)', link: '/tutorial/' },
@@ -45,7 +45,7 @@ export default defineConfig({
         ]
       },
       {
-        text: '🎨 Manual de Widgets & HUD',
+        text: 'Manual de Widgets & HUD',
         collapsed: false,
         items: [
           { text: 'Grupos, Drag-and-Drop e Hotkeys', link: '/widgets/grupos-e-organizacao' },
@@ -55,7 +55,7 @@ export default defineConfig({
         ]
       },
       {
-        text: '⚡ Manual de Ações & Entradas',
+        text: 'Manual de Ações & Entradas',
         collapsed: false,
         items: [
           { text: 'Tipos de Ação (Tecla, Combo, Mouse)', link: '/acoes/tipos-de-acao' },
@@ -64,7 +64,7 @@ export default defineConfig({
         ]
       },
       {
-        text: '🛠️ Sistema & Distribuição',
+        text: 'Sistema & Distribuição',
         collapsed: false,
         items: [
           { text: 'Perfis, Posições e Exportar/Importar', link: '/sistema/perfis-e-janela-alvo' },
