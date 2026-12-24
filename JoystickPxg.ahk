@@ -32,9 +32,9 @@ Persistent()
 ; Melhora resposta em segundo plano enquanto jogos estão rodando
 try ProcessSetPriority("AboveNormal")
 
-; Aplica o ícone oficial do JoystickPxg (janela, barra de tarefas e bandeja)
+; Aplica e fixa o ícone oficial do JoystickPxg (janela, barra de tarefas e bandeja)
 if FileExist(A_ScriptDir "\src\assets\app_icon.ico")
-    try TraySetIcon(A_ScriptDir "\src\assets\app_icon.ico")
+    try TraySetIcon(A_ScriptDir "\src\assets\app_icon.ico", 1, true)
 
 global gConfig := ConfigManager(A_ScriptDir)
 global gExecutor := ActionExecutor()

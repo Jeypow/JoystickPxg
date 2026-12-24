@@ -39,6 +39,8 @@ OutputBaseFilename=JoystickPxg-Setup-v{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=wizard_banner.bmp
+WizardSmallImageFile=wizard_small.bmp
 CloseApplications=yes
 SetupIconFile=..\src\assets\app_icon.ico
 UninstallDisplayName={#AppName} "v{#AppVersion}"
@@ -81,7 +83,7 @@ Source: "..\assets\README.md"; DestDir: "{app}\assets"; Flags: onlyifdoesntexist
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"; IconFilename: "{app}\src\assets\app_icon.ico"
-Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
+Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"; IconFilename: "{app}\src\assets\app_icon.ico"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppMainFile}"; WorkingDir: "{app}"; IconFilename: "{app}\src\assets\app_icon.ico"; Tasks: desktopicon
 
 [Run]

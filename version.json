@@ -1,8 +1,8 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "channel": "main",
   "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
   "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.1.0: Posições dos widgets salvas direto no perfil (widgetPositions), menu Perfis com Exportar/Importar completo, pasta assets/ organizada, atualizador seguro no app, instalador versionado e tutorial Cookbook VitePress."
+  "notes": "v1.1.1: Ícone oficial em 2 cores aplicado em todas as janelas, diálogos, bandeja (congelado), atalhos e instalador Inno Setup (com artes próprias do assistente), mantendo o tema claro original e corrigindo os rótulos das abas Posição & Grid e Temporizador & Fade."
 }
