@@ -11,7 +11,8 @@
     incluídos no pacote de distribuição.
 #>
 param(
-    [string]$Version = ""
+    [string]$Version = "",
+    [switch]$SyncDocsDownloads
 )
 
 $ErrorActionPreference = "Stop"
@@ -116,4 +117,15 @@ if ($isccCandidates.Count -gt 0 -and (Test-Path $issFile)) {
 } else {
     Write-Host "[INFO] Inno Setup (ISCC.exe) não detectado nesta máquina; apenas o ZIP portátil foi gerado." -ForegroundColor Yellow
     Write-Host "       Para gerar o .exe do instalador, instale o Inno Setup 6 e execute este script novamente." -ForegroundColor Yellow
+}
+
+if ($SyncDocsDownloads) {
+    $docsDl = Join-Path $repoRoot "docs\public\downloads"
+    New-Item -ItemType Directory -Path $docsDl -Force | Out-Null
+    Copy-Item -LiteralPath $zipPath -Destination (Join-Path $docsDl (Split-Path $zipPath -Leaf)) -Force
+    $exeCandidate = Join-Path $outVersionDir ("JoystickPxg-Setup-v" + $Version + ".exe")
+    if (Test-Path $exeCandidate) {
+        Copy-Item -LiteralPath $exeCandidate -Destination (Join-Path $docsDl (Split-Path $exeCandidate -Leaf)) -Force
+    }
+    Write-Host "[OK] Arquivos de download sincronizados em: $docsDl" -ForegroundColor Green
 }

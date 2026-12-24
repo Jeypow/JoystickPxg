@@ -17,13 +17,13 @@ Você pode usar o JoystickPxg de duas formas:
 
 ### Opção 1 — Instalador do Windows (Recomendado)
 
-1. Baixe o arquivo `JoystickPxg-Setup-vX.Y.Z.exe`.
+1. Acesse a aba **[Download](/download)** e baixe o instalador `JoystickPxg-Setup-v1.1.1.exe`.
 2. Execute o instalador — ele instala automaticamente em `%LOCALAPPDATA%\JoystickPxg` **sem precisar de senha de administrador**.
 3. Nas futuras versões, rodar o novo instalador atualiza apenas o motor do programa e **mantém seus perfis, imagens e configurações intactos**.
 
 ### Opção 2 — Versão Portátil (ZIP / GitHub)
 
-1. Baixe e extraia a pasta do **JoystickPxg** em um local de fácil acesso (ex.: `Documentos\JoystickPxg`).
+1. Baixe o pacote portátil (`JoystickPxg-v1.1.1-portable.zip`) na aba **[Download](/download)** e extraia em um local de fácil acesso (ex.: `Documentos\JoystickPxg`).
 2. Dê duplo clique em `JoystickPxg.ahk` para abrir o aplicativo.
 
 ## Executando com Jogos em Modo Administrador
