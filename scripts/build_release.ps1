@@ -60,11 +60,13 @@ try {
             Copy-Item -LiteralPath $srcDir -Destination (Join-Path $stageDir $dir) -Recurse -Force
         }
     }
-    $issSource = Join-Path $repoRoot "installer\JoystickPxg.iss"
-    if (Test-Path $issSource) {
-        $stageInst = Join-Path $stageDir "installer"
-        New-Item -ItemType Directory -Path $stageInst -Force | Out-Null
-        Copy-Item -LiteralPath $issSource -Destination (Join-Path $stageInst "JoystickPxg.iss") -Force
+    $stageInst = Join-Path $stageDir "installer"
+    New-Item -ItemType Directory -Path $stageInst -Force | Out-Null
+    foreach ($instAsset in @("JoystickPxg.iss", "wizard_banner.bmp", "wizard_small.bmp")) {
+        $srcInst = Join-Path $repoRoot ("installer\" + $instAsset)
+        if (Test-Path $srcInst) {
+            Copy-Item -LiteralPath $srcInst -Destination (Join-Path $stageInst $instAsset) -Force
+        }
     }
 
     # 3. Cria estrutura vazia de dados do usuário (sem copiar profiles/*.json ou settings.json locais)

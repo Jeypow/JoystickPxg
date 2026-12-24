@@ -18,13 +18,57 @@ class ThemeHelper {
 
     static _gdipToken := 0
     static _hGdipMod := 0
+    static _hAppIconSmall := 0
+    static _hAppIconBig := 0
     static _exitRegistered := false
+
+    static GetAppIconPath() {
+        SplitPath(A_LineFile, , &uiDir)
+        p0 := uiDir "\..\assets\app_icon.ico"
+        if FileExist(p0)
+            return p0
+        p1 := A_ScriptDir "\src\assets\app_icon.ico"
+        if FileExist(p1)
+            return p1
+        p2 := A_ScriptDir "\..\src\assets\app_icon.ico"
+        if FileExist(p2)
+            return p2
+        return ""
+    }
+
+    static ApplyAppIcon(guiObj) {
+        if !(guiObj is Gui)
+            return false
+        if (!ThemeHelper._hAppIconSmall || !ThemeHelper._hAppIconBig) {
+            iconPath := ThemeHelper.GetAppIconPath()
+            if (iconPath = "")
+                return false
+            ; IMAGE_ICON = 1, LR_LOADFROMFILE = 0x0010
+            if (!ThemeHelper._hAppIconSmall)
+                ThemeHelper._hAppIconSmall := DllCall("user32\LoadImageW", "Ptr", 0, "WStr", iconPath, "UInt", 1, "Int", 16, "Int", 16, "UInt", 0x0010, "Ptr")
+            if (!ThemeHelper._hAppIconBig)
+                ThemeHelper._hAppIconBig := DllCall("user32\LoadImageW", "Ptr", 0, "WStr", iconPath, "UInt", 1, "Int", 32, "Int", 32, "UInt", 0x0010, "Ptr")
+            if (!ThemeHelper._exitRegistered) {
+                ThemeHelper._exitRegistered := true
+                OnExit((*) => ThemeHelper._ShutdownGdip())
+            }
+        }
+        ; WM_SETICON = 0x0080 (0 = ICON_SMALL, 1 = ICON_BIG)
+        try {
+            if (ThemeHelper._hAppIconSmall)
+                SendMessage(0x0080, 0, ThemeHelper._hAppIconSmall, guiObj.Hwnd)
+            if (ThemeHelper._hAppIconBig)
+                SendMessage(0x0080, 1, ThemeHelper._hAppIconBig, guiObj.Hwnd)
+        }
+        return !!(ThemeHelper._hAppIconSmall || ThemeHelper._hAppIconBig)
+    }
 
     static ApplyDarkWindow(guiObj, opacityPct := 100) {
         if !(guiObj is Gui)
             return
         guiObj.BackColor := ThemeHelper.COLOR_BG
         guiObj.SetFont("s9 c" ThemeHelper.COLOR_TEXT, "Segoe UI")
+        ThemeHelper.ApplyAppIcon(guiObj)
 
         if (opacityPct < 100)
             ThemeHelper.SetWindowOpacity(guiObj, opacityPct)
@@ -219,6 +263,14 @@ class ThemeHelper {
     }
 
     static _ShutdownGdip() {
+        if (ThemeHelper._hAppIconSmall) {
+            try DllCall("user32\DestroyIcon", "Ptr", ThemeHelper._hAppIconSmall)
+            ThemeHelper._hAppIconSmall := 0
+        }
+        if (ThemeHelper._hAppIconBig) {
+            try DllCall("user32\DestroyIcon", "Ptr", ThemeHelper._hAppIconBig)
+            ThemeHelper._hAppIconBig := 0
+        }
         if (ThemeHelper._gdipToken) {
             try DllCall("gdiplus\GdiplusShutdown", "Ptr", ThemeHelper._gdipToken)
             ThemeHelper._gdipToken := 0

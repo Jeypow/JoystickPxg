@@ -210,7 +210,7 @@ class InspectorPanel {
         this.btnGrpSolo.OnEvent("Click", (*) => this._OnGroupSoloBtn())
         ThemeHelper.ApplyDarkButton(this.btnGrpSolo)
 
-        this.tabGroup := this._AddGroup(g.AddTab3("x" ox " y" (oy + 44) " w" pw " h466", ["Grupo", "Posição & Grid"]))
+        this.tabGroup := this._AddGroup(g.AddTab3("x" ox " y" (oy + 44) " w" pw " h466", ["Grupo", "Posição && Grid"]))
         ThemeHelper.ApplyDarkControl(this.tabGroup)
 
         ; --- Grupo Aba 1: Grupo ---
@@ -309,7 +309,7 @@ class InspectorPanel {
             "Exibição",
             "Ação / Gatilho",
             "Macro / Passos",
-            "Temporizador & Fade",
+            "Temporizador && Fade",
             "Geral"
         ]))
         ThemeHelper.ApplyDarkControl(this.tabWidget)
