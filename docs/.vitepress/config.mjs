@@ -19,13 +19,15 @@ export default defineConfig({
 
     nav: [
       { text: 'Início', link: '/' },
+      { text: 'Download', link: '/download' },
       { text: 'Tutorial Prático', link: '/tutorial/' },
       { text: 'Interface', link: '/guia/interface' },
       { text: 'Widgets & HUD', link: '/widgets/grupos-e-organizacao' },
       { text: 'Macros & Controle', link: '/acoes/macros-e-rotacoes' },
       {
-        text: 'v1.1.0',
+        text: 'v1.1.1',
         items: [
+          { text: 'Download v1.1.1', link: '/download' },
           { text: 'Perfis & Exportação', link: '/sistema/perfis-e-janela-alvo' },
           { text: 'Atualizações & Instalador', link: '/sistema/atualizacoes-e-instalador' },
           { text: 'FAQ / Solução de Problemas', link: '/sistema/solucao-de-problemas' },
@@ -39,6 +41,7 @@ export default defineConfig({
         text: 'Comece Aqui',
         collapsed: false,
         items: [
+          { text: 'Download (v1.1.1)', link: '/download' },
           { text: 'Tutorial Prático (5 Lições)', link: '/tutorial/' },
           { text: 'Instalação e Primeiros Passos', link: '/guia/primeiros-passos' },
           { text: 'Mapa Interativo da Interface', link: '/guia/interface' }
@@ -116,7 +119,7 @@ export default defineConfig({
     ],
 
     footer: {
-      message: 'JoystickPxg Cookbook v1.1.0 — Guia oficial e tutorial interativo.',
+      message: 'JoystickPxg Cookbook v1.1.1 — Guia oficial e tutorial interativo.',
       copyright: 'Licença MIT — Jeypow'
     }
   }

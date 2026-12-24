@@ -1,7 +1,7 @@
 # JoystickPxg
 
 <p align="center">
-  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
+  <strong>🇺🇸 English</strong> | <a href="README.pt-BR.md">🇧🇷 Português (BR)</a> | <a href="https://jeypow.github.io/JoystickPxg/download">⬇️ Download (v1.1.1)</a> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
 </p>
 
 **JoystickPxg** is a lightweight, zero-dependency **WeakAuras-inspired interactive HUD Widgets & universal controller/keyboard/mouse mapper** built in **AutoHotkey v2** for Windows.

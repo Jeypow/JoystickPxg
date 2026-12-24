@@ -227,3 +227,100 @@
   font-size: 0.82rem;
   color: var(--vp-c-text-2);
 }
+
+/* Página de Download — Paleta estrita de 3 cores (Verde, Branco e Preto), sem sombra */
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin: 1.5rem 0 2rem;
+}
+
+.dl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg-soft);
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.dl-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--vp-c-brand-1);
+}
+
+.dl-card-featured {
+  border-color: var(--vp-c-brand-1);
+}
+
+.dl-card h3 {
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  font-size: 1.15rem !important;
+}
+
+.dl-card p {
+  margin: 0 !important;
+  font-size: 0.9rem;
+  color: var(--vp-c-text-2);
+  flex: 1;
+}
+
+.dl-meta {
+  font-size: 0.8rem;
+  color: var(--vp-c-text-3);
+  padding-top: 4px;
+}
+
+.dl-btn-primary,
+.dl-btn-outline {
+  display: inline-block;
+  text-align: center;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  margin-top: 6px;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.dl-btn-primary {
+  background: var(--vp-c-brand-1);
+  color: var(--vp-button-brand-text) !important;
+  border: 1px solid var(--vp-c-brand-1);
+}
+
+.dl-btn-primary:hover {
+  background: var(--vp-c-brand-2);
+  border-color: var(--vp-c-brand-2);
+  color: #ffffff !important;
+}
+
+.dl-btn-outline {
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1) !important;
+  border: 1px solid var(--vp-c-border);
+}
+
+.dl-btn-outline:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1) !important;
+}
+
+.dl-prereq-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.dl-btn-link {
+  font-size: 0.86rem;
+  font-weight: 600;
+}

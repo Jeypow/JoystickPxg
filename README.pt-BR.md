@@ -1,7 +1,7 @@
 # JoystickPxg
 
 <p align="center">
-  <a href="README.md">🇺🇸 English</a> | <strong>🇧🇷 Português (BR)</strong> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
+  <a href="README.md">🇺🇸 English</a> | <strong>🇧🇷 Português (BR)</strong> | <a href="https://jeypow.github.io/JoystickPxg/download">⬇️ Download (v1.1.1)</a> | <a href="https://jeypow.github.io/JoystickPxg/">📖 Tutorial Online (VitePress)</a>
 </p>
 
 **JoystickPxg** é um sistema leve e sem dependências externas de **Widgets interativos em HUD estilo WeakAuras + mapeador universal de controle, teclado e mouse**, desenvolvido em **AutoHotkey v2** para Windows.
