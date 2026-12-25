@@ -218,11 +218,15 @@ JoystickPxg/
 │   │   ├── UpdateManager.ahk            # Verificador no GitHub e atualizador seguro in-place
 │   │   ├── ActionExecutor.ahk           # Executor não-bloqueante, step_cycle, overrides e cooldowns
 │   │   └── InputManager.ahk             # Orquestrador unificado de entradas e Modo Detectar
+│   ├── lib/
+│   │   └── WebViewToo/                  # Wrapper Microsoft Edge WebView2 embutido para AutoHotkey v2
 │   └── ui/
-│       ├── ThemeHelper.ahk              # Tema de 3 cores, transparência da janela e ícones GDI+
-│       ├── SidebarTree.ahk              # Árvore estilo WeakAuras (grupos, busca e drag-and-drop)
-│       ├── InspectorPanel.ahk           # Painel direito contextual com abas (Grupo e Widget)
-│       ├── MainWindow.ahk               # Janela principal unificada split-view, barra superior e tray
+│       ├── ThemeHelper.ahk              # Ícone do app, transparência da janela e ícones GDI+
+│       ├── SidebarTree.ahk              # Árvore Win32 clássica (fallback e testes)
+│       ├── InspectorPanel.ahk           # Inspetor Win32 clássico (fallback e testes)
+│       ├── MainWindow.ahk               # Janela Win32 clássica (fallback automático caso WebView2 indisponível)
+│       ├── WebMainWindow.ahk            # Janela principal moderna em WebView2 com ponte JSON bidirecional
+│       ├── web/                         # Interface HTML/CSS/JS offline inspirada no PokeXGames (index.html, app.css, app.js)
 │       ├── DetectDialog.ahk             # Assistente de detecção de botões com calibração de repouso
 │       ├── ActionEditor.ahk             # Editor auxiliar de ações (usado nas trocas de botão)
 │       ├── StepOverridesDialog.ahk      # Configurador de trocas dinâmicas de botão por passo

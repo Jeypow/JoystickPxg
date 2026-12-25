@@ -218,11 +218,15 @@ JoystickPxg/
 │   │   ├── UpdateManager.ahk            # GitHub version checker & safe in-place updater
 │   │   ├── ActionExecutor.ahk           # Non-blocking executor, step_cycle, overrides & cooldowns
 │   │   └── InputManager.ahk             # Unified input orchestrator & Detect mode
+│   ├── lib/
+│   │   └── WebViewToo/                  # Embedded Microsoft Edge WebView2 wrapper for AutoHotkey v2
 │   └── ui/
-│       ├── ThemeHelper.ahk              # 3-color theme, window opacity & GDI+ tree icons
-│       ├── SidebarTree.ahk              # WeakAuras-style group/widget tree, search & drag-and-drop
-│       ├── InspectorPanel.ahk           # Contextual right-hand tabbed editor (Group & Widget modes)
-│       ├── MainWindow.ahk               # Unified split-view main window, top bar & tray
+│       ├── ThemeHelper.ahk              # App icon, window opacity & GDI+ tree icons
+│       ├── SidebarTree.ahk              # Classic Win32 group/widget tree (fallback & tests)
+│       ├── InspectorPanel.ahk           # Classic Win32 tabbed editor (fallback & tests)
+│       ├── MainWindow.ahk               # Classic Win32 main window (automatic fallback if WebView2 unavailable)
+│       ├── WebMainWindow.ahk            # Modern WebView2 main window & bidirectional JSON bridge
+│       ├── web/                         # Offline PokeXGames-inspired HTML/CSS/JS UI (index.html, app.css, app.js)
 │       ├── DetectDialog.ahk             # Controller button detection wizard with resting calibration
 │       ├── ActionEditor.ahk             # Standalone action editor (used for step overrides)
 │       ├── StepOverridesDialog.ahk      # Per-step dynamic button override configurator
