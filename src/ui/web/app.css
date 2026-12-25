@@ -903,6 +903,165 @@ input, select, textarea {
   color: var(--pxg-text);
 }
 
+/* ============================================================================
+ * ÍCONES NA SIDEBAR, BOTÃO ⋮ E MENU DE CONTEXTO (BOTÃO DIREITO)
+ * ============================================================================ */
+.node-icon-img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.node-folder-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: #6b7280;
+}
+
+.node-folder-svg.vis {
+  color: var(--pxg-green);
+}
+
+.node-more-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--pxg-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.tree-node:hover .node-more-btn,
+.tree-node.selected .node-more-btn {
+  opacity: 1;
+}
+
+.node-more-btn:hover {
+  background: #232836;
+  border-color: var(--pxg-blue);
+  color: #ffffff;
+}
+
+.ctx-menu {
+  position: fixed;
+  z-index: 9999;
+  min-width: 228px;
+  background: #0d0f13;
+  border: 1px solid #2e3442;
+  border-top: 2px solid var(--pxg-blue);
+  border-radius: 8px;
+  padding: 5px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ctx-menu.hidden {
+  display: none;
+}
+
+.ctx-header {
+  padding: 5px 10px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--pxg-gold);
+  border-bottom: 1px solid var(--pxg-border-soft);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctx-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--pxg-text-soft);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ctx-item:hover {
+  background: #1b2436;
+  color: #ffffff;
+}
+
+.ctx-item.primary-act {
+  color: #93c5fd;
+  font-weight: 600;
+}
+
+.ctx-item.danger {
+  color: #f87171;
+}
+
+.ctx-item.danger:hover {
+  background: #3a1719;
+  color: #ffffff;
+}
+
+.ctx-sep {
+  height: 1px;
+  background: var(--pxg-border-soft);
+  margin: 3px 6px;
+}
+
+.ctx-section-lbl {
+  padding: 4px 10px 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--pxg-dim);
+}
+
+.ctx-move-list {
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ctx-check {
+  color: var(--pxg-green);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.cd-desc-box {
+  background: #08090b;
+  border: 1px solid var(--pxg-border-soft);
+  border-radius: 7px;
+  padding: 8px 11px;
+  font-size: 11.5px;
+  color: var(--pxg-muted);
+  line-height: 1.45;
+}
+
+
 /* Scrollbar discreta estilo PXG */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--pxg-panel); }

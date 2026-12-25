@@ -25,6 +25,7 @@ class WebMainWindow {
     _packsDlg := ""
     _styleDlg := ""
     _overridesDlg := ""
+    _activeHook := ""
 
     __New(config, executor) {
         this.config := config
@@ -185,6 +186,7 @@ class WebMainWindow {
                 for wid in grp["widgetIds"]
                     wids.Push(wid)
             }
+            grpIcon := grp.Get("icon", "")
             groupsOut.Push(Map(
                 "id", grp.Get("id", ""),
                 "name", grp.Get("name", "Grupo"),
@@ -193,7 +195,8 @@ class WebMainWindow {
                 "hotkeysEnabled", grp.Get("hotkeysEnabled", 1) ? 1 : 0,
                 "scale", Max(40, Min(200, Integer(grp.Get("scale", 100)))),
                 "dragTogether", grp.Get("dragTogether", 1) ? 1 : 0,
-                "icon", grp.Get("icon", ""),
+                "icon", grpIcon,
+                "iconUrl", this._ResolveIconUrl(grpIcon),
                 "widgetIds", wids
             ))
         }
@@ -259,11 +262,14 @@ class WebMainWindow {
                 ? "Widget Livre (Tela / Teclado)"
                 : (m.Get("deviceName", "") " (" backend ": " m.Get("inputId", "") ")")
 
+            wIcon := m.Get("widgetIcon", "")
             mappingsOut.Push(Map(
                 "id", mid,
                 "name", m.Get("name", "Widget"),
                 "enabled", m.Get("enabled", 1) ? 1 : 0,
                 "keyboardTrigger", ConfigManager.FormatKeyboardTrigger(m),
+                "widgetIcon", wIcon,
+                "iconUrl", this._ResolveIconUrl(wIcon),
                 "groupId", gid,
                 "groupName", grpName,
                 "isOpen", isOpen,
@@ -291,6 +297,61 @@ class WebMainWindow {
             "groups", groupsOut,
             "mappings", mappingsOut
         )
+    }
+
+    _ResolveIconUrl(rawPath) {
+        p := Trim(String(rawPath))
+        if (p = "")
+            return ""
+        fullPath := p
+        if !RegExMatch(fullPath, "^[A-Za-z]:\\|^\\\\")
+            fullPath := this.config.baseDir "\" LTrim(StrReplace(fullPath, "/", "\"), "\")
+        if !FileExist(fullPath)
+            return ""
+        basePrefix := RTrim(this.config.baseDir, "\") "\"
+        if (StrLower(SubStr(fullPath, 1, StrLen(basePrefix))) = StrLower(basePrefix)) {
+            rel := StrReplace(SubStr(fullPath, StrLen(basePrefix) + 1), "\", "/")
+            return "https://ahk.localhost/" rel
+        }
+        return this._FileToDataUri(fullPath)
+    }
+
+    _FileToDataUri(filePath) {
+        try {
+            f := FileOpen(filePath, "r")
+            if !f
+                return ""
+            sz := f.Length
+            if (sz <= 0 || sz > 524288) {
+                f.Close()
+                return ""
+            }
+            buf := Buffer(sz)
+            f.RawRead(buf, sz)
+            f.Close()
+
+            ; CRYPT_STRING_BASE64 (0x1) | CRYPT_STRING_NOCRLF (0x40000000)
+            flags := 0x40000001
+            outLen := 0
+            DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf, "UInt", sz, "UInt", flags, "Ptr", 0, "UInt*", &outLen)
+            if (outLen <= 0)
+                return ""
+            strBuf := Buffer(outLen * 2, 0)
+            if !DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf, "UInt", sz, "UInt", flags, "Ptr", strBuf, "UInt*", &outLen)
+                return ""
+            b64 := StrGet(strBuf, "UTF-16")
+            SplitPath(filePath, , , &ext)
+            ext := StrLower(ext)
+            mime := (ext = "png") ? "image/png"
+                : (ext = "jpg" || ext = "jpeg") ? "image/jpeg"
+                : (ext = "ico") ? "image/x-icon"
+                : (ext = "bmp") ? "image/bmp"
+                : (ext = "svg") ? "image/svg+xml"
+                : "application/octet-stream"
+            return "data:" mime ";base64," b64
+        } catch {
+            return ""
+        }
     }
 
     _FormatStepMeta(step) {
@@ -350,7 +411,8 @@ class WebMainWindow {
                 this._OpenDeviceMonitor()
 
             case "setWindowOpacity":
-                val := this.config.SetMainWindowOpacity(Integer(data.Get("opacity", 88)))
+                rawOp := data.Has("opacity") ? data["opacity"] : data.Get("pct", 88)
+                val := this.config.SetMainWindowOpacity(Integer(rawOp))
                 ThemeHelper.SetWindowOpacity(this.gui, val)
 
             case "selectProfile":
@@ -419,6 +481,35 @@ class WebMainWindow {
                 nm := Trim(String(data.Get("name", "")))
                 if (gid != "" && nm != "") {
                     this.config.RenameWidgetGroup(gid, nm)
+                    this._PushState("group", gid)
+                }
+
+            case "promptRenameGroup":
+                gid := data.Get("groupId", "")
+                grp := this.config.GetWidgetGroup(gid)
+                if (grp is Map) {
+                    ib := InputBox("Novo nome do grupo:", "Renomear Grupo", "w320 h125", grp["name"])
+                    if (ib.Result = "OK" && Trim(ib.Value) != "") {
+                        this.config.RenameWidgetGroup(gid, Trim(ib.Value))
+                        this._PushState("group", gid)
+                    }
+                }
+
+            case "pickGroupIcon":
+                gid := data.Get("groupId", "")
+                if (gid != "") {
+                    startDir := DirExist(this.config.baseDir "\assets\icons\groups") ? (this.config.baseDir "\assets\icons\groups") : (DirExist(this.config.baseDir "\assets") ? (this.config.baseDir "\assets") : "")
+                    p := FileSelect(3, startDir, "Escolher ícone do Grupo", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+                    if (p != "") {
+                        this.config.SetGroupIcon(gid, p)
+                        this._PushState("group", gid)
+                    }
+                }
+
+            case "clearGroupIcon":
+                gid := data.Get("groupId", "")
+                if (gid != "") {
+                    this.config.SetGroupIcon(gid, "")
                     this._PushState("group", gid)
                 }
 
@@ -533,6 +624,24 @@ class WebMainWindow {
             case "openWidgetStyle":
                 this._OpenWidgetStyleDialog(data.Get("mappingId", ""))
 
+            case "pickWidgetIcon":
+                mid := data.Get("mappingId", "")
+                if (mid != "") {
+                    startDir := DirExist(this.config.baseDir "\assets\icons\widgets") ? (this.config.baseDir "\assets\icons\widgets") : (DirExist(this.config.baseDir "\assets") ? (this.config.baseDir "\assets") : "")
+                    p := FileSelect(3, startDir, "Escolher ícone do Widget", "Imagens (*.png; *.jpg; *.jpeg; *.ico; *.bmp)")
+                    if (p != "") {
+                        this.config.SetWidgetIcon(mid, p)
+                        this._PushState("widget", mid)
+                    }
+                }
+
+            case "clearWidgetIcon":
+                mid := data.Get("mappingId", "")
+                if (mid != "") {
+                    this.config.SetWidgetIcon(mid, "")
+                    this._PushState("widget", mid)
+                }
+
             case "moveWidgetPos":
                 mid := data.Get("mappingId", "")
                 x := Integer(data.Get("x", 80))
@@ -564,6 +673,15 @@ class WebMainWindow {
             case "setKeyboardTrigger":
                 this._SetKeyboardTrigger(data.Get("mappingId", ""), data.Get("trigger", ""))
 
+            case "captureKeyboardTrigger":
+                this._CaptureKeyboardTrigger(data.Get("mappingId", ""))
+
+            case "captureActionKey":
+                this._CaptureActionKey(data.Get("mappingId", ""))
+
+            case "captureStepKey":
+                this._CaptureStepKey()
+
             case "saveWidgetAction":
                 this._SaveWidgetAction(data)
 
@@ -578,6 +696,9 @@ class WebMainWindow {
 
             case "removeStep":
                 this._RemoveStep(data.Get("mappingId", ""), Integer(data.Get("index", 0)))
+
+            case "clearSteps":
+                this._ClearSteps(data.Get("mappingId", ""))
 
             case "openStepStyle":
                 this._OpenStepStyleDialog(data.Get("mappingId", ""), Integer(data.Get("index", 0)))
@@ -741,16 +862,114 @@ class WebMainWindow {
         act := m["action"]
         if !act.Has("steps") || !(act["steps"] is Array)
             act["steps"] := []
-        k := Trim(String(data.Get("key", "")))
-        if (k = "")
-            return
-        mods := (data.Has("modifiers") && data["modifiers"] is Array) ? data["modifiers"] : []
+        kind := StrLower(Trim(String(data.Get("kind", "tap"))))
         ms := Max(0, Integer(data.Get("delayAfterMs", 100)))
-        act["steps"].Push(Map("kind", "tap", "key", k, "modifiers", mods, "holdMs", 35, "delayAfterMs", ms))
+
+        if (kind = "wait") {
+            act["steps"].Push(Map("kind", "wait", "ms", Max(10, ms)))
+        } else if (kind = "mouse") {
+            mBtn := Trim(String(data.Get("mouseButton", "LButton")))
+            if (mBtn = "")
+                mBtn := "LButton"
+            act["steps"].Push(Map("kind", "mouse", "mouseButton", mBtn, "holdMs", 30, "delayAfterMs", ms))
+        } else {
+            k := Trim(String(data.Get("key", "")))
+            if (k = "")
+                return
+            mods := (data.Has("modifiers") && data["modifiers"] is Array) ? data["modifiers"] : []
+            kCode := (kind = "keydown") ? "keydown" : ((kind = "keyup") ? "keyup" : "tap")
+            act["steps"].Push(Map("kind", kCode, "key", k, "modifiers", mods, "holdMs", 35, "delayAfterMs", ms))
+        }
         act["type"] := "macro"
         if (!act.Has("triggerMode") || (act["triggerMode"] != "once" && act["triggerMode"] != "while_held" && act["triggerMode"] != "toggle_loop" && act["triggerMode"] != "step_cycle"))
             act["triggerMode"] := "step_cycle"
         this._PersistAndSync()
+    }
+
+    _ClearSteps(mappingId) {
+        m := this.config.FindMappingById(mappingId)
+        if !(m is Map)
+            return
+        m["action"]["steps"] := []
+        this._PersistAndSync()
+    }
+
+    _StopActiveHook() {
+        if (this._activeHook) {
+            try this._activeHook.Stop()
+            this._activeHook := ""
+        }
+    }
+
+    _CaptureKeyboardTrigger(mappingId) {
+        if (mappingId = "")
+            return
+        this._StopActiveHook()
+        ih := InputHook("T6")
+        ih.VisibleNonText := false
+        ih.KeyOpt("{All}", "E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        this._activeHook := ih
+        ih.Start()
+        ih.Wait()
+        this._activeHook := ""
+
+        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
+            endMods := ih.EndMods
+            mods := []
+            if InStr(endMods, "^")
+                mods.Push("Ctrl")
+            if InStr(endMods, "+")
+                mods.Push("Shift")
+            if InStr(endMods, "!")
+                mods.Push("Alt")
+            if InStr(endMods, "#")
+                mods.Push("Win")
+            this.config.SetWidgetKeyboardTrigger(mappingId, ih.EndKey, mods)
+            this._PersistAndSync("widget", mappingId)
+        } else {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
+        }
+    }
+
+    _CaptureActionKey(mappingId) {
+        m := this.config.FindMappingById(mappingId)
+        if !(m is Map)
+            return
+        this._StopActiveHook()
+        ih := InputHook("T5")
+        ih.VisibleNonText := false
+        ih.KeyOpt("{All}", "E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        this._activeHook := ih
+        ih.Start()
+        ih.Wait()
+        this._activeHook := ""
+
+        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
+            m["action"]["key"] := ih.EndKey
+            this._PersistAndSync("widget", mappingId)
+        } else {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
+        }
+    }
+
+    _CaptureStepKey() {
+        this._StopActiveHook()
+        ih := InputHook("T5")
+        ih.VisibleNonText := false
+        ih.KeyOpt("{All}", "E")
+        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
+        this._activeHook := ih
+        ih.Start()
+        ih.Wait()
+        this._activeHook := ""
+
+        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "capturedStepKey", "key", ih.EndKey)))
+        } else {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
+        }
     }
 
     _MoveStep(mappingId, idx, dir) {
@@ -1311,6 +1530,7 @@ class WebMainWindow {
     }
 
     _OnExitApp() {
+        this._StopActiveHook()
         if (this._styleDlg)
             try this._styleDlg.Close()
         if (this._overridesDlg)

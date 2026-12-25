@@ -122,7 +122,7 @@
 
       <div class="qb-field qb-opacity">
         <span>Transp. Tela:</span>
-        <input id="sldWinOpacity" type="range" min="65" max="100" value="88" class="pxg-range" style="width:110px" oninput="onOpacityInput(this.value)" onchange="sendCmd('setWindowOpacity', { pct: Number(this.value) })" />
+        <input id="sldWinOpacity" type="range" min="65" max="100" value="88" class="pxg-range" style="width:110px" oninput="onOpacityInput(this.value)" onchange="sendCmd('setWindowOpacity', { opacity: Number(this.value) })" />
         <span id="lblWinOpacity" class="val-blue" style="width:36px; text-align:right">88%</span>
       </div>
     </div>
@@ -144,7 +144,7 @@
 
         <div id="treeContainer" class="tree-scroll"></div>
 
-        <div class="sidebar-hint">Arraste widgets p/ grupos • Duplo clique: exibir/ocultar</div>
+        <div class="sidebar-hint">Botão direito ou ⋮: opções • Arraste p/ grupos</div>
       </aside>
 
       <!-- PAINEL DIREITO CONTEXTUAL -->
@@ -158,6 +158,8 @@
       <span id="sbHint">Arraste widgets entre grupos • Duplo clique alterna na tela</span>
     </footer>
   </div>
+
+  <div id="ctxMenu" class="ctx-menu hidden"></div>
 
   <script src="app.js"></script>
 </body>

@@ -36,6 +36,17 @@ const MOUSE_BTNS = [
   ["WheelDown", "Scroll Baixo (WheelDown)"]
 ];
 
+const COMMON_KEYS = [
+  "", "Space", "Enter", "Escape", "Tab", "Backspace", "Delete",
+  "Up", "Down", "Left", "Right",
+  "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
+  "1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+  "w", "a", "s", "d", "q", "e", "r", "f", "z", "x", "c", "v",
+  "LShift", "LCtrl", "LAlt", "Numpad0", "Numpad1", "Numpad2", "Numpad3"
+];
+
+let newStepKind = "tap";
+
 function sendCmd(cmd, data = {}) {
   const payload = JSON.stringify({ cmd, ...data });
   try {
@@ -63,6 +74,18 @@ if (window.chrome && window.chrome.webview) {
       } else if (msg.type === "highlight") {
         const node = document.querySelector(`.tree-node[data-wid="${CSS.escape(msg.mappingId || "")}"]`);
         if (node) node.classList.toggle("pressed", !!msg.isDown);
+      } else if (msg.type === "capturedStepKey") {
+        const inp = document.getElementById("edtNewStepKey");
+        if (inp && msg.key) inp.value = msg.key;
+        const btn = document.getElementById("btnCapStepKey");
+        if (btn) { btn.disabled = false; btn.textContent = "Capturar"; }
+      } else if (msg.type === "captureDone") {
+        const b1 = document.getElementById("btnCapKbdTrig");
+        if (b1) { b1.disabled = false; b1.textContent = "Capturar"; }
+        const b2 = document.getElementById("btnCapActKey");
+        if (b2) { b2.disabled = false; b2.textContent = "Capturar"; }
+        const b3 = document.getElementById("btnCapStepKey");
+        if (b3) { b3.disabled = false; b3.textContent = "Capturar"; }
       }
     } catch (e) {
       console.error("State parse error:", e);
@@ -74,7 +97,120 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".menu-wrap")) {
     closeAllMenus();
   }
+  if (!e.target.closest("#ctxMenu") && !e.target.closest(".node-more-btn")) {
+    closeContextMenu();
+  }
 });
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeAllMenus();
+    closeContextMenu();
+  }
+});
+
+function closeContextMenu() {
+  const m = document.getElementById("ctxMenu");
+  if (m) m.classList.add("hidden");
+}
+
+function ctxRun(cmd, data = {}) {
+  closeContextMenu();
+  sendCmd(cmd, data);
+}
+
+function openContextMenu(evt, type, id) {
+  evt.preventDefault();
+  evt.stopPropagation();
+  closeAllMenus();
+
+  selectNode(type, id);
+
+  const menu = document.getElementById("ctxMenu");
+  if (!menu || !appState) return;
+
+  let html = "";
+  if (type === "group") {
+    const grp = (appState.groups || []).find(g => g.id === id);
+    if (!grp) return;
+    const hasCustomIcon = !!(grp.icon && grp.icon.trim());
+    html = `
+      <div class="ctx-header">Pasta: ${esc(grp.name)}</div>
+      <button class="ctx-item primary-act" onclick="ctxRun('toggleGroupVisible',{groupId:'${esc(grp.id)}'})">
+        <span>${grp.visible ? "Ocultar Grupo da Tela" : "Exibir Grupo na Tela"}</span>
+      </button>
+      <button class="ctx-item" onclick="ctxRun('soloGroup',{groupId:'${esc(grp.id)}'})">
+        <span>Exibir Somente Este Grupo</span>
+      </button>
+      <button class="ctx-item" onclick="ctxRun('setGroupHotkeys',{groupId:'${esc(grp.id)}', enabled:${grp.hotkeysEnabled ? 0 : 1}})">
+        <span>${grp.hotkeysEnabled ? "Desativar Hotkeys do Grupo" : "Ativar Hotkeys do Grupo"}</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="ctxRun('newWidgetInGroup',{groupId:'${esc(grp.id)}'})">
+        <span>+ Novo Widget neste Grupo</span>
+      </button>
+      <button class="ctx-item" onclick="ctxRun('pickGroupIcon',{groupId:'${esc(grp.id)}'})">
+        <span>Alterar Ícone do Grupo...</span>
+      </button>
+      ${hasCustomIcon ? `<button class="ctx-item" onclick="ctxRun('clearGroupIcon',{groupId:'${esc(grp.id)}'})"><span>Usar Ícone de Pasta Padrão</span></button>` : ""}
+      <button class="ctx-item" onclick="ctxRun('promptRenameGroup',{groupId:'${esc(grp.id)}'})">
+        <span>Renomear Grupo...</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item danger" onclick="ctxRun('deleteGroup',{groupId:'${esc(grp.id)}'})">
+        <span>Excluir Grupo</span>
+      </button>
+    `;
+  } else if (type === "widget") {
+    const w = (appState.mappings || []).find(m => m.id === id);
+    if (!w) return;
+    const hasCustomIcon = !!(w.widgetIcon && w.widgetIcon.trim());
+    const groups = appState.groups || [];
+    html = `
+      <div class="ctx-header">Widget: ${esc(w.name)}</div>
+      <button class="ctx-item primary-act" onclick="ctxRun('toggleWidgetVisible',{mappingId:'${esc(w.id)}'})">
+        <span>${w.isOpen ? "Ocultar Widget da Tela" : "Exibir Widget na Tela"}</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <div class="ctx-section-lbl">Mover para Grupo</div>
+      <div class="ctx-move-list">
+        <button class="ctx-item" onclick="ctxRun('moveWidgetToGroup',{mappingId:'${esc(w.id)}', groupId:''})">
+          <span>Sem Grupo</span>
+          ${!w.groupId ? '<span class="ctx-check">✓</span>' : ""}
+        </button>
+        ${groups.map(g => `
+          <button class="ctx-item" onclick="ctxRun('moveWidgetToGroup',{mappingId:'${esc(w.id)}', groupId:'${esc(g.id)}'})">
+            <span>${esc(g.name)}</span>
+            ${w.groupId === g.id ? '<span class="ctx-check">✓</span>' : ""}
+          </button>
+        `).join("")}
+      </div>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item" onclick="ctxRun('pickWidgetIcon',{mappingId:'${esc(w.id)}'})">
+        <span>Alterar Ícone do Widget...</span>
+      </button>
+      ${hasCustomIcon ? `<button class="ctx-item" onclick="ctxRun('clearWidgetIcon',{mappingId:'${esc(w.id)}'})"><span>Usar Ícone de Círculo Padrão</span></button>` : ""}
+      <button class="ctx-item" onclick="ctxRun('duplicateWidget',{mappingId:'${esc(w.id)}'})">
+        <span>Duplicar Widget</span>
+      </button>
+      <div class="ctx-sep"></div>
+      <button class="ctx-item danger" onclick="ctxRun('deleteWidget',{mappingId:'${esc(w.id)}'})">
+        <span>Excluir Widget</span>
+      </button>
+    `;
+  }
+
+  menu.innerHTML = html;
+  menu.classList.remove("hidden");
+
+  const rect = menu.getBoundingClientRect();
+  let x = evt.clientX;
+  let y = evt.clientY;
+  if (x + rect.width > window.innerWidth - 8) x = Math.max(8, window.innerWidth - rect.width - 8);
+  if (y + rect.height > window.innerHeight - 8) y = Math.max(8, window.innerHeight - rect.height - 8);
+  menu.style.left = x + "px";
+  menu.style.top = y + "px";
+}
 
 function closeAllMenus() {
   document.querySelectorAll(".menu-wrap.open").forEach(el => el.classList.remove("open"));
@@ -223,16 +359,21 @@ function renderSidebar() {
     const isSel = selectedType === "group" && selectedId === grp.id;
     const expanded = q ? true : !!grp.expanded;
 
+    const grpIconHtml = grp.iconUrl
+      ? `<img class="node-icon-img" src="${esc(grp.iconUrl)}" alt="" />`
+      : `<svg class="node-folder-svg ${grp.visible ? "vis" : ""}" viewBox="0 0 20 20" fill="currentColor"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h4.17a1.5 1.5 0 0 1 1.06.44l1.06 1.06H16.5A1.5 1.5 0 0 1 18 7v7.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 2 14.5v-9z"/></svg>`;
+
     html += `<div class="tree-group">
       <div class="tree-node ${isSel ? "selected" : ""}"
            onclick="selectNode('group','${esc(grp.id)}')"
            ondblclick="sendCmd('toggleGroupVisible',{groupId:'${esc(grp.id)}'})"
+           oncontextmenu="openContextMenu(event,'group','${esc(grp.id)}')"
            ondragover="onDropOver(event)"
            ondragleave="onDropLeave(event)"
            ondrop="onDropToGroup(event,'${esc(grp.id)}')">
         <div class="tree-node-left">
           <span class="tree-chevron" onclick="event.stopPropagation(); sendCmd('toggleGroupExpand',{groupId:'${esc(grp.id)}'})">${expanded ? "▾" : "▸"}</span>
-          <span class="node-dot ${grp.visible ? "vis" : ""}"></span>
+          ${grpIconHtml}
           <div class="node-texts">
             <div class="node-name">${esc(grp.name)}</div>
           </div>
@@ -240,6 +381,7 @@ function renderSidebar() {
         <div class="node-badges">
           ${grp.hotkeysEnabled === 0 ? '<span class="badge-hk-off">HK OFF</span>' : ""}
           <span class="badge-count">(${childWidgets.length})</span>
+          <button class="node-more-btn" title="Opções da pasta" onclick="openContextMenu(event,'group','${esc(grp.id)}')">⋮</button>
         </div>
       </div>`;
 
@@ -276,19 +418,24 @@ function renderSidebar() {
 
 function renderWidgetNode(w) {
   const isSel = selectedType === "widget" && selectedId === w.id;
+  const iconHtml = w.iconUrl
+    ? `<img class="node-icon-img" src="${esc(w.iconUrl)}" alt="" />`
+    : `<span class="node-dot ${w.isOpen ? "vis" : ""}"></span>`;
   return `<div class="tree-node ${isSel ? "selected" : ""}"
                data-wid="${esc(w.id)}"
                draggable="true"
                ondragstart="onDragStartWidget(event,'${esc(w.id)}')"
                onclick="selectNode('widget','${esc(w.id)}')"
-               ondblclick="sendCmd('toggleWidgetVisible',{mappingId:'${esc(w.id)}'})">
+               ondblclick="sendCmd('toggleWidgetVisible',{mappingId:'${esc(w.id)}'})"
+               oncontextmenu="openContextMenu(event,'widget','${esc(w.id)}')">
     <div class="tree-node-left">
-      <span class="node-dot ${w.isOpen ? "vis" : ""}"></span>
+      ${iconHtml}
       <div class="node-texts">
         <div class="node-name">${esc(w.name)}</div>
         <div class="node-sub">${esc(w.summary || "")}</div>
       </div>
     </div>
+    <button class="node-more-btn" title="Opções do widget" onclick="openContextMenu(event,'widget','${esc(w.id)}')">⋮</button>
   </div>`;
 }
 
@@ -371,7 +518,13 @@ function renderGroupInspector(el, grp) {
         <div class="form-row">
           <span class="form-label">Nome do Grupo:</span>
           <input id="edtGrpName" class="pxg-input form-grow" value="${esc(grp.name)}" />
-          <button class="btn-secondary" onclick="sendCmd('renameGroup',{groupId:'${esc(grp.id)}', name:document.getElementById('edtGrpName').value})">Renomear</button>
+          <button class="btn-secondary btn-sm" onclick="sendCmd('renameGroup',{groupId:'${esc(grp.id)}', name:document.getElementById('edtGrpName').value})">Renomear</button>
+        </div>
+        <div class="form-row">
+          <span class="form-label">Ícone na sidebar:</span>
+          <input class="pxg-input form-grow" readonly value="${esc(grp.icon || "(Pasta padrão)")}" />
+          <button class="btn-secondary btn-sm" onclick="sendCmd('pickGroupIcon',{groupId:'${esc(grp.id)}'})">Escolher...</button>
+          <button class="btn-secondary btn-sm" onclick="sendCmd('clearGroupIcon',{groupId:'${esc(grp.id)}'})">Padrão</button>
         </div>
       </div>
 
@@ -513,14 +666,16 @@ function renderWidgetTabBody(w, act, steps) {
           <span class="form-label" style="width:110px">Largura (px):</span>
           <input id="sldWidW" type="range" min="22" max="240" value="${ww}" class="pxg-range form-grow"
                  oninput="onDimSlide('w', this.value, ${lockR})" onchange="saveWidgetDisplay('${esc(w.id)}')" />
-          <span id="lblWidW" class="val-blue" style="width:44px; text-align:right">${ww}px</span>
+          <input id="edtWidW" type="number" min="22" max="240" value="${ww}" class="pxg-input" style="width:62px; text-align:center"
+                 onchange="onDimSlide('w', this.value, ${lockR}); saveWidgetDisplay('${esc(w.id)}')" />
         </div>
 
         <div class="form-row">
           <span class="form-label" style="width:110px">Altura (px):</span>
           <input id="sldWidH" type="range" min="22" max="240" value="${wh}" class="pxg-range form-grow"
                  oninput="onDimSlide('h', this.value, ${lockR})" onchange="saveWidgetDisplay('${esc(w.id)}')" />
-          <span id="lblWidH" class="val-blue" style="width:44px; text-align:right">${wh}px</span>
+          <input id="edtWidH" type="number" min="22" max="240" value="${wh}" class="pxg-input" style="width:62px; text-align:center"
+                 onchange="onDimSlide('h', this.value, ${lockR}); saveWidgetDisplay('${esc(w.id)}')" />
         </div>
 
         <div class="toggle-row">
@@ -538,7 +693,14 @@ function renderWidgetTabBody(w, act, steps) {
         <div class="form-row">
           <span class="form-label" style="width:110px">Texto interno:</span>
           <input id="edtWidText" class="pxg-input form-grow" value="${esc(act.circleText || "")}" placeholder="(Automático)" onblur="saveWidgetDisplay('${esc(w.id)}')" />
-          <button class="btn-primary" onclick="sendCmd('openWidgetStyle',{mappingId:'${esc(w.id)}'})">Cores, Foto e Estilo...</button>
+          <button class="btn-primary btn-sm" onclick="sendCmd('openWidgetStyle',{mappingId:'${esc(w.id)}'})">Cores, Foto e Estilo...</button>
+        </div>
+
+        <div class="form-row">
+          <span class="form-label" style="width:110px">Ícone na sidebar:</span>
+          <input class="pxg-input form-grow" readonly value="${esc(w.widgetIcon || "(Círculo padrão)")}" />
+          <button class="btn-secondary btn-sm" onclick="sendCmd('pickWidgetIcon',{mappingId:'${esc(w.id)}'})">Escolher...</button>
+          <button class="btn-secondary btn-sm" onclick="sendCmd('clearWidgetIcon',{mappingId:'${esc(w.id)}'})">Padrão</button>
         </div>
 
         <div class="form-row" style="padding-top:6px; border-top:1px solid var(--pxg-border-soft)">
@@ -568,6 +730,7 @@ function renderWidgetTabBody(w, act, steps) {
         <div class="form-row">
           <span class="form-label">Gatilho do Teclado:</span>
           <input id="edtKbdTrig" class="pxg-input form-grow" value="${esc(w.keyboardTrigger || "")}" placeholder="Ex: G, F8, Alt+Q (bloqueada na janela alvo)" />
+          <button id="btnCapKbdTrig" class="btn-primary btn-sm" onclick="startCapture(this,'captureKeyboardTrigger','${esc(w.id)}')">Capturar</button>
           <button class="btn-secondary btn-sm" onclick="sendCmd('setKeyboardTrigger',{mappingId:'${esc(w.id)}', trigger:document.getElementById('edtKbdTrig').value})">Aplicar</button>
           <button class="btn-danger btn-sm" onclick="sendCmd('setKeyboardTrigger',{mappingId:'${esc(w.id)}', trigger:''})">Limpar</button>
         </div>
@@ -588,6 +751,13 @@ function renderWidgetTabBody(w, act, steps) {
           <div class="form-row">
             <span class="form-label">Tecla:</span>
             <input id="edtActKey" class="pxg-input form-grow" value="${esc(act.key || "")}" placeholder="Ex: F1, Space, 1, Numpad1" onblur="saveWidgetAction('${esc(w.id)}')" />
+            <button id="btnCapActKey" class="btn-primary btn-sm" onclick="startCapture(this,'captureActionKey','${esc(w.id)}')">Capturar</button>
+            ${aType === "key" ? `
+              <select class="pxg-select" style="width:128px" onchange="if(this.value){document.getElementById('edtActKey').value=this.value; saveWidgetAction('${esc(w.id)}');}">
+                <option value="">Teclas comuns...</option>
+                ${COMMON_KEYS.filter(Boolean).map(k => `<option value="${k}" ${act.key === k ? "selected" : ""}>${k}</option>`).join("")}
+              </select>
+            ` : ""}
           </div>
           ${aType === "combo" ? `
             <div class="form-row">
@@ -673,20 +843,35 @@ function renderWidgetTabBody(w, act, steps) {
           <button class="btn-secondary btn-sm" onclick="sendCmd('moveStep',{mappingId:'${esc(w.id)}', index:selectedStepIdx, dir:-1})">Subir</button>
           <button class="btn-secondary btn-sm" onclick="sendCmd('moveStep',{mappingId:'${esc(w.id)}', index:selectedStepIdx, dir:1})">Descer</button>
           <button class="btn-danger btn-sm" onclick="sendCmd('removeStep',{mappingId:'${esc(w.id)}', index:selectedStepIdx})">Remover</button>
+          <button class="btn-danger btn-sm" onclick="sendCmd('clearSteps',{mappingId:'${esc(w.id)}'})">Limpar</button>
           <button class="btn-primary btn-sm" onclick="sendCmd('openStepStyle',{mappingId:'${esc(w.id)}', index:selectedStepIdx})">Estilo do Passo...</button>
           <button class="btn-secondary btn-sm" onclick="sendCmd('openStepOverrides',{mappingId:'${esc(w.id)}', index:selectedStepIdx})">Trocas de Botão...</button>
           <button class="btn-secondary btn-sm" onclick="sendCmd('bulkDelaySteps',{mappingId:'${esc(w.id)}'})">Trocar Todos ms...</button>
         </div>
 
         <div class="form-row" style="padding-top:8px; border-top:1px solid var(--pxg-border-soft)">
-          <input id="edtNewStepKey" class="pxg-input" style="width:120px" placeholder="Tecla (ex: F1)" />
-          <div class="mod-checks">
-            <label><input id="chkNewCtrl" type="checkbox" /> Ctrl</label>
-            <label><input id="chkNewShift" type="checkbox" /> Shift</label>
-            <label><input id="chkNewAlt" type="checkbox" /> Alt</label>
-          </div>
-          <span class="toggle-desc">Atraso (ms):</span>
-          <input id="edtNewStepMs" type="number" min="0" max="60000" value="100" class="pxg-input" style="width:70px" />
+          <select id="ddlNewStepKind" class="pxg-select" onchange="newStepKind=this.value; renderInspector()">
+            <option value="tap" ${newStepKind === "tap" ? "selected" : ""}>Clicar Tecla (Tap)</option>
+            <option value="wait" ${newStepKind === "wait" ? "selected" : ""}>Aguardar Tempo (ms)</option>
+            <option value="keydown" ${newStepKind === "keydown" ? "selected" : ""}>Segurar Tecla (Down)</option>
+            <option value="keyup" ${newStepKind === "keyup" ? "selected" : ""}>Soltar Tecla (Up)</option>
+            <option value="mouse" ${newStepKind === "mouse" ? "selected" : ""}>Clique de Mouse</option>
+          </select>
+          ${newStepKind === "mouse" ? `
+            <select id="ddlNewStepMouse" class="pxg-select">
+              ${MOUSE_BTNS.map(([c, l]) => `<option value="${c}">${l}</option>`).join("")}
+            </select>
+          ` : newStepKind !== "wait" ? `
+            <input id="edtNewStepKey" class="pxg-input" style="width:104px" placeholder="Tecla (ex: F1)" />
+            <button id="btnCapStepKey" class="btn-secondary btn-sm" onclick="startCapture(this,'captureStepKey','${esc(w.id)}')">Capturar</button>
+            <div class="mod-checks">
+              <label><input id="chkNewCtrl" type="checkbox" /> Ctrl</label>
+              <label><input id="chkNewShift" type="checkbox" /> Shift</label>
+              <label><input id="chkNewAlt" type="checkbox" /> Alt</label>
+            </div>
+          ` : ""}
+          <span class="toggle-desc">${newStepKind === "wait" ? "Duração (ms):" : "Atraso (ms):"}</span>
+          <input id="edtNewStepMs" type="number" min="0" max="60000" value="100" class="pxg-input" style="width:68px" />
           <button class="btn-primary btn-sm" onclick="addMacroStep('${esc(w.id)}')">+ Adicionar Passo</button>
         </div>
       </div>
@@ -717,7 +902,14 @@ function renderWidgetTabBody(w, act, steps) {
           <span class="form-label">Duração do Fade (ms):</span>
           <input id="edtFadeMs" type="number" min="50" max="3000" value="${act.fadeDurationMs ?? 300}" class="pxg-input" style="width:90px; text-align:center" onchange="saveWidgetCooldown('${esc(w.id)}')" />
         </div>
-        <div style="padding-top:6px">
+        <div class="cd-desc-box">
+          ${(act.cooldownDisplayMode || "always") === "only_when_ready"
+            ? "O widget só aparece na tela quando o temporizador está zerado (pronto). Ao acionar, some imediatamente e volta em fade quando o tempo acaba."
+            : (act.cooldownDisplayMode === "fade_in_during_cd"
+              ? "Ao acionar, o widget some e vai reaparecendo gradualmente em fade enquanto o cooldown carrega, exibindo também a contagem regressiva de segundos."
+              : "O widget permanece sempre visível na tela e mostra a contagem regressiva com arco/barra de recarga durante o cooldown.")}
+        </div>
+        <div style="padding-top:4px">
           <button class="btn-primary" onclick="sendCmd('testCooldownFade',{mappingId:'${esc(w.id)}'})">▶ Testar Temporizador / Fade na Tela</button>
         </div>
       </div>
@@ -755,14 +947,26 @@ function renderWidgetTabBody(w, act, steps) {
 }
 
 function onDimSlide(axis, val, lockR) {
+  const num = Math.max(22, Math.min(240, Number(val || 50)));
   const locked = document.getElementById("swLockRatio")?.classList.contains("on") ?? lockR;
-  document.getElementById(axis === "w" ? "lblWidW" : "lblWidH").textContent = val + "px";
+  const sldA = document.getElementById(axis === "w" ? "sldWidW" : "sldWidH");
+  const edtA = document.getElementById(axis === "w" ? "edtWidW" : "edtWidH");
+  if (sldA) sldA.value = num;
+  if (edtA) edtA.value = num;
   if (locked) {
-    const otherSld = document.getElementById(axis === "w" ? "sldWidH" : "sldWidW");
-    const otherLbl = document.getElementById(axis === "w" ? "lblWidH" : "lblWidW");
-    if (otherSld) otherSld.value = val;
-    if (otherLbl) otherLbl.textContent = val + "px";
+    const sldB = document.getElementById(axis === "w" ? "sldWidH" : "sldWidW");
+    const edtB = document.getElementById(axis === "w" ? "edtWidH" : "edtWidW");
+    if (sldB) sldB.value = num;
+    if (edtB) edtB.value = num;
   }
+}
+
+function startCapture(btn, cmd, mappingId) {
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Aperte a tecla...";
+  }
+  sendCmd(cmd, { mappingId });
 }
 
 function saveWidgetDisplay(mappingId, overrides = {}) {
@@ -799,6 +1003,17 @@ function saveWidgetAction(mappingId) {
 }
 
 function addMacroStep(mappingId) {
+  const kind = document.getElementById("ddlNewStepKind")?.value || newStepKind || "tap";
+  const delayAfterMs = Number(document.getElementById("edtNewStepMs")?.value || 100);
+  if (kind === "wait") {
+    sendCmd("addMacroStep", { mappingId, kind: "wait", delayAfterMs });
+    return;
+  }
+  if (kind === "mouse") {
+    const mouseButton = document.getElementById("ddlNewStepMouse")?.value || "LButton";
+    sendCmd("addMacroStep", { mappingId, kind: "mouse", mouseButton, delayAfterMs });
+    return;
+  }
   const key = (document.getElementById("edtNewStepKey")?.value || "").trim();
   if (!key) return;
   const mods = [];
@@ -807,9 +1022,10 @@ function addMacroStep(mappingId) {
   if (document.getElementById("chkNewAlt")?.checked) mods.push("Alt");
   sendCmd("addMacroStep", {
     mappingId,
+    kind,
     key,
     modifiers: mods,
-    delayAfterMs: Number(document.getElementById("edtNewStepMs")?.value || 100)
+    delayAfterMs
   });
 }
 
