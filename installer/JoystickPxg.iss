@@ -11,28 +11,27 @@
 ; =============================================================================
 
 #ifndef AppVersion
-  #define AppVersion "1.1.2-beta-novo-layout"
+  #define AppVersion "1.2.0"
 #endif
 
-#define AppName "JoystickPxg Beta Novo Layout"
-#define AppDirName "JoystickPxg-Beta-NovoLayout"
+#define AppName "JoystickPxg"
 #define AppPublisher "Jeypow"
 #define AppURL "https://github.com/Jeypow/JoystickPxg"
 #define AppMainFile "JoystickPxg.ahk"
 
 [Setup]
-AppId={{C3E91A42-5D87-4F12-B8C3-7A14E29B6D55}
+AppId={{8F6C2B74-9B31-4E5B-9A40-4F92D3A0E711}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} "v{#AppVersion}"
-VersionInfoVersion=1.1.2.0
+VersionInfoVersion=1.2.0.0
 VersionInfoDescription={#AppName} "v{#AppVersion}" Setup
 VersionInfoProductName={#AppName} "v{#AppVersion}"
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}/issues
 AppUpdatesURL={#AppURL}/releases
-DefaultDirName={localappdata}\{#AppDirName}
+DefaultDirName={localappdata}\{#AppName}
 DefaultGroupName={#AppName}
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes

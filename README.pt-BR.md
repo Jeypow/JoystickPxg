@@ -160,9 +160,9 @@ O JoystickPxg separa o **motor do programa** (`JoystickPxg.ahk`, `src/`, `versio
 
 ## Tecnologias Utilizadas
 
-- **Linguagem / Runtime:** [AutoHotkey v2.0+](https://www.autohotkey.com/) (AHK v2 puro, sem dependências externas nem compilação obrigatória)
+- **Linguagem / Runtime:** [AutoHotkey v2.0+](https://www.autohotkey.com/)
+- **Janela Principal Moderna:** **Microsoft Edge WebView2** embutido via [`WebViewToo`](src/lib/WebViewToo/WebViewToo.ahk) (MIT) com interface HTML/CSS/JS 100% offline (`src/ui/web/`), alternância acessível de tema Escuro/Claro e fallback automático para a janela Win32 clássica (`MainWindow.ahk`)
 - **Gráficos e Overlays Transparentes:** Windows **GDI+** (`gdiplus.dll`) com `CreateDIBSection` (`PixelFormat32bppPARGB`) e **`UpdateLayeredWindow`** (`user32.dll`)
-- **UI e Controles Nativos:** Win32 `TreeView` (`SysTreeView32`) com `ImageList` GDI+ (`comctl32.dll`), drag-and-drop Win32 (`TVN_BEGINDRAG` / `TVM_HITTEST`), `Tab3`, `WinSetTransparent`, `uxtheme.dll` e `comdlg32.dll`
 - **APIs de Entrada e Hardware:** Win32 **Raw Input HID**, **XInput** (`XInputGetStateEx`), **WinMM** e **Keyboard Hook** nativo do AHK (`Hotkey` passthrough)
 - **Persistência:** parser/serializer **JSON** UTF-8 em AHK v2 puro (`src/utils/Json.ahk`), salvando perfis em `profiles/*.json` e preferências locais em `settings.json`
 
