@@ -44,14 +44,25 @@ features:
 ---
 
 <div class="cookbook-banner">
-  <h3>O JoystickPxg real em funcionamento</h3>
-  <p>À esquerda, a <strong>Central Unificada estilo WeakAuras (v1.1.0)</strong> com grupos, busca, perfil e edição em tempo real. À direita, os <strong>widgets reais transparentes flutuando sobre o jogo</strong> — com o círculo ativo (<code>3</code>) ampliado em verde e botões circulares com fotos:</p>
+  <h3>O JoystickPxg v1.2.0 real em funcionamento (Modo Escuro &amp; Modo Claro)</h3>
+  <p>Interface moderna em <strong>WebView2</strong> inspirada no PokeXGames com alternância de <strong>Tema Escuro e Tema Claro acessível</strong>, menu de contexto nas pastas/widgets e <strong>widgets reais transparentes flutuando sobre o jogo</strong>:</p>
 </div>
 
 <div class="shot-showcase">
   <figure class="shot-card">
-    <img src="/screenshots/01-grupo-geral.png" alt="Janela principal do JoystickPxg v1.1.0 com grupos e inspetor lateral" />
-    <figcaption>Central Unificada — Grupos à esquerda, propriedades em tempo real à direita</figcaption>
+    <img src="/screenshots/01-grupo-geral.png" alt="Janela principal do JoystickPxg v1.2.0 em Modo Escuro" />
+    <figcaption>Modo Escuro (padrão) — Grupos à esquerda, propriedades em tempo real à direita</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/01-grupo-geral-claro.png" alt="Janela principal do JoystickPxg v1.2.0 em Modo Claro acessível" />
+    <figcaption>Modo Claro (acessibilidade) — Alto contraste em 1 clique salvo automaticamente</figcaption>
+  </figure>
+</div>
+
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/05-widget-macro-passos.png" alt="Aba Macro e Passos do JoystickPxg v1.2.0" />
+    <figcaption>Editor de Macro / Rotações com estilo por passo, cooldown e trocas de botão</figcaption>
   </figure>
   <figure class="shot-card">
     <img src="/screenshots/13-hud-widgets-ao-vivo.png" alt="Widgets reais transparentes do JoystickPxg rodando sobre o jogo" />

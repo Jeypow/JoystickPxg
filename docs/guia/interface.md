@@ -4,9 +4,20 @@ A janela principal do **JoystickPxg** segue um layout **split-view inspirado no 
 
 <InterfaceTour />
 
-### Tela Real do JoystickPxg v1.1.0
+### Tela Real do JoystickPxg v1.2.0 (Modo Escuro e Modo Claro)
 
-![Janela Principal do JoystickPxg v1.1.0](/screenshots/01-grupo-geral.png)
+A interface moderna em **WebView2** conta com alternância instantânea entre **Tema Escuro** e **Tema Claro de alto contraste** pelo botão **`☀ Claro` / `☾ Escuro`** na barra de título (salvo automaticamente em `settings.json`).
+
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/01-grupo-geral.png" alt="Janela Principal do JoystickPxg v1.2.0 em Modo Escuro" />
+    <figcaption>Modo Escuro — Paleta inspirada no PokeXGames</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/01-grupo-geral-claro.png" alt="Janela Principal do JoystickPxg v1.2.0 em Modo Claro" />
+    <figcaption>Modo Claro — Alto contraste para acessibilidade</figcaption>
+  </figure>
+</div>
 
 ## Visão Geral das 4 Áreas da Tela
 
@@ -81,7 +92,18 @@ A janela principal do **JoystickPxg** segue um layout **split-view inspirado no 
   - **Clique simples:** abre as opções daquele grupo ou widget no painel direito.
   - **Duplo clique:** alterna mostrar/ocultar na tela.
   - **Arrastar e soltar:** mova qualquer widget para dentro de um grupo, entre grupos ou para `Sem Grupo`.
-  - **Clique direito:** menu de contexto com atalhos rápidos (exibir/ocultar, ativar/desativar hotkeys do grupo, trocar ícone, duplicar, excluir).
+  - **Clique direito (ou botão `⋮`):** abre o menu de contexto completo para pastas e widgets (exibir/ocultar, exibir somente este grupo, ativar/desativar hotkeys do grupo, mover para grupo, trocar ícone, renomear, duplicar ou excluir).
+
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/14-menu-contexto.png" alt="Menu de contexto nas pastas e widgets em Modo Escuro" />
+    <figcaption>Menu de contexto (botão direito ou ⋮) — Modo Escuro</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/14-menu-contexto-claro.png" alt="Menu de contexto nas pastas e widgets em Modo Claro" />
+    <figcaption>Menu de contexto (botão direito ou ⋮) — Modo Claro</figcaption>
+  </figure>
+</div>
 
 ---
 
@@ -94,4 +116,13 @@ O painel direito muda automaticamente conforme o que você selecionou na árvore
 
 Todas as alterações aplicadas no painel atualizam os widgets abertos na tela **em tempo real**.
 
-![Aba Geral do Widget no Painel Inspetor](/screenshots/07-widget-geral.png)
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/07-widget-geral.png" alt="Aba Geral do Widget em Modo Escuro" />
+    <figcaption>Aba Geral do Widget — Modo Escuro</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/07-widget-geral-claro.png" alt="Aba Geral do Widget em Modo Claro" />
+    <figcaption>Aba Geral do Widget — Modo Claro</figcaption>
+  </figure>
+</div>
