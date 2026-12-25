@@ -1,6 +1,6 @@
 # Download do JoystickPxg
 
-Baixe a versão mais recente do **JoystickPxg** (`v1.1.1`) para Windows 10 e Windows 11.
+Baixe a versão mais recente do **JoystickPxg** (`v1.2.0`) para Windows 10 e Windows 11.
 
 ::: warning Pré-requisito obrigatório (antes de abrir o JoystickPxg)
 O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o AutoHotkey v2 instalado, instale-o primeiro (leva menos de 30 segundos):
@@ -13,16 +13,16 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
 
 ---
 
-## Escolha como baixar (v1.1.1)
+## Escolha como baixar (v1.2.0)
 
 <div class="dl-grid">
   <div class="dl-card dl-card-featured">
     <span class="cookbook-step">Recomendado</span>
     <h3>Instalador Windows (.exe)</h3>
     <p>Instala automaticamente em <code>%LOCALAPPDATA%\JoystickPxg</code> sem pedir senha de administrador, cria atalhos com o ícone oficial e preserva seus perfis e imagens em atualizações futuras.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.1.1.exe</code> • ~1,9 MB</div>
-    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.1.1.exe" download>
-      Baixar Instalador v1.1.1 (.exe)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.2.0.exe</code> • ~2,2 MB</div>
+    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.2.0.exe" download>
+      Baixar Instalador v1.2.0 (.exe)
     </a>
   </div>
 
@@ -30,9 +30,9 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
     <span class="cookbook-step">Portátil</span>
     <h3>Pacote Portátil (.zip)</h3>
     <p>Não precisa instalar: basta extrair o ZIP em qualquer pasta do computador (ex.: <code>Documentos\JoystickPxg</code>) e dar duplo clique em <code>JoystickPxg.ahk</code>.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.1.1-portable.zip</code> • ~157 KB</div>
-    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.1.1-portable.zip" download>
-      Baixar Portátil v1.1.1 (.zip)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.2.0-portable.zip</code> • ~390 KB</div>
+    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.2.0-portable.zip" download>
+      Baixar Portátil v1.2.0 (.zip)
     </a>
   </div>
 </div>
@@ -48,8 +48,8 @@ Se você recebeu este link de um amigo, siga exatamente esta ordem:
 2. Execute o arquivo `ahk-v2.exe` e clique em **Install** (pode manter todas as opções padrão).
 
 ### Passo 2 — Instalar o JoystickPxg
-1. Clique em **Baixar Instalador v1.1.1 (.exe)** acima.
-2. Execute o `JoystickPxg-Setup-v1.1.1.exe`.
+1. Clique em **Baixar Instalador v1.2.0 (.exe)** acima.
+2. Execute o `JoystickPxg-Setup-v1.2.0.exe`.
 3. Se o **Windows SmartScreen** exibir o aviso *"O Windows protegeu o computador"* (normal em programas independentes sem assinatura paga), clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Avance até concluir — marque **Criar atalho na Área de Trabalho** se quiser acesso rápido.
 
@@ -68,11 +68,11 @@ Depois de instalado, você **não precisa baixar o instalador toda vez** que sai
 
 ---
 
-## Novidades da versão v1.1.1
+## Novidades da versão v1.2.0
 
-- **Ícone oficial em 2 cores** aplicado na janela principal, em todos os diálogos, na bandeja do Windows, nos atalhos e no instalador Inno Setup (com artes próprias do assistente).
-- **Perfis completos com posições na tela (`widgetPositions`):** copiar ou exportar um perfil mantém exatamente onde cada widget estava posicionado.
-- **Menu `Perfis → Exportar / Importar`:** compartilhe seu setup pronto em 1 arquivo `.json` com caminhos portáteis de `assets/`.
-- **Correção visual nas abas** `Posição & Grid` e `Temporizador & Fade`.
+- **Nova interface moderna em WebView2 (`WebViewToo`):** layout inspirado no PokeXGames (pós-2022) rodando 100% offline dentro do AutoHotkey v2, com fallback automático para a janela clássica caso o WebView2 não esteja disponível.
+- **Acessibilidade — Tema Escuro e Claro:** botão de alternância rápida (`☀ Claro` / `☾ Escuro`) na barra de título, com alto contraste e preferência salva automaticamente em `settings.json`.
+- **Menu de contexto nas pastas e widgets:** clique com o botão direito (ou no botão `⋮`) em qualquer grupo ou widget para exibir/ocultar, ativar/desativar hotkeys, mover entre grupos, trocar ícones, renomear, duplicar ou excluir.
+- **Captura direta de teclas no inspetor:** botões **Capturar** para gatilhos do teclado, teclas de ação e passos de macro (incluindo `Tap`, `Aguardar ms`, `Down`, `Up` e `Clique de Mouse`).
 
-> Código-fonte completo da tag `v1.1.1`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.1.1.zip)
+> Código-fonte completo da tag `v1.2.0`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.2.0.zip)
