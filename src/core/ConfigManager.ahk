@@ -42,6 +42,7 @@ class ConfigManager {
             "rotationLocked", 0,
             "gridSize", 20,
             "mainWindowOpacity", 88,
+            "uiTheme", "dark",
             "checkUpdatesOnStartup", 1
         )
         if FileExist(this.settingsPath) {
@@ -654,6 +655,18 @@ class ConfigManager {
         this.settings["mainWindowOpacity"] := Max(65, Min(100, Integer(pct)))
         this.SaveSettings()
         return this.settings["mainWindowOpacity"]
+    }
+
+    GetUiTheme() {
+        t := StrLower(Trim(String(this.settings.Get("uiTheme", "dark"))))
+        return (t = "light") ? "light" : "dark"
+    }
+
+    SetUiTheme(theme) {
+        t := (StrLower(Trim(String(theme))) = "light") ? "light" : "dark"
+        this.settings["uiTheme"] := t
+        this.SaveSettings()
+        return t
     }
 
     ListRotationLayouts() {

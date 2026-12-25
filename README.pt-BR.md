@@ -160,9 +160,9 @@ O JoystickPxg separa o **motor do programa** (`JoystickPxg.ahk`, `src/`, `versio
 
 ## Tecnologias Utilizadas
 
-- **Linguagem / Runtime:** [AutoHotkey v2.0+](https://www.autohotkey.com/) (AHK v2 puro, sem dependências externas nem compilação obrigatória)
+- **Linguagem / Runtime:** [AutoHotkey v2.0+](https://www.autohotkey.com/)
+- **Janela Principal Moderna:** **Microsoft Edge WebView2** embutido via [`WebViewToo`](src/lib/WebViewToo/WebViewToo.ahk) (MIT) com interface HTML/CSS/JS 100% offline (`src/ui/web/`), alternância acessível de tema Escuro/Claro e fallback automático para a janela Win32 clássica (`MainWindow.ahk`)
 - **Gráficos e Overlays Transparentes:** Windows **GDI+** (`gdiplus.dll`) com `CreateDIBSection` (`PixelFormat32bppPARGB`) e **`UpdateLayeredWindow`** (`user32.dll`)
-- **UI e Controles Nativos:** Win32 `TreeView` (`SysTreeView32`) com `ImageList` GDI+ (`comctl32.dll`), drag-and-drop Win32 (`TVN_BEGINDRAG` / `TVM_HITTEST`), `Tab3`, `WinSetTransparent`, `uxtheme.dll` e `comdlg32.dll`
 - **APIs de Entrada e Hardware:** Win32 **Raw Input HID**, **XInput** (`XInputGetStateEx`), **WinMM** e **Keyboard Hook** nativo do AHK (`Hotkey` passthrough)
 - **Persistência:** parser/serializer **JSON** UTF-8 em AHK v2 puro (`src/utils/Json.ahk`), salvando perfis em `profiles/*.json` e preferências locais em `settings.json`
 
@@ -218,11 +218,15 @@ JoystickPxg/
 │   │   ├── UpdateManager.ahk            # Verificador no GitHub e atualizador seguro in-place
 │   │   ├── ActionExecutor.ahk           # Executor não-bloqueante, step_cycle, overrides e cooldowns
 │   │   └── InputManager.ahk             # Orquestrador unificado de entradas e Modo Detectar
+│   ├── lib/
+│   │   └── WebViewToo/                  # Wrapper Microsoft Edge WebView2 embutido para AutoHotkey v2
 │   └── ui/
-│       ├── ThemeHelper.ahk              # Tema de 3 cores, transparência da janela e ícones GDI+
-│       ├── SidebarTree.ahk              # Árvore estilo WeakAuras (grupos, busca e drag-and-drop)
-│       ├── InspectorPanel.ahk           # Painel direito contextual com abas (Grupo e Widget)
-│       ├── MainWindow.ahk               # Janela principal unificada split-view, barra superior e tray
+│       ├── ThemeHelper.ahk              # Ícone do app, transparência da janela e ícones GDI+
+│       ├── SidebarTree.ahk              # Árvore Win32 clássica (fallback e testes)
+│       ├── InspectorPanel.ahk           # Inspetor Win32 clássico (fallback e testes)
+│       ├── MainWindow.ahk               # Janela Win32 clássica (fallback automático caso WebView2 indisponível)
+│       ├── WebMainWindow.ahk            # Janela principal moderna em WebView2 com ponte JSON bidirecional
+│       ├── web/                         # Interface HTML/CSS/JS offline inspirada no PokeXGames (index.html, app.css, app.js)
 │       ├── DetectDialog.ahk             # Assistente de detecção de botões com calibração de repouso
 │       ├── ActionEditor.ahk             # Editor auxiliar de ações (usado nas trocas de botão)
 │       ├── StepOverridesDialog.ahk      # Configurador de trocas dinâmicas de botão por passo

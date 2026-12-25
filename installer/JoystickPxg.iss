@@ -11,7 +11,7 @@
 ; =============================================================================
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.2.0"
 #endif
 
 #define AppName "JoystickPxg"
@@ -24,6 +24,7 @@ AppId={{8F6C2B74-9B31-4E5B-9A40-4F92D3A0E711}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} "v{#AppVersion}"
+VersionInfoVersion=1.2.0.0
 VersionInfoDescription={#AppName} "v{#AppVersion}" Setup
 VersionInfoProductName={#AppName} "v{#AppVersion}"
 AppPublisher={#AppPublisher}

@@ -25,9 +25,11 @@ Persistent()
 #Include "src\ui\RotationWindow.ahk"
 #Include "src\ui\WidgetPacksDialog.ahk"
 #Include "src\ui\RotationManager.ahk"
+#Include "src\lib\WebViewToo\WebViewToo.ahk"
 #Include "src\ui\SidebarTree.ahk"
 #Include "src\ui\InspectorPanel.ahk"
 #Include "src\ui\MainWindow.ahk"
+#Include "src\ui\WebMainWindow.ahk"
 
 ; Melhora resposta em segundo plano enquanto jogos estão rodando
 try ProcessSetPriority("AboveNormal")
@@ -38,7 +40,12 @@ if FileExist(A_ScriptDir "\src\assets\app_icon.ico")
 
 global gConfig := ConfigManager(A_ScriptDir)
 global gExecutor := ActionExecutor()
-global gMainWin := MainWindow(gConfig, gExecutor)
+global gMainWin := ""
+try {
+    gMainWin := WebMainWindow(gConfig, gExecutor)
+} catch {
+    gMainWin := MainWindow(gConfig, gExecutor)
+}
 global gInputMgr := InputManager(gMainWin.gui.Hwnd, gConfig, gExecutor)
 
 gMainWin.AttachInputManager(gInputMgr)
