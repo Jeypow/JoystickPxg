@@ -11,7 +11,16 @@ Cada widget no JoystickPxg é renderizado com **transparência real por pixel** 
 
 ## Aba `Exibição` — Propriedades do Widget
 
-![Aba Exibição — Forma, Orientação, Largura, Altura, Transparência e Posição](/screenshots/03-widget-exibicao.png)
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/03-widget-exibicao.png" alt="Aba Exibição — Modo Escuro" />
+    <figcaption>Aba Exibição — Modo Escuro</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/03-widget-exibicao-claro.png" alt="Aba Exibição — Modo Claro" />
+    <figcaption>Aba Exibição — Modo Claro</figcaption>
+  </figure>
+</div>
 
 Ao selecionar um widget na barra lateral e abrir a aba **`Exibição`**:
 

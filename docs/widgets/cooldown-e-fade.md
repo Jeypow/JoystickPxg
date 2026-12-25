@@ -15,7 +15,16 @@ Em ambos os casos, basta informar o número e escolher a unidade (**`seg`** ou *
 
 ## Os 3 Modos de Exibição e Fade
 
-![Aba Temporizador e Fade — Cooldown, Modo de Exibição, Duração do Fade e Teste na Tela](/screenshots/06-widget-temporizador-fade.png)
+<div class="shot-showcase">
+  <figure class="shot-card">
+    <img src="/screenshots/06-widget-temporizador-fade.png" alt="Aba Temporizador e Fade — Modo Escuro" />
+    <figcaption>Aba Temporizador &amp; Fade — Modo Escuro</figcaption>
+  </figure>
+  <figure class="shot-card">
+    <img src="/screenshots/06-widget-temporizador-fade-claro.png" alt="Aba Temporizador e Fade — Modo Claro" />
+    <figcaption>Aba Temporizador &amp; Fade — Modo Claro</figcaption>
+  </figure>
+</div>
 
 Na aba **`Temporizador & Fade`**, escolha como o widget deve se comportar na tela durante a recarga:
 
