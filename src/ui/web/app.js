@@ -276,8 +276,33 @@ function esc(str) {
     .replace(/"/g, "&quot;");
 }
 
+function applyTheme(theme) {
+  const t = theme === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  const icon = document.getElementById("themeIcon");
+  const lbl = document.getElementById("themeLabel");
+  if (icon && lbl) {
+    if (t === "light") {
+      icon.textContent = "☾";
+      lbl.textContent = "Escuro";
+    } else {
+      icon.textContent = "☀";
+      lbl.textContent = "Claro";
+    }
+  }
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+  const next = cur === "light" ? "dark" : "light";
+  applyTheme(next);
+  if (appState) appState.uiTheme = next;
+  sendCmd("setUiTheme", { theme: next });
+}
+
 function renderAll() {
   if (!appState) return;
+  applyTheme(appState.uiTheme || "dark");
   renderTopBars();
   renderSidebar();
   renderInspector();
@@ -332,7 +357,7 @@ function renderTopBars() {
   document.getElementById("sbProfile").innerHTML =
     `Perfil: <strong>${esc(s.currentProfile)}</strong> (${(s.groups || []).length} grupos, ${(s.mappings || []).length} widgets)`;
   document.getElementById("sbDevices").innerHTML =
-    `Dispositivos detectados: <strong style="color:${s.deviceCount > 0 ? '#22c55e' : '#9ca3af'}">${s.deviceCount || 0}</strong>`;
+    `Dispositivos detectados: <strong style="color:${s.deviceCount > 0 ? 'var(--pxg-green)' : 'var(--pxg-muted)'}">${s.deviceCount || 0}</strong>`;
 }
 
 function renderSidebar() {

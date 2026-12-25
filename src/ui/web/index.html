@@ -69,6 +69,11 @@
       </div>
 
       <div class="win-controls">
+        <button id="btnThemeToggle" class="theme-toggle-btn" title="Alternar entre tema Escuro e Claro (Acessibilidade)" onclick="toggleTheme()">
+          <span id="themeIcon" class="theme-icon">☀</span>
+          <span id="themeLabel">Claro</span>
+        </button>
+        <div class="win-sep"></div>
         <button class="win-btn" title="Minimizar" onclick="sendCmd('winMinimize')">—</button>
         <button class="win-btn" title="Maximizar / Restaurar" onclick="sendCmd('winMaximize')">□</button>
         <button class="win-btn close" title="Fechar" onclick="sendCmd('winClose')">✕</button>

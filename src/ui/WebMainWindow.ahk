@@ -112,8 +112,9 @@ class WebMainWindow {
         g.OnEvent("Close", (*) => this._OnExitApp())
         ThemeHelper.ApplyAppIcon(g)
 
-        ; Aparência nativa sem menus/status do navegador e fundo escuro imediato
-        try g.Control.DefaultBackgroundColor := "161717"
+        ; Aparência nativa sem menus/status do navegador e fundo imediato conforme tema
+        initBg := (this.config.GetUiTheme() = "light") ? "F4F6F9" : "161717"
+        try g.Control.DefaultBackgroundColor := initBg
         try g.Control.AreDefaultContextMenusEnabled := false
         try g.Control.IsStatusBarEnabled := false
         try g.Control.IsZoomControlEnabled := false
@@ -288,6 +289,7 @@ class WebMainWindow {
             "sendMode", this.config.settings.Get("sendMode", "Event"),
             "deadzonePercent", Integer(this.config.settings.Get("deadzonePercent", 35)),
             "mainWindowOpacity", this.config.GetMainWindowOpacity(),
+            "uiTheme", this.config.GetUiTheme(),
             "gridEnabled", (this.rotationMgr && this.rotationMgr.IsGridEnabled()) ? 1 : 0,
             "locked", (this.rotationMgr && this.rotationMgr.IsLocked()) ? 1 : 0,
             "checkUpdatesOnStartup", this.config.settings.Get("checkUpdatesOnStartup", 1) ? 1 : 0,
@@ -414,6 +416,11 @@ class WebMainWindow {
                 rawOp := data.Has("opacity") ? data["opacity"] : data.Get("pct", 88)
                 val := this.config.SetMainWindowOpacity(Integer(rawOp))
                 ThemeHelper.SetWindowOpacity(this.gui, val)
+
+            case "setUiTheme":
+                t := this.config.SetUiTheme(data.Get("theme", "dark"))
+                try this.gui.Control.DefaultBackgroundColor := (t = "light") ? "F4F6F9" : "161717"
+                this._PushState()
 
             case "selectProfile":
                 this._SwitchProfile(data.Get("name", ""))
