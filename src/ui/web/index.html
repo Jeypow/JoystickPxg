@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JoystickPxg</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA DE TÍTULO PXG -->
+    <header class="titlebar">
+      <div class="title-left">
+        <svg class="app-logo" viewBox="0 0 256 256" fill="none">
+          <rect x="12" y="12" width="232" height="232" rx="54" fill="#16A34A"/>
+          <path d="M72 86 C72 78 79 74 90 74 C101 74 107 78 111 84 H194 C207 84 216 93 216 106 V148 C216 161 207 170 194 170 H108 C101 170 96 173 91 180 L82 191 C75 199 63 202 53 197 C43 192 39 181 41 169 L48 122 C51 102 59 90 72 86 Z" fill="#FFFFFF"/>
+          <rect x="75" y="103" width="14" height="42" rx="3.5" fill="#16A34A"/>
+          <rect x="61" y="117" width="42" height="14" rx="3.5" fill="#16A34A"/>
+          <rect x="126" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+          <rect x="154" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+          <rect x="182" y="100" width="22" height="22" rx="4" fill="#16A34A"/>
+          <rect x="126" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+          <rect x="154" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+          <rect x="182" y="128" width="22" height="22" rx="4" fill="#16A34A"/>
+        </svg>
+        <span class="app-title">JoystickPxg</span>
+        <span id="lblVersion" class="app-ver">v1.1.1</span>
+
+        <nav class="menubar" id="menubar">
+          <div class="menu-wrap" data-menu="widgets">
+            <button class="menu-trigger" onclick="toggleMenu('widgets')">Widgets ▾</button>
+            <div class="menu-dropdown">
+              <button class="menu-item" onclick="menuAction('createWidget')">+ Novo Widget</button>
+              <button class="menu-item" onclick="menuAction('openAllWidgets')">Abrir todos os widgets</button>
+              <button class="menu-item" onclick="menuAction('closeAllWidgets')">Fechar todos os widgets</button>
+              <div class="menu-sep"></div>
+              <button class="menu-item" onclick="menuAction('openPacks')">Pacotes de Widgets...</button>
+              <button class="menu-item" onclick="menuAction('alignAllGrid')">Alinhar todos ao Grid</button>
+              <button class="menu-item" onclick="menuAction('saveLayout')">Salvar layout atual...</button>
+              <div class="menu-sep"></div>
+              <button class="menu-item" onclick="menuAction('toggleLock')">Travar / Destravar widgets</button>
+            </div>
+          </div>
+
+          <div class="menu-wrap" data-menu="perfis">
+            <button class="menu-trigger" onclick="toggleMenu('perfis')">Perfis ▾</button>
+            <div class="menu-dropdown">
+              <button class="menu-item" onclick="menuAction('exportProfile')">Exportar perfil atual...</button>
+              <button class="menu-item" onclick="menuAction('importProfile')">Importar perfil...</button>
+              <div class="menu-sep"></div>
+              <button class="menu-item" onclick="menuAction('newProfile')">Novo perfil...</button>
+              <button class="menu-item" onclick="menuAction('deleteProfile')">Excluir perfil atual</button>
+            </div>
+          </div>
+
+          <div class="menu-wrap" data-menu="updates">
+            <button class="menu-trigger" onclick="toggleMenu('updates')">Atualizações ▾</button>
+            <div class="menu-dropdown">
+              <button class="menu-item" onclick="menuAction('checkUpdates')">Verificar atualizações agora...</button>
+              <button class="menu-item" onclick="menuAction('toggleAutoUpdate')">
+                <span>Verificar ao iniciar</span>
+                <span id="lblAutoUpdateCheck">✓</span>
+              </button>
+              <div class="menu-sep"></div>
+              <button id="lblMenuVersion" class="menu-item muted">Versão atual: v1.1.1</button>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div class="win-controls">
+        <button class="win-btn" title="Minimizar" onclick="sendCmd('winMinimize')">—</button>
+        <button class="win-btn" title="Maximizar / Restaurar" onclick="sendCmd('winMaximize')">□</button>
+        <button class="win-btn close" title="Fechar" onclick="sendCmd('winClose')">✕</button>
+      </div>
+    </header>
+
+    <!-- LINHA 1: STATUS E CONTROLES RÁPIDOS -->
+    <div class="toolbar-row">
+      <div class="status-badge">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText" class="status-text">ATIVO — Global</span>
+        <span class="status-hotkey">| Ctrl+Alt+P</span>
+      </div>
+
+      <div class="btn-group">
+        <button id="btnToggleActive" class="btn-secondary" onclick="sendCmd('toggleActive')">Pausar</button>
+        <button id="btnGrid" class="btn-secondary" onclick="sendCmd('toggleGrid')">Grid: OFF</button>
+        <button id="btnLock" class="btn-secondary" onclick="sendCmd('toggleLock')">Destravado</button>
+        <button class="btn-secondary" onclick="sendCmd('openMonitor')">Monitor HID</button>
+        <button class="btn-primary" onclick="sendCmd('hideToTray')">Ocultar Bandeja</button>
+      </div>
+    </div>
+
+    <!-- LINHA 2: PERFIL, JANELA ALVO, ENVIO, DEADZONE, OPACIDADE -->
+    <div class="quickbar-row">
+      <div class="qb-field">
+        <span>Perfil:</span>
+        <select id="ddlProfile" class="pxg-select" onchange="sendCmd('selectProfile', { name: this.value })"></select>
+        <button class="btn-primary btn-sm" onclick="sendCmd('newProfile')">+</button>
+        <button class="btn-danger btn-sm" onclick="sendCmd('deleteProfile')">Excluir</button>
+      </div>
+
+      <div class="qb-field">
+        <span>Janela alvo:</span>
+        <input id="edtTargetWin" class="pxg-input" style="width:128px" placeholder="Global" />
+        <button class="btn-secondary btn-sm" onclick="saveQuickSettings()">OK</button>
+      </div>
+
+      <div class="qb-field">
+        <span>Envio:</span>
+        <select id="ddlSendMode" class="pxg-select" onchange="saveQuickSettings()">
+          <option value="Event">Event (Jogos)</option>
+          <option value="Input">Input (Rápido)</option>
+        </select>
+      </div>
+
+      <div class="qb-field">
+        <span>DZ:</span>
+        <input id="edtDeadzone" type="number" min="5" max="90" class="pxg-input" style="width:52px; text-align:center" onchange="saveQuickSettings()" />
+      </div>
+
+      <div class="qb-field qb-opacity">
+        <span>Transp. Tela:</span>
+        <input id="sldWinOpacity" type="range" min="65" max="100" value="88" class="pxg-range" style="width:110px" oninput="onOpacityInput(this.value)" onchange="sendCmd('setWindowOpacity', { pct: Number(this.value) })" />
+        <span id="lblWinOpacity" class="val-blue" style="width:36px; text-align:right">88%</span>
+      </div>
+    </div>
+
+    <!-- CORPO PRINCIPAL SPLIT-VIEW -->
+    <div class="workspace">
+      <!-- SIDEBAR ESQUERDA -->
+      <aside class="sidebar">
+        <div class="search-box">
+          <input id="edtSearch" class="pxg-input" placeholder="Buscar widget, tecla ou grupo..." oninput="renderSidebar()" />
+          <button class="search-clear" title="Limpar busca" onclick="clearSearch()">✕</button>
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="btn-primary" onclick="sendCmd('newGroup')">+ Grupo</button>
+          <button class="btn-secondary" onclick="sendCmd('createWidget')">+ Widget</button>
+          <button class="btn-secondary" onclick="sendCmd('detectControl')">+ Controle</button>
+        </div>
+
+        <div id="treeContainer" class="tree-scroll"></div>
+
+        <div class="sidebar-hint">Arraste widgets p/ grupos • Duplo clique: exibir/ocultar</div>
+      </aside>
+
+      <!-- PAINEL DIREITO CONTEXTUAL -->
+      <main id="inspectorContainer" class="inspector"></main>
+    </div>
+
+    <!-- BARRA DE STATUS -->
+    <footer class="statusbar">
+      <span id="sbProfile">Perfil: <strong>default</strong></span>
+      <span id="sbDevices">Dispositivos detectados: <strong>0</strong></span>
+      <span id="sbHint">Arraste widgets entre grupos • Duplo clique alterna na tela</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
