@@ -1,8 +1,8 @@
 {
-  "version": "1.1.1",
-  "channel": "main",
-  "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
-  "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
+  "version": "1.1.2-beta-novo-layout",
+  "channel": "novo-layout",
+  "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/novo-layout/version.json",
+  "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/novo-layout.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.1.1: Ícone oficial em 2 cores aplicado em todas as janelas, diálogos, bandeja (congelado), atalhos e instalador Inno Setup (com artes próprias do assistente), mantendo o tema claro original e corrigindo os rótulos das abas Posição & Grid e Temporizador & Fade."
+  "notes": "v1.1.2-beta-novo-layout: Interface moderna em WebView2 (WebViewToo) inspirada no PokeXGames, alternância acessível de tema Escuro/Claro, menu de contexto nas pastas/widgets, ícones na sidebar e captura de teclas integrada."
 }
