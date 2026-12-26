@@ -1,6 +1,6 @@
 # Download do JoystickPxg
 
-Baixe a versão mais recente do **JoystickPxg** (`v1.4.0`) para Windows 10 e Windows 11.
+Baixe a versão mais recente do **JoystickPxg** (`v1.4.1`) para Windows 10 e Windows 11.
 
 ::: warning Pré-requisito obrigatório (antes de abrir o JoystickPxg)
 O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o AutoHotkey v2 instalado, instale-o primeiro (leva menos de 30 segundos):
@@ -13,16 +13,16 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
 
 ---
 
-## Escolha como baixar (v1.4.0)
+## Escolha como baixar (v1.4.1)
 
 <div class="dl-grid">
   <div class="dl-card dl-card-featured">
     <span class="cookbook-step">Recomendado</span>
     <h3>Instalador Windows (.exe)</h3>
     <p>Instala automaticamente em <code>%LOCALAPPDATA%\JoystickPxg</code> sem pedir senha de administrador, cria atalhos com o ícone oficial e preserva seus perfis e imagens em atualizações futuras.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.4.0.exe</code> • ~2,2 MB</div>
-    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.4.0.exe" download>
-      Baixar Instalador v1.4.0 (.exe)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.4.1.exe</code> • ~2,2 MB</div>
+    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.4.1.exe" download>
+      Baixar Instalador v1.4.1 (.exe)
     </a>
   </div>
 
@@ -30,9 +30,9 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
     <span class="cookbook-step">Portátil</span>
     <h3>Pacote Portátil (.zip)</h3>
     <p>Não precisa instalar: basta extrair o ZIP em qualquer pasta do computador (ex.: <code>Documentos\JoystickPxg</code>) e dar duplo clique em <code>JoystickPxg.ahk</code>.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.4.0-portable.zip</code> • ~407 KB</div>
-    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.4.0-portable.zip" download>
-      Baixar Portátil v1.4.0 (.zip)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.4.1-portable.zip</code> • ~410 KB</div>
+    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.4.1-portable.zip" download>
+      Baixar Portátil v1.4.1 (.zip)
     </a>
   </div>
 </div>
@@ -48,8 +48,8 @@ Se você recebeu este link de um amigo, siga exatamente esta ordem:
 2. Execute o arquivo `ahk-v2.exe` e clique em **Install** (pode manter todas as opções padrão).
 
 ### Passo 2 — Instalar o JoystickPxg
-1. Clique em **Baixar Instalador v1.4.0 (.exe)** acima.
-2. Execute o `JoystickPxg-Setup-v1.4.0.exe`.
+1. Clique em **Baixar Instalador v1.4.1 (.exe)** acima.
+2. Execute o `JoystickPxg-Setup-v1.4.1.exe`.
 3. Se o **Windows SmartScreen** exibir o aviso *"O Windows protegeu o computador"* (normal em programas independentes sem assinatura paga), clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Avance até concluir — marque **Criar atalho na Área de Trabalho** se quiser acesso rápido.
 
@@ -68,9 +68,9 @@ Depois de instalado, você **não precisa baixar o instalador toda vez** que sai
 
 ---
 
-## Novidades da versão v1.4.0
+## Novidades da versão v1.4.1
 
-- **Exportar e Importar Pacotes (Pastas) de Widgets:** agora você pode exportar apenas uma Pasta/Grupo específico em `.json` (levando todos os widgets, estilos, macros, overrides internos, posições na tela, caminhos de `assets/` e configurações da **Roda OPie**) e importar direto dentro do perfil atual sem sobrescrever nada — com remapeamento automático de IDs para evitar colisões.
-- **Inclui tudo da `v1.3.0`:** Menu Radial estilo OPie integrado às Pastas, botão flutuante da Pasta na tela, reset manual de cooldowns, suporte a `XButton1`/`XButton2`, interface WebView2 e tema Escuro/Claro acessível.
+- **Imagens e Ícones Embutidos na Exportação (`assets/`):** ao exportar um **Pacote (Pasta) de Widgets** ou um **Perfil completo**, todos os arquivos de imagem vinculados (fotos dos botões, fotos de passos de rotação, ícone da pasta e ícones dos widgets — inclusive arquivos fora de `assets/`) são embutidos em Base64 dentro do próprio `.json` e restaurados automaticamente em `assets/` no computador de destino, preservando os caminhos sem depender de copiar imagens à mão.
+- **Inclui tudo da `v1.4.0`:** Exportação e importação portátil de Pacotes de Widgets individuais com remapeamento de IDs, Roda OPie integrada às Pastas, reset manual de cooldowns, `XButton1`/`XButton2`, interface WebView2 e tema Escuro/Claro acessível.
 
-> Código-fonte completo da tag `v1.4.0`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.4.0.zip)
+> Código-fonte completo da tag `v1.4.1`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.4.1.zip)
