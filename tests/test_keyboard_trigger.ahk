@@ -280,10 +280,59 @@ TestGroupHotkeysToggleIndependentFromVisibility() {
     }
 }
 
+TestSideMouseButtonTriggersAndSync() {
+    dir := CreateTempDir("side_mouse_trig")
+    ks := ""
+    try {
+        AssertEq(KeyboardSync.NormalizeKeyName("mx1"), "XButton1", "Normalizes mx1 to XButton1")
+        AssertEq(KeyboardSync.NormalizeKeyName("X2"), "XButton2", "Normalizes X2 to XButton2")
+        AssertEq(KeyboardSync.NormalizeKeyName("Mouse4"), "XButton1", "Normalizes Mouse4 to XButton1")
+        AssertEq(KeyboardSync.NormalizeKeyName("MB5"), "XButton2", "Normalizes MB5 to XButton2")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("XButton1", []), "$XButton1", "BuildBlockingHotkeyString allows XButton1")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("MX2", ["Ctrl"]), "$^XButton2", "BuildBlockingHotkeyString allows Ctrl+MX2 -> $^XButton2")
+        AssertEq(KeyboardSync.BuildHotkeyString("XButton2", []), "~XButton2", "BuildHotkeyString allows passthrough ~XButton2")
+        AssertEq(KeyboardSync.BuildBlockingHotkeyString("RButton", []), "", "BuildBlockingHotkeyString still rejects RButton for safety")
+
+        parsed := InspectorPanel.ParseKeyboardTriggerText("Ctrl+MX1")
+        AssertEq(parsed.key, "XButton1", "ParseKeyboardTriggerText normalizes Ctrl+MX1 key to XButton1")
+        AssertEq(parsed.modifiers.Length, 1, "ParseKeyboardTriggerText keeps Ctrl modifier")
+
+        cfg := ConfigManager(dir)
+        exec := MockTriggerExecutor()
+        m1 := ConfigManager.CreateStandaloneWidgetMapping("Macro Lateral")
+        m1["id"] := "w_x1"
+        m1["action"]["type"] := "macro"
+        m1["action"]["triggerMode"] := "step_cycle"
+        m1["action"]["steps"] := [
+            Map("kind", "mouse", "mouseButton", "XButton2", "holdMs", 30, "delayAfterMs", 100),
+            Map("kind", "tap", "key", "F1", "modifiers", [], "delayAfterMs", 100)
+        ]
+        m1["triggerKey"] := "XButton1"
+        m1["triggerModifiers"] := []
+        cfg.AddMapping(m1)
+
+        ks := KeyboardSync(cfg, exec, () => true)
+        ks.SyncFromConfig()
+        AssertTrue(ks.HasRegisteredTriggerHotkey("$XButton1"), "Registers blocking trigger $XButton1")
+        AssertTrue(ks.HasRegisteredHotkey("~XButton2"), "Registers passthrough sync ~XButton2 for mouse macro step")
+
+        ks._OnTriggerHotkeyDown("$XButton1")
+        AssertEq(exec.events.Length, 1, "XButton1 Down triggers macro widget")
+        AssertEq(exec.events[1].id, "w_x1", "Triggered widget is w_x1")
+        ks._OnTriggerHotkeyUp("$XButton1")
+        AssertEq(exec.events.Length, 2, "XButton1 Up releases macro widget")
+    } finally {
+        if (ks)
+            try ks.Stop()
+        try DirDelete(dir, true)
+    }
+}
+
 TestConfigAndHotkeyBuilding()
 TestBlockingTriggerRegistrationExecutionAndDeduplication()
 TestInspectorAndSidebarTriggerUI()
 TestGroupHotkeysToggleIndependentFromVisibility()
+TestSideMouseButtonTriggersAndSync()
 
 FileAppend("`nTotal: " gPassed " passed, " gFailed " failed`n", "*")
 ExitApp(gFailed > 0 ? 1 : 0)

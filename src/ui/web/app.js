@@ -75,8 +75,15 @@ if (window.chrome && window.chrome.webview) {
         const node = document.querySelector(`.tree-node[data-wid="${CSS.escape(msg.mappingId || "")}"]`);
         if (node) node.classList.toggle("pressed", !!msg.isDown);
       } else if (msg.type === "capturedStepKey") {
-        const inp = document.getElementById("edtNewStepKey");
-        if (inp && msg.key) inp.value = msg.key;
+        if (msg.isMouse && msg.key) {
+          newStepKind = "mouse";
+          renderInspector();
+          const sel = document.getElementById("ddlNewStepMouse");
+          if (sel) sel.value = msg.key;
+        } else {
+          const inp = document.getElementById("edtNewStepKey");
+          if (inp && msg.key) inp.value = msg.key;
+        }
         const btn = document.getElementById("btnCapStepKey");
         if (btn) { btn.disabled = false; btn.textContent = "Capturar"; }
       } else if (msg.type === "captureDone") {
@@ -92,6 +99,16 @@ if (window.chrome && window.chrome.webview) {
     }
   });
 }
+
+// Bloqueia botões laterais do mouse (XButton1=3 / XButton2=4) de disparar Back/Forward no WebView2
+["mousedown", "mouseup", "auxclick"].forEach((evName) => {
+  window.addEventListener(evName, (e) => {
+    if (e.button === 3 || e.button === 4) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+});
 
 document.addEventListener("click", (e) => {
   if (!e.target.closest(".menu-wrap")) {
@@ -753,8 +770,8 @@ function renderWidgetTabBody(w, act, steps) {
           <button class="btn-secondary btn-sm" onclick="sendCmd('unbindControl',{mappingId:'${esc(w.id)}'})">Widget Livre</button>
         </div>
         <div class="form-row">
-          <span class="form-label">Gatilho do Teclado:</span>
-          <input id="edtKbdTrig" class="pxg-input form-grow" value="${esc(w.keyboardTrigger || "")}" placeholder="Ex: G, F8, Alt+Q (bloqueada na janela alvo)" />
+          <span class="form-label">Gatilho (Teclado/Mouse):</span>
+          <input id="edtKbdTrig" class="pxg-input form-grow" value="${esc(w.keyboardTrigger || "")}" placeholder="Ex: G, F8, Alt+Q, XButton1, XButton2 (bloqueado na janela alvo)" />
           <button id="btnCapKbdTrig" class="btn-primary btn-sm" onclick="startCapture(this,'captureKeyboardTrigger','${esc(w.id)}')">Capturar</button>
           <button class="btn-secondary btn-sm" onclick="sendCmd('setKeyboardTrigger',{mappingId:'${esc(w.id)}', trigger:document.getElementById('edtKbdTrig').value})">Aplicar</button>
           <button class="btn-danger btn-sm" onclick="sendCmd('setKeyboardTrigger',{mappingId:'${esc(w.id)}', trigger:''})">Limpar</button>
@@ -839,7 +856,7 @@ function renderWidgetTabBody(w, act, steps) {
           <span class="form-label" style="width:118px">Modo da macro:</span>
           <select id="ddlMacroMode" class="pxg-select form-grow" onchange="sendCmd('setMacroMode',{mappingId:'${esc(w.id)}', mode:this.value})">
             <option value="once" ${mMode === "once" ? "selected" : ""}>Executar sequência 1 vez</option>
-            <option value="while_held" ${mMode === "while_held" ? "selected" : ""}>Repetir enquanto segura</option>
+            <option value="repeat_hold" ${mMode === "repeat_hold" || mMode === "while_held" ? "selected" : ""}>Repetir enquanto segura</option>
             <option value="toggle_loop" ${mMode === "toggle_loop" ? "selected" : ""}>Alternar loop (liga/desliga)</option>
             <option value="step_cycle" ${mMode === "step_cycle" ? "selected" : ""}>Uma ação por clique (Ciclo / Rotação)</option>
           </select>
@@ -886,6 +903,7 @@ function renderWidgetTabBody(w, act, steps) {
             <select id="ddlNewStepMouse" class="pxg-select">
               ${MOUSE_BTNS.map(([c, l]) => `<option value="${c}">${l}</option>`).join("")}
             </select>
+            <button id="btnCapStepKey" class="btn-secondary btn-sm" onclick="startCapture(this,'captureStepKey','${esc(w.id)}')">Capturar</button>
           ` : newStepKind !== "wait" ? `
             <input id="edtNewStepKey" class="pxg-input" style="width:104px" placeholder="Tecla (ex: F1)" />
             <button id="btnCapStepKey" class="btn-secondary btn-sm" onclick="startCapture(this,'captureStepKey','${esc(w.id)}')">Capturar</button>

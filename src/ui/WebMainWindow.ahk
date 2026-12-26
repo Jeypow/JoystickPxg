@@ -26,6 +26,9 @@ class WebMainWindow {
     _styleDlg := ""
     _overridesDlg := ""
     _activeHook := ""
+    _fnAppCommand := ""
+    _navToken := 0
+    _captureMouseResult := ""
 
     __New(config, executor) {
         this.config := config
@@ -116,20 +119,44 @@ class WebMainWindow {
         initBg := (this.config.GetUiTheme() = "light") ? "F4F6F9" : "161717"
         try g.Control.DefaultBackgroundColor := initBg
         try g.Control.AreDefaultContextMenusEnabled := false
+        try g.Control.AreBrowserAcceleratorKeysEnabled := false
         try g.Control.IsStatusBarEnabled := false
         try g.Control.IsZoomControlEnabled := false
         try g.Control.IsSwipeNavigationEnabled := false
         try g.Control.IsWebMessageEnabled := true
 
+        ; Bloqueia comandos WM_APPCOMMAND de navegador (Voltar/Avançar via XButton1/XButton2)
+        this._fnAppCommand := ObjBindMethod(this, "_OnWmAppCommand")
+        OnMessage(0x0319, this._fnAppCommand)
+
         ; Garante que a pasta base do projeto seja mapeada mesmo se iniciado por atalho
         webRoot := DirExist(this.config.baseDir "\src\ui\web") ? this.config.baseDir : A_ScriptDir
         g.Control.BrowseFolder(webRoot)
 
-        ; Registra receptor de mensagens JS -> AHK antes de carregar a página
+        ; Registra receptor de mensagens JS -> AHK e guarda de navegação antes de carregar a página
         g.Control.WebMessageReceived(ObjBindMethod(this, "_OnWebMessage"))
+        this._navToken := g.Control.NavigationStarting(ObjBindMethod(this, "_OnNavigationStarting"))
         g.Control.Navigate("src/ui/web/index.html")
 
         this.gui := g
+    }
+
+    _OnNavigationStarting(wv, args) {
+        try {
+            uri := StrLower(String(args.Uri))
+            ; Permite somente a página da nossa UI — bloqueia voltar para about:blank via XButton1/XButton2
+            if (!InStr(uri, "src/ui/web/index.html"))
+                args.Cancel := true
+        }
+    }
+
+    _OnWmAppCommand(wParam, lParam, msg, hwnd) {
+        if (!this.gui)
+            return
+        cmd := (lParam >> 16) & 0x0FFF
+        ; 1 = APPCOMMAND_BROWSER_BACKWARD, 2 = APPCOMMAND_BROWSER_FORWARD, 3 = REFRESH
+        if (cmd = 1 || cmd = 2 || cmd = 3)
+            return true
     }
 
     _SetupTray() {
@@ -888,7 +915,7 @@ class WebMainWindow {
             act["steps"].Push(Map("kind", kCode, "key", k, "modifiers", mods, "holdMs", 35, "delayAfterMs", ms))
         }
         act["type"] := "macro"
-        if (!act.Has("triggerMode") || (act["triggerMode"] != "once" && act["triggerMode"] != "while_held" && act["triggerMode"] != "toggle_loop" && act["triggerMode"] != "step_cycle"))
+        if (!act.Has("triggerMode") || (act["triggerMode"] != "once" && act["triggerMode"] != "repeat_hold" && act["triggerMode"] != "toggle_loop" && act["triggerMode"] != "step_cycle"))
             act["triggerMode"] := "step_cycle"
         this._PersistAndSync()
     }
@@ -908,18 +935,41 @@ class WebMainWindow {
         }
     }
 
-    _CaptureKeyboardTrigger(mappingId) {
-        if (mappingId = "")
-            return
+    _CaptureKeyOrSideMouse(timeoutSec := 6) {
         this._StopActiveHook()
-        ih := InputHook("T6")
+        this._captureMouseResult := ""
+
+        ih := InputHook("T" timeoutSec)
         ih.VisibleNonText := false
         ih.KeyOpt("{All}", "E")
         ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
         this._activeHook := ih
+
+        ; Registra captura temporária dos botões laterais e botão do meio do mouse (XButton1, XButton2, MButton)
+        mouseBtns := ["*XButton1", "*XButton2", "*MButton"]
+        HotIf()
+        for mb in mouseBtns {
+            btnName := SubStr(mb, 2)
+            try Hotkey(mb, ObjBindMethod(this, "_OnCapturedSideMouse", btnName), "On")
+        }
+
         ih.Start()
         ih.Wait()
+
+        ; Limpa imediatamente as hotkeys temporárias e restaura KeyboardSync do perfil
+        HotIf()
+        for mb in mouseBtns {
+            try Hotkey(mb, "Off")
+        }
         this._activeHook := ""
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+
+        if (this._captureMouseResult is Object) {
+            res := this._captureMouseResult
+            this._captureMouseResult := ""
+            return res
+        }
 
         if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
             endMods := ih.EndMods
@@ -932,7 +982,32 @@ class WebMainWindow {
                 mods.Push("Alt")
             if InStr(endMods, "#")
                 mods.Push("Win")
-            this.config.SetWidgetKeyboardTrigger(mappingId, ih.EndKey, mods)
+            return { key: ih.EndKey, modifiers: mods, isMouse: false }
+        }
+        return ""
+    }
+
+    _OnCapturedSideMouse(btnName, *) {
+        mods := []
+        if GetKeyState("Ctrl", "P")
+            mods.Push("Ctrl")
+        if GetKeyState("Shift", "P")
+            mods.Push("Shift")
+        if GetKeyState("Alt", "P")
+            mods.Push("Alt")
+        if GetKeyState("LWin", "P") || GetKeyState("RWin", "P")
+            mods.Push("Win")
+        this._captureMouseResult := { key: btnName, modifiers: mods, isMouse: true }
+        if (this._activeHook)
+            try this._activeHook.Stop()
+    }
+
+    _CaptureKeyboardTrigger(mappingId) {
+        if (mappingId = "")
+            return
+        cap := this._CaptureKeyOrSideMouse(6)
+        if (cap is Object && cap.key != "") {
+            this.config.SetWidgetKeyboardTrigger(mappingId, cap.key, cap.modifiers)
             this._PersistAndSync("widget", mappingId)
         } else {
             try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
@@ -943,18 +1018,14 @@ class WebMainWindow {
         m := this.config.FindMappingById(mappingId)
         if !(m is Map)
             return
-        this._StopActiveHook()
-        ih := InputHook("T5")
-        ih.VisibleNonText := false
-        ih.KeyOpt("{All}", "E")
-        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
-        this._activeHook := ih
-        ih.Start()
-        ih.Wait()
-        this._activeHook := ""
-
-        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
-            m["action"]["key"] := ih.EndKey
+        cap := this._CaptureKeyOrSideMouse(5)
+        if (cap is Object && cap.key != "") {
+            if (cap.isMouse) {
+                m["action"]["type"] := "mouse"
+                m["action"]["mouseButton"] := cap.key
+            } else {
+                m["action"]["key"] := cap.key
+            }
             this._PersistAndSync("widget", mappingId)
         } else {
             try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
@@ -962,18 +1033,13 @@ class WebMainWindow {
     }
 
     _CaptureStepKey() {
-        this._StopActiveHook()
-        ih := InputHook("T5")
-        ih.VisibleNonText := false
-        ih.KeyOpt("{All}", "E")
-        ih.KeyOpt("{LCtrl}{RCtrl}{LShift}{RShift}{LAlt}{RAlt}{LWin}{RWin}", "-E")
-        this._activeHook := ih
-        ih.Start()
-        ih.Wait()
-        this._activeHook := ""
-
-        if (ih.EndReason = "EndKey" && ih.EndKey != "" && ih.EndKey != "Escape") {
-            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "capturedStepKey", "key", ih.EndKey)))
+        cap := this._CaptureKeyOrSideMouse(5)
+        if (cap is Object && cap.key != "") {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map(
+                "type", "capturedStepKey",
+                "key", cap.key,
+                "isMouse", cap.isMouse ? 1 : 0
+            )))
         } else {
             try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
         }
@@ -1538,6 +1604,8 @@ class WebMainWindow {
 
     _OnExitApp() {
         this._StopActiveHook()
+        if (this._fnAppCommand)
+            try OnMessage(0x0319, this._fnAppCommand, 0)
         if (this._styleDlg)
             try this._styleDlg.Close()
         if (this._overridesDlg)
