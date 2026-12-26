@@ -53,6 +53,7 @@ class WebMainWindow {
         this.inputMgr := inputMgr
         this.inputMgr.uiHighlightCallback := ObjBindMethod(this, "_OnRowHighlight")
         this.inputMgr.mappingTriggerCallback := ObjBindMethod(this, "_OnMappingTriggered")
+        this.inputMgr.groupRadialTriggerCallback := ObjBindMethod(this, "_OnGroupRadialTrigger")
         this.RefreshUI()
     }
 
@@ -216,6 +217,7 @@ class WebMainWindow {
                     wids.Push(wid)
             }
             grpIcon := grp.Get("icon", "")
+            rCfg := this.config.GetGroupRadialConfig(grp.Get("id", ""))
             groupsOut.Push(Map(
                 "id", grp.Get("id", ""),
                 "name", grp.Get("name", "Grupo"),
@@ -226,6 +228,13 @@ class WebMainWindow {
                 "dragTogether", grp.Get("dragTogether", 1) ? 1 : 0,
                 "icon", grpIcon,
                 "iconUrl", this._ResolveIconUrl(grpIcon),
+                "radialEnabled", rCfg["radialEnabled"],
+                "radialTrigger", ConfigManager.FormatGroupRadialTrigger(grp),
+                "radialTriggerMode", rCfg["radialTriggerMode"],
+                "radialRadius", rCfg["radialRadius"],
+                "radialItemSize", rCfg["radialItemSize"],
+                "radialAnchorSize", rCfg["radialAnchorSize"],
+                "radialColor", rCfg["radialColor"],
                 "widgetIds", wids
             ))
         }
@@ -631,6 +640,43 @@ class WebMainWindow {
                     this._PushState()
                 }
 
+            case "saveGroupRadial":
+                gid := data.Get("groupId", "")
+                if (gid != "") {
+                    this.config.SetGroupRadialConfig(gid, data)
+                    if (this.rotationMgr)
+                        this.rotationMgr.SyncGroupAnchors()
+                    this._PushState("group", gid)
+                }
+
+            case "setGroupRadialTrigger":
+                gid := data.Get("groupId", "")
+                raw := Trim(String(data.Get("trigger", "")))
+                if (gid != "") {
+                    if (raw = "" || StrLower(raw) = "(nenhum)") {
+                        this.config.ClearGroupRadialTrigger(gid)
+                    } else {
+                        parsed := InspectorPanel.ParseKeyboardTriggerText(raw)
+                        if (parsed.key != "")
+                            this.config.SetGroupRadialTrigger(gid, parsed.key, parsed.modifiers)
+                    }
+                    if (this.inputMgr)
+                        this.inputMgr.SyncWatchedMappings()
+                    this._PushState("group", gid)
+                }
+
+            case "captureGroupRadialTrigger":
+                this._CaptureGroupRadialTrigger(data.Get("groupId", ""))
+
+            case "testGroupRadial":
+                gid := data.Get("groupId", "")
+                if (gid != "" && this.rotationMgr) {
+                    cx := A_ScreenWidth // 2
+                    cy := A_ScreenHeight // 2
+                    if (!this.rotationMgr.OpenRadialForGroup(gid, "toggle_click", cx, cy))
+                        MsgBox("Adicione pelo menos 1 widget ativado neste grupo para abrir a Roda OPie.", "Roda OPie — JoystickPxg", "Iconi")
+                }
+
             case "moveWidgetToGroup":
                 mid := data.Get("mappingId", "")
                 gid := data.Get("groupId", "")
@@ -1010,6 +1056,20 @@ class WebMainWindow {
         this._captureMouseResult := { key: btnName, modifiers: mods, isMouse: true }
         if (this._activeHook)
             try this._activeHook.Stop()
+    }
+
+    _CaptureGroupRadialTrigger(groupId) {
+        if (groupId = "")
+            return
+        cap := this._CaptureKeyOrSideMouse(6)
+        if (cap is Object && cap.key != "") {
+            this.config.SetGroupRadialTrigger(groupId, cap.key, cap.modifiers)
+            if (this.inputMgr)
+                this.inputMgr.SyncWatchedMappings()
+            this._PushState("group", groupId)
+        } else {
+            try this.gui.Control.PostWebMessageAsJson(Json.Stringify(Map("type", "captureDone")))
+        }
     }
 
     _CaptureKeyboardTrigger(mappingId) {
@@ -1621,6 +1681,11 @@ class WebMainWindow {
                 )))
             }
         }
+    }
+
+    _OnGroupRadialTrigger(groupId, isDown) {
+        if (this.rotationMgr)
+            this.rotationMgr.HandleRadialTrigger(groupId, isDown)
     }
 
     _OnMappingTriggered(mapping) {

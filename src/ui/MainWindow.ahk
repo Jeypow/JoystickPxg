@@ -67,6 +67,7 @@ class MainWindow {
         this.inputMgr := inputMgr
         this.inputMgr.uiHighlightCallback := ObjBindMethod(this, "_OnRowHighlight")
         this.inputMgr.mappingTriggerCallback := ObjBindMethod(this, "_OnMappingTriggered")
+        this.inputMgr.groupRadialTriggerCallback := ObjBindMethod(this, "_OnGroupRadialTrigger")
         this.RefreshUI()
     }
 
@@ -581,6 +582,11 @@ class MainWindow {
         mappings := this.config.GetMappings()
         if (rowIdx >= 1 && rowIdx <= mappings.Length)
             this.sidebar.SetPressedHighlight(mappings[rowIdx].Get("id", ""), isDown)
+    }
+
+    _OnGroupRadialTrigger(groupId, isDown) {
+        if (this.rotationMgr)
+            this.rotationMgr.HandleRadialTrigger(groupId, isDown)
     }
 
     _OnMappingTriggered(mapping) {

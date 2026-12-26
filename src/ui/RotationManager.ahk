@@ -18,6 +18,8 @@ class RotationManager {
     onNewWidgetCallback := ""
     onManagePacksCallback := ""
     windows := Map() ; mappingId -> RotationWindow
+    groupAnchors := Map() ; groupId -> GroupAnchorWindow
+    radialRing := ""
     gridOverlay := ""
     gridEnabled := false
 
@@ -28,6 +30,8 @@ class RotationManager {
         this.onNewWidgetCallback := onNewWidgetCallback
         this.onManagePacksCallback := onManagePacksCallback
         this.gridOverlay := GridOverlay(this.config.GetGridSize())
+        if (IsSet(RadialRingWindow))
+            this.radialRing := RadialRingWindow(this.config, this.executor, ObjBindMethod(this, "_OnRadialWidgetExecuted"))
     }
 
     GetRotationMappings() {
@@ -92,6 +96,105 @@ class RotationManager {
             if (w.IsOpen())
                 w.ResetCooldown()
         }
+    }
+
+    ; =========================================================================
+    ; MENU RADIAL (ESTILO OPIE) E BOTÕES FLUTUANTES DE PASTA
+    ; =========================================================================
+    OpenRadialForGroup(groupId, mode := "toggle_click", centerX := "", centerY := "") {
+        if (!this.radialRing && IsSet(RadialRingWindow))
+            this.radialRing := RadialRingWindow(this.config, this.executor, ObjBindMethod(this, "_OnRadialWidgetExecuted"))
+        if (!this.radialRing || groupId = "")
+            return false
+        return this.radialRing.Open(groupId, mode, centerX, centerY)
+    }
+
+    CloseRadial(executeSelected := false) {
+        if (this.radialRing && this.radialRing.IsOpen())
+            this.radialRing.Close(executeSelected)
+    }
+
+    ToggleRadialForGroup(groupId, centerX := "", centerY := "") {
+        if (this.radialRing && this.radialRing.IsOpen() && this.radialRing.GetCurrentGroupId() = groupId) {
+            this.radialRing.Close(false)
+            return false
+        }
+        return this.OpenRadialForGroup(groupId, "toggle_click", centerX, centerY)
+    }
+
+    HandleRadialTrigger(groupId, isDown) {
+        if (groupId = "")
+            return
+        rCfg := this.config.GetGroupRadialConfig(groupId)
+        mode := rCfg["radialTriggerMode"]
+        if (mode = "hold_release") {
+            if (isDown)
+                this.OpenRadialForGroup(groupId, "hold_release")
+            else
+                this.CloseRadial(true)
+        } else if (isDown) {
+            this.ToggleRadialForGroup(groupId)
+        }
+    }
+
+    _OnRadialWidgetExecuted(mappingId) {
+        if (mappingId != "" && this.windows.Has(mappingId) && this.windows[mappingId].IsOpen())
+            this.windows[mappingId].Render()
+    }
+
+    SyncGroupAnchors() {
+        if (!IsSet(GroupAnchorWindow))
+            return
+        wantIds := Map()
+        col := 0
+        for grp in this.config.ListWidgetGroups() {
+            if !(grp is Map)
+                continue
+            gid := grp.Get("id", "")
+            if (gid = "")
+                continue
+            rCfg := this.config.GetGroupRadialConfig(gid)
+            if (rCfg["radialEnabled"]) {
+                wantIds[gid] := true
+                if (!this.groupAnchors.Has(gid)) {
+                    anc := GroupAnchorWindow(
+                        this.config,
+                        gid,
+                        ObjBindMethod(this, "ToggleRadialForGroup"),
+                        ObjBindMethod(this, "ResetGroupCooldowns"),
+                        ObjBindMethod(this, "_OnGroupAnchorClosed"),
+                        ObjBindMethod(this, "SetLocked", true)
+                    )
+                    anc.SetGridHooks(
+                        ObjBindMethod(this, "_OnWindowSnapRequest"),
+                        ObjBindMethod(this, "ToggleGrid"),
+                        ObjBindMethod(this, "IsGridEnabled")
+                    )
+                    this.groupAnchors[gid] := anc
+                    anc.Show(120 + (col * 80), 120)
+                } else {
+                    this.groupAnchors[gid].SyncFromConfig()
+                }
+                col += 1
+            }
+        }
+        toRemove := []
+        for gid, anc in this.groupAnchors {
+            if (!wantIds.Has(gid))
+                toRemove.Push(gid)
+        }
+        for gid in toRemove {
+            anc := this.groupAnchors[gid]
+            this.groupAnchors.Delete(gid)
+            if (anc.IsOpen())
+                anc.Close()
+        }
+    }
+
+    _OnGroupAnchorClosed(groupId) {
+        if (this.groupAnchors.Has(groupId))
+            this.groupAnchors.Delete(groupId)
+        this._NotifyChanged()
     }
 
     ; =========================================================================
@@ -338,6 +441,17 @@ class RotationManager {
             if (w.IsOpen())
                 w.Close()
         }
+        if (this.radialRing && this.radialRing.IsOpen())
+            this.radialRing.Close(false)
+        ancIds := []
+        for gid, _ in this.groupAnchors
+            ancIds.Push(gid)
+        for gid in ancIds {
+            anc := this.groupAnchors[gid]
+            this.groupAnchors.Delete(gid)
+            if (anc.IsOpen())
+                anc.Close()
+        }
         if (!keepGrid) {
             this.gridEnabled := false
             if (this.gridOverlay && this.gridOverlay.IsOpen())
@@ -379,6 +493,7 @@ class RotationManager {
         }
         for mid in toClose
             this.CloseWindow(mid)
+        this.SyncGroupAnchors()
     }
 
     ; =========================================================================
@@ -680,6 +795,8 @@ class RotationManager {
                 }
             }
         }
+        ; 3) Reabre botões flutuantes de Pastas com Menu Radial (OPie) ativado
+        this.SyncGroupAnchors()
         return restored
     }
 

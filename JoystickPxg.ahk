@@ -23,6 +23,8 @@ Persistent()
 #Include "src\ui\DeviceMonitor.ahk"
 #Include "src\ui\GridOverlay.ahk"
 #Include "src\ui\RotationWindow.ahk"
+#Include "src\ui\RadialRingWindow.ahk"
+#Include "src\ui\GroupAnchorWindow.ahk"
 #Include "src\ui\WidgetPacksDialog.ahk"
 #Include "src\ui\RotationManager.ahk"
 #Include "src\lib\WebViewToo\WebViewToo.ahk"
