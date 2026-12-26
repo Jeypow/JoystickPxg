@@ -166,7 +166,155 @@ TestExportAndImportWidgetPackageBetweenInstallations() {
     }
 }
 
+WriteBinarySample(filePath, byteValues) {
+    SplitPath(filePath, , &parentDir)
+    if (parentDir != "" && !DirExist(parentDir))
+        DirCreate(parentDir)
+    buf := Buffer(byteValues.Length)
+    for i, b in byteValues
+        NumPut("UChar", b, buf, i - 1)
+    f := FileOpen(filePath, "w")
+    f.RawWrite(buf, buf.Size)
+    f.Close()
+}
+
+ReadBinaryHex(filePath) {
+    if !FileExist(filePath)
+        return ""
+    f := FileOpen(filePath, "r")
+    sz := f.Length
+    buf := Buffer(sz)
+    f.RawRead(buf, sz)
+    f.Close()
+    out := ""
+    loop sz
+        out .= Format("{:02X}", NumGet(buf, A_Index - 1, "UChar"))
+    return out
+}
+
+TestBinaryAssetEmbeddingAndRestoration() {
+    srcInstall := CreateTempDir("bin_src")
+    dstInstall := CreateTempDir("bin_dst")
+    extDir := CreateTempDir("bin_ext")
+    exportPkg := srcInstall "\with_assets_pacote.json"
+    exportProf := srcInstall "\with_assets_profile.json"
+    try {
+        ; Cria 5 arquivos binarios reais (cabecalho PNG + bytes unicos por arquivo)
+        pngGroup := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0xAA, 0xBB]
+        pngWidIcon := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x02, 0xCC, 0xDD]
+        pngBtn := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x03, 0xEE, 0xFF]
+        pngStep := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x04, 0x11, 0x22]
+        pngExt := [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x05, 0x33, 0x44]
+
+        fGroup := srcInstall "\assets\icons\groups\tp_real.png"
+        fWidIcon := srcInstall "\assets\icons\widgets\saf_real.png"
+        fBtn := srcInstall "\assets\buttons\teleports\saffron_real.png"
+        fStep := srcInstall "\assets\buttons\teleports\step1_real.png"
+        fExt := extDir "\fora_do_assets.png"
+
+        WriteBinarySample(fGroup, pngGroup)
+        WriteBinarySample(fWidIcon, pngWidIcon)
+        WriteBinarySample(fBtn, pngBtn)
+        WriteBinarySample(fStep, pngStep)
+        WriteBinarySample(fExt, pngExt)
+
+        cfgSrc := ConfigManager(srcInstall)
+        grp := cfgSrc.CreateWidgetGroup("Grupo Com Imagens")
+        gid := grp["id"]
+        cfgSrc.SetGroupIcon(gid, fGroup)
+
+        w1 := ConfigManager.CreateStandaloneWidgetMapping("Botao Foto 1")
+        w1["id"] := "w_img_1"
+        w1["widgetIcon"] := fWidIcon
+        w1["action"]["type"] := "macro"
+        w1["action"]["triggerMode"] := "step_cycle"
+        w1["action"]["circleImage"] := fBtn
+        w1["action"]["steps"] := [
+            Map("kind", "tap", "key", "F1", "modifiers", [], "delayAfterMs", 100, "circleImage", fStep)
+        ]
+        cfgSrc.AddMapping(w1)
+        cfgSrc.MoveWidgetToGroup("w_img_1", gid)
+
+        w2 := ConfigManager.CreateStandaloneWidgetMapping("Botao Foto Externa")
+        w2["id"] := "w_img_2"
+        w2["action"]["key"] := "F2"
+        w2["action"]["circleImage"] := fExt
+        cfgSrc.AddMapping(w2)
+        cfgSrc.MoveWidgetToGroup("w_img_2", gid)
+
+        ; 1) Exporta pacote -> deve embutir TODOS os 5 arquivos reais
+        resExp := cfgSrc.ExportWidgetGroup(gid, exportPkg)
+        AssertTrue(resExp["ok"], "ExportWidgetGroup with real images succeeds")
+        AssertEq(resExp["assets"], 5, "All 5 real image files embedded (4 in assets/ + 1 external)")
+
+        ; 2) Importa em um PC destino COMPLETAMENTE LIMPO (sem pasta assets/!)
+        AssertTrue(!DirExist(dstInstall "\assets"), "Destination PC starts with NO assets folder")
+        cfgDst := ConfigManager(dstInstall)
+        resImp := cfgDst.ImportWidgetGroup(exportPkg, "Grupo Importado")
+        AssertTrue(resImp["ok"], "ImportWidgetGroup into clean PC succeeds")
+        AssertEq(resImp["assets"], 5, "All 5 real image files restored into destination assets/")
+
+        ; Verifica existência física + igualdade byte-a-byte em disco!
+        dstGroup := dstInstall "\assets\icons\groups\tp_real.png"
+        dstWidIcon := dstInstall "\assets\icons\widgets\saf_real.png"
+        dstBtn := dstInstall "\assets\buttons\teleports\saffron_real.png"
+        dstStep := dstInstall "\assets\buttons\teleports\step1_real.png"
+        dstExt := dstInstall "\assets\buttons\custom\fora_do_assets.png"
+
+        AssertTrue(FileExist(dstGroup), "Group icon file physically created in destination assets/")
+        AssertTrue(FileExist(dstWidIcon), "Widget icon file physically created in destination assets/")
+        AssertTrue(FileExist(dstBtn), "Widget circleImage file physically created in destination assets/")
+        AssertTrue(FileExist(dstStep), "Macro step circleImage file physically created in destination assets/")
+        AssertTrue(FileExist(dstExt), "External image normalized & physically created in destination assets/buttons/custom/")
+
+        AssertEq(ReadBinaryHex(dstGroup), ReadBinaryHex(fGroup), "Group icon restored byte-for-byte identical")
+        AssertEq(ReadBinaryHex(dstWidIcon), ReadBinaryHex(fWidIcon), "Widget icon restored byte-for-byte identical")
+        AssertEq(ReadBinaryHex(dstBtn), ReadBinaryHex(fBtn), "Button photo restored byte-for-byte identical")
+        AssertEq(ReadBinaryHex(dstStep), ReadBinaryHex(fStep), "Step photo restored byte-for-byte identical")
+        AssertEq(ReadBinaryHex(dstExt), ReadBinaryHex(fExt), "External photo restored byte-for-byte identical")
+
+        ; Verifica caminhos apontando para os arquivos restaurados no destino
+        impGrp := cfgDst.GetWidgetGroup(resImp["groupId"])
+        impW1 := cfgDst.FindMappingById(impGrp["widgetIds"][1])
+        impW2 := cfgDst.FindMappingById(impGrp["widgetIds"][2])
+        AssertEq(impGrp["icon"], dstGroup, "Imported group icon path points to restored file")
+        AssertEq(impW1["widgetIcon"], dstWidIcon, "Imported widgetIcon path points to restored file")
+        AssertEq(impW1["action"]["circleImage"], dstBtn, "Imported circleImage path points to restored file")
+        AssertEq(impW1["action"]["steps"][1]["circleImage"], dstStep, "Imported step circleImage path points to restored file")
+        AssertEq(impW2["action"]["circleImage"], dstExt, "Imported external image path points to restored assets/buttons/custom/ file")
+
+        ; 3) Segurança: rejeita path traversal em embeddedAssets
+        malMap := Map("..\evil_escape.png", "iVBORw0K", "assets\..\..\evil2.png", "iVBORw0K")
+        AssertEq(cfgDst._RestoreEmbeddedAssets(malMap), 0, "Blocks path traversal keys in embeddedAssets")
+        AssertTrue(!FileExist(dstInstall "\evil_escape.png"), "No file written outside assets/")
+
+        ; 4) ExportProfile / ImportProfile também embutem e restauram os 5 assets
+        dstInstall2 := CreateTempDir("bin_prof_dst")
+        try {
+            resPE := cfgSrc.ExportProfile(exportProf)
+            AssertTrue(resPE["ok"], "ExportProfile with real images succeeds")
+            AssertEq(resPE["assets"], 5, "ExportProfile embeds all 5 real image files")
+
+            cfgDst2 := ConfigManager(dstInstall2)
+            resPI := cfgDst2.ImportProfile(exportProf, "completo", true)
+            AssertTrue(resPI["ok"], "ImportProfile into clean PC succeeds")
+            AssertEq(resPI["assets"], 5, "ImportProfile restores all 5 real image files")
+            AssertEq(ReadBinaryHex(dstInstall2 "\assets\buttons\teleports\saffron_real.png"), ReadBinaryHex(fBtn), "ImportProfile restored image byte-for-byte")
+            ; Garante que embeddedAssets não poluiu o arquivo local profiles\completo.json
+            savedProfTxt := FileRead(dstInstall2 "\profiles\completo.json", "UTF-8")
+            AssertTrue(!InStr(savedProfTxt, "embeddedAssets"), "Local profile JSON stays lean without embeddedAssets blob")
+        } finally {
+            try DirDelete(dstInstall2, true)
+        }
+    } finally {
+        try DirDelete(srcInstall, true)
+        try DirDelete(dstInstall, true)
+        try DirDelete(extDir, true)
+    }
+}
+
 TestExportAndImportWidgetPackageBetweenInstallations()
+TestBinaryAssetEmbeddingAndRestoration()
 
 FileAppend("`nTotal: " gPassed " passed, " gFailed " failed`n", "*")
 ExitApp(gFailed > 0 ? 1 : 0)

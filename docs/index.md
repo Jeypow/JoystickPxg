@@ -7,7 +7,7 @@ hero:
   tagline: Aprenda passo a passo como montar seu HUD transparente estilo WeakAuras, criar rotações com cooldown, sincronizar controle + teclado e compartilhar perfis completos.
   actions:
     - theme: brand
-      text: Download v1.4.0
+      text: Download v1.4.1
       link: /download
     - theme: alt
       text: Começar Tutorial Prático
