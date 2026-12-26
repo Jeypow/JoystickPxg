@@ -1,8 +1,8 @@
 {
-  "version": "1.2.2",
+  "version": "1.3.0",
   "channel": "main",
   "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
   "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.2.2: Adicionada opção de resetar o contador (cooldown) de um widget específico, de um grupo inteiro ou de todos os widgets ao mesmo tempo — disponível na aba Temporizador & Fade, no menu de contexto da sidebar, no botão rápido 'Resetar CDs' no topo, no menu Widgets, no clique direito do widget flutuante e na bandeja do sistema."
+  "notes": "v1.3.0: Menu Radial estilo OPie (WoW) integrado às Pastas/Grupos — abra a roda clicando no botão flutuante da Pasta na tela ou por atalho de teclado/mouse lateral (modos Segurar e Soltar ou Apertar e Clicar), com anel luminoso, ponteiro direcional, fotos, formas e cooldowns ao vivo."
 }

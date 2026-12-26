@@ -1,6 +1,6 @@
 # Download do JoystickPxg
 
-Baixe a versão mais recente do **JoystickPxg** (`v1.2.2`) para Windows 10 e Windows 11.
+Baixe a versão mais recente do **JoystickPxg** (`v1.3.0`) para Windows 10 e Windows 11.
 
 ::: warning Pré-requisito obrigatório (antes de abrir o JoystickPxg)
 O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o AutoHotkey v2 instalado, instale-o primeiro (leva menos de 30 segundos):
@@ -13,16 +13,16 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
 
 ---
 
-## Escolha como baixar (v1.2.2)
+## Escolha como baixar (v1.3.0)
 
 <div class="dl-grid">
   <div class="dl-card dl-card-featured">
     <span class="cookbook-step">Recomendado</span>
     <h3>Instalador Windows (.exe)</h3>
     <p>Instala automaticamente em <code>%LOCALAPPDATA%\JoystickPxg</code> sem pedir senha de administrador, cria atalhos com o ícone oficial e preserva seus perfis e imagens em atualizações futuras.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.2.2.exe</code> • ~2,2 MB</div>
-    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.2.2.exe" download>
-      Baixar Instalador v1.2.2 (.exe)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.3.0.exe</code> • ~2,2 MB</div>
+    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.3.0.exe" download>
+      Baixar Instalador v1.3.0 (.exe)
     </a>
   </div>
 
@@ -30,9 +30,9 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
     <span class="cookbook-step">Portátil</span>
     <h3>Pacote Portátil (.zip)</h3>
     <p>Não precisa instalar: basta extrair o ZIP em qualquer pasta do computador (ex.: <code>Documentos\JoystickPxg</code>) e dar duplo clique em <code>JoystickPxg.ahk</code>.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.2.2-portable.zip</code> • ~390 KB</div>
-    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.2.2-portable.zip" download>
-      Baixar Portátil v1.2.2 (.zip)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.3.0-portable.zip</code> • ~395 KB</div>
+    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.3.0-portable.zip" download>
+      Baixar Portátil v1.3.0 (.zip)
     </a>
   </div>
 </div>
@@ -48,8 +48,8 @@ Se você recebeu este link de um amigo, siga exatamente esta ordem:
 2. Execute o arquivo `ahk-v2.exe` e clique em **Install** (pode manter todas as opções padrão).
 
 ### Passo 2 — Instalar o JoystickPxg
-1. Clique em **Baixar Instalador v1.2.2 (.exe)** acima.
-2. Execute o `JoystickPxg-Setup-v1.2.2.exe`.
+1. Clique em **Baixar Instalador v1.3.0 (.exe)** acima.
+2. Execute o `JoystickPxg-Setup-v1.3.0.exe`.
 3. Se o **Windows SmartScreen** exibir o aviso *"O Windows protegeu o computador"* (normal em programas independentes sem assinatura paga), clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Avance até concluir — marque **Criar atalho na Área de Trabalho** se quiser acesso rápido.
 
@@ -68,9 +68,10 @@ Depois de instalado, você **não precisa baixar o instalador toda vez** que sai
 
 ---
 
-## Novidades da versão v1.2.2
+## Novidades da versão v1.3.0
 
-- **Reset manual de Cooldowns (individual, por grupo ou global):** zere imediatamente contadores longos (como buffs de 60 minutos) pelo botão **`Resetar CDs`** no topo, na aba **Temporizador & Fade**, no menu de contexto da sidebar, no clique direito do widget na tela ou pela bandeja do Windows.
-- **Inclui tudo da `v1.2.1` e `v1.2.0`:** bloqueio de Back/Forward no WebView2, suporte completo a `XButton1`/`XButton2`/`MButton` em gatilhos e captura, interface moderna WebView2 estilo PokeXGames e tema Escuro/Claro acessível.
+- **Menu Radial estilo OPie (WoW) integrado às Pastas/Grupos:** na nova aba **Roda OPie** de qualquer grupo, ative o **botão flutuante da Pasta na tela** e/ou vincule um **atalho de teclado ou botão lateral do mouse (`XButton1`/`XButton2`)** para abrir todos os widgets do grupo em círculo ao redor, com anel luminoso, ponteiro direcional seguindo o mouse, fotos, formas e cooldowns ao vivo.
+- **Dois modos de acionamento:** **Segurar e Soltar (OPie clássico)** ou **Apertar para abrir e clicar**, sem roubar o foco do jogo.
+- **Inclui tudo da `v1.2.2`:** reset manual de cooldowns (individual, por grupo ou global), suporte completo a `XButton1`/`XButton2`, interface moderna em WebView2 e tema Escuro/Claro acessível.
 
-> Código-fonte completo da tag `v1.2.2`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.2.2.zip)
+> Código-fonte completo da tag `v1.3.0`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.3.0.zip)
