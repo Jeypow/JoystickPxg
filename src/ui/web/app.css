@@ -617,6 +617,46 @@ input, select, textarea {
   color: var(--pxg-gold);
 }
 
+.badge-opie {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #0d2236;
+  border: 1px solid #38bdf8;
+  color: #38bdf8;
+}
+
+[data-theme="light"] .badge-opie {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0369a1;
+}
+
+.opie-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.opie-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.opie-swatch:hover {
+  transform: scale(1.12);
+}
+
+.opie-swatch.active {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--pxg-blue);
+}
+
 .tree-children {
   padding-left: 16px;
   display: flex;

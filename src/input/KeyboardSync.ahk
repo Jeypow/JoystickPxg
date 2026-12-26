@@ -57,19 +57,24 @@ class KeyboardSync {
     executor := ""
     canSyncCallback := ""
     triggerHighlightCallback := ""
+    groupRadialTriggerCallback := ""
 
     _bindings := Map()          ; "~hk" -> Array de { kind: "macro_step"|"mapping_cd", mappingId, stepIndex }
     _registered := Map()        ; "~hk" -> true
     _triggerBindings := Map()   ; "$hk" -> Array de mappingId
     _registeredTriggers := Map() ; "$hk" -> true
     _heldTriggers := Map()      ; "$hk" -> true (evita auto-repeat do Windows)
+    _radialBindings := Map()    ; "$hk" -> Array de groupId
+    _registeredRadials := Map() ; "$hk" -> true
+    _heldRadials := Map()       ; "$hk" -> true
     _fnHotIf := ""
 
-    __New(config, executor, canSyncCallback := "", triggerHighlightCallback := "") {
+    __New(config, executor, canSyncCallback := "", triggerHighlightCallback := "", groupRadialTriggerCallback := "") {
         this.config := config
         this.executor := executor
         this.canSyncCallback := canSyncCallback
         this.triggerHighlightCallback := triggerHighlightCallback
+        this.groupRadialTriggerCallback := groupRadialTriggerCallback
         this._fnHotIf := ObjBindMethod(this, "_CanTriggerBlockingHotkey")
     }
 
@@ -94,6 +99,25 @@ class KeyboardSync {
                 if (bhk != "") {
                     this._AddTriggerBinding(bhk, mid)
                     blockedBases[StrLower(SubStr(bhk, 2))] := true
+                }
+            }
+        }
+
+        ; 1b) Coleta gatilhos de Menu Radial (OPie) configurados nas pastas/grupos
+        for grp in this.config.ListWidgetGroups() {
+            if !(grp is Map)
+                continue
+            gid := grp.Get("id", "")
+            if (gid = "" || !this.config.IsGroupHotkeysEnabled(gid))
+                continue
+            rKey := Trim(String(grp.Get("radialTriggerKey", "")))
+            if (rKey != "") {
+                rhk := KeyboardSync.BuildBlockingHotkeyString(rKey, grp.Get("radialTriggerModifiers", []))
+                if (rhk != "") {
+                    if !this._radialBindings.Has(rhk)
+                        this._radialBindings[rhk] := []
+                    this._radialBindings[rhk].Push(gid)
+                    blockedBases[StrLower(SubStr(rhk, 2))] := true
                 }
             }
         }
@@ -146,13 +170,20 @@ class KeyboardSync {
         }
 
         ; 4) Registra hotkeys bloqueadoras ($) com HotIf contextual (só bloqueia na janela alvo e quando ativo!)
-        if (this._triggerBindings.Count > 0) {
+        if (this._triggerBindings.Count > 0 || this._radialBindings.Count > 0) {
             HotIf(this._fnHotIf)
             for bhk, _ in this._triggerBindings {
                 try {
                     Hotkey(bhk, ObjBindMethod(this, "_OnTriggerHotkeyDown", bhk), "On")
                     Hotkey(bhk " Up", ObjBindMethod(this, "_OnTriggerHotkeyUp", bhk), "On")
                     this._registeredTriggers[bhk] := true
+                }
+            }
+            for rhk, _ in this._radialBindings {
+                try {
+                    Hotkey(rhk, ObjBindMethod(this, "_OnRadialHotkeyDown", rhk), "On")
+                    Hotkey(rhk " Up", ObjBindMethod(this, "_OnRadialHotkeyUp", rhk), "On")
+                    this._registeredRadials[rhk] := true
                 }
             }
             HotIf()
@@ -164,11 +195,15 @@ class KeyboardSync {
         for hk, _ in this._registered {
             try Hotkey(hk, "Off")
         }
-        if (this._registeredTriggers.Count > 0) {
+        if (this._registeredTriggers.Count > 0 || this._registeredRadials.Count > 0) {
             HotIf(this._fnHotIf)
             for bhk, _ in this._registeredTriggers {
                 try Hotkey(bhk, "Off")
                 try Hotkey(bhk " Up", "Off")
+            }
+            for rhk, _ in this._registeredRadials {
+                try Hotkey(rhk, "Off")
+                try Hotkey(rhk " Up", "Off")
             }
             HotIf()
         }
@@ -177,6 +212,13 @@ class KeyboardSync {
         this._registeredTriggers := Map()
         this._triggerBindings := Map()
         this._heldTriggers := Map()
+        this._registeredRadials := Map()
+        this._radialBindings := Map()
+        this._heldRadials := Map()
+    }
+
+    HasRegisteredRadialHotkey(rhk) {
+        return this._registeredRadials.Has(rhk)
     }
 
     HasRegisteredHotkey(hk) {
@@ -248,6 +290,32 @@ class KeyboardSync {
             if (this.triggerHighlightCallback)
                 try this.triggerHighlightCallback.Call(mid, false)
             this.executor.HandleMapping(m, false)
+        }
+    }
+
+    _OnRadialHotkeyDown(rhk, *) {
+        if (this.canSyncCallback && !this.canSyncCallback.Call())
+            return
+        if !this._radialBindings.Has(rhk) || this._heldRadials.Has(rhk)
+            return
+        this._heldRadials[rhk] := true
+        for gid in this._radialBindings[rhk] {
+            if (!this.config.IsGroupHotkeysEnabled(gid))
+                continue
+            if (this.groupRadialTriggerCallback)
+                try this.groupRadialTriggerCallback.Call(gid, true)
+        }
+    }
+
+    _OnRadialHotkeyUp(rhk, *) {
+        if !this._heldRadials.Has(rhk)
+            return
+        this._heldRadials.Delete(rhk)
+        if !this._radialBindings.Has(rhk)
+            return
+        for gid in this._radialBindings[rhk] {
+            if (this.groupRadialTriggerCallback)
+                try this.groupRadialTriggerCallback.Call(gid, false)
         }
     }
 

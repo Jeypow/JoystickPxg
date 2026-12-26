@@ -233,7 +233,9 @@ JoystickPxg/
 │       ├── StepStyleDialog.ahk          # Editor de cor, texto, foto, forma geométrica e cooldown
 │       ├── WidgetPacksDialog.ahk        # Modal de pacotes de abertura rápida
 │       ├── RotationWindow.ahk           # Renderizador HUD (6 formas, w×h, opacidade e fade)
-│       ├── RotationManager.ahk          # Gerenciador de widgets/grupos, dragTogether, snap e restore
+│       ├── RadialRingWindow.ahk         # Menu radial estilo OPie (anel luminoso, ponteiro e cooldowns)
+│       ├── GroupAnchorWindow.ahk        # Botão flutuante da Pasta na tela para abrir a roda radial
+│       ├── RotationManager.ahk          # Gerenciador de widgets/grupos, rodas OPie, dragTogether e snap
 │       ├── GridOverlay.ahk              # Grade visual de alinhamento em tela inteira (click-through)
 │       └── DeviceMonitor.ahk            # Monitor ao Vivo e Debug HID (hexadecimal)
 └── tests/
