@@ -93,6 +93,8 @@ if (window.chrome && window.chrome.webview) {
         if (b2) { b2.disabled = false; b2.textContent = "Capturar"; }
         const b3 = document.getElementById("btnCapStepKey");
         if (b3) { b3.disabled = false; b3.textContent = "Capturar"; }
+        const b4 = document.getElementById("btnCapGrpRadial");
+        if (b4) { b4.disabled = false; b4.textContent = "Capturar"; }
       }
     } catch (e) {
       console.error("State parse error:", e);
@@ -158,6 +160,9 @@ function openContextMenu(evt, type, id) {
       </button>
       <button class="ctx-item" onclick="ctxRun('soloGroup',{groupId:'${esc(grp.id)}'})">
         <span>Exibir Somente Este Grupo</span>
+      </button>
+      <button class="ctx-item primary-act" onclick="ctxRun('testGroupRadial',{groupId:'${esc(grp.id)}'})">
+        <span>Abrir Roda OPie Agora</span>
       </button>
       <button class="ctx-item" onclick="ctxRun('setGroupHotkeys',{groupId:'${esc(grp.id)}', enabled:${grp.hotkeysEnabled ? 0 : 1}})">
         <span>${grp.hotkeysEnabled ? "Desativar Hotkeys do Grupo" : "Ativar Hotkeys do Grupo"}</span>
@@ -427,6 +432,7 @@ function renderSidebar() {
           </div>
         </div>
         <div class="node-badges">
+          ${(grp.radialEnabled || grp.radialTrigger) ? '<span class="badge-opie">OPie</span>' : ""}
           ${grp.hotkeysEnabled === 0 ? '<span class="badge-hk-off">HK OFF</span>' : ""}
           <span class="badge-count">(${childWidgets.length})</span>
           <button class="node-more-btn" title="Opções da pasta" onclick="openContextMenu(event,'group','${esc(grp.id)}')">⋮</button>
@@ -558,6 +564,7 @@ function renderGroupInspector(el, grp) {
 
     <div class="tabs-bar">
       <button class="tab-btn ${activeGroupTab === 1 ? "active" : ""}" onclick="activeGroupTab=1; renderInspector()">Grupo</button>
+      <button class="tab-btn ${activeGroupTab === 3 ? "active" : ""}" onclick="activeGroupTab=3; renderInspector()">Roda OPie</button>
       <button class="tab-btn ${activeGroupTab === 2 ? "active" : ""}" onclick="activeGroupTab=2; renderInspector()">Posição &amp; Grid</button>
     </div>
 
@@ -617,7 +624,7 @@ function renderGroupInspector(el, grp) {
         <button class="btn-primary" onclick="sendCmd('newWidgetInGroup',{groupId:'${esc(grp.id)}'})">+ Novo Widget neste Grupo</button>
         <button class="btn-danger" onclick="sendCmd('deleteGroup',{groupId:'${esc(grp.id)}'})">Excluir Grupo</button>
       </div>
-    ` : `
+    ` : activeGroupTab === 3 ? renderGroupRadialTab(grp) : `
       <div class="panel-card">
         <div class="panel-card-title">Mover Grupo em Bloco</div>
         <div class="form-row" style="gap:24px">
@@ -642,6 +649,108 @@ function renderGroupInspector(el, grp) {
       </div>
     `}
   `;
+}
+
+function renderGroupRadialTab(grp) {
+  const rad = grp.radialRadius ?? 115;
+  const itemSz = grp.radialItemSize ?? 52;
+  const ancSz = grp.radialAnchorSize ?? 52;
+  const rCol = (grp.radialColor || "38BDF8").toUpperCase();
+  const rMode = grp.radialTriggerMode || "hold_release";
+  const presets = [
+    ["38BDF8", "Ciano OPie"],
+    ["4280FB", "Azul PXG"],
+    ["FACC15", "Dourado"],
+    ["22C55E", "Verde"],
+    ["A855F7", "Roxo"],
+    ["EF4444", "Vermelho"]
+  ];
+  return `
+    <div class="panel-card">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Exibir botão da Pasta na tela (abre a Roda OPie ao clicar)</div>
+          <div class="toggle-desc">Um único botão flutuante arrastável que abre todos os widgets deste grupo em círculo ao redor</div>
+        </div>
+        <div class="pxg-switch ${grp.radialEnabled ? "on" : ""}" onclick="saveGroupRadial('${esc(grp.id)}',{radialEnabled:${grp.radialEnabled ? 0 : 1}})"></div>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Atalho da Roda:</span>
+        <input id="edtGrpRadialTrig" class="pxg-input form-grow" value="${esc(grp.radialTrigger || "")}" placeholder="Ex: Alt+Q, Tab, XButton1, XButton2" />
+        <button id="btnCapGrpRadial" class="btn-primary btn-sm" onclick="startGroupRadialCapture(this,'${esc(grp.id)}')">Capturar</button>
+        <button class="btn-secondary btn-sm" onclick="sendCmd('setGroupRadialTrigger',{groupId:'${esc(grp.id)}', trigger:document.getElementById('edtGrpRadialTrig').value})">Aplicar</button>
+        <button class="btn-danger btn-sm" onclick="sendCmd('setGroupRadialTrigger',{groupId:'${esc(grp.id)}', trigger:''})">Limpar</button>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Modo do Atalho:</span>
+        <select id="ddlGrpRadialMode" class="pxg-select form-grow" onchange="saveGroupRadial('${esc(grp.id)}')">
+          <option value="hold_release" ${rMode === "hold_release" ? "selected" : ""}>Segurar e Soltar — estilo OPie clássico (abre no mouse e aciona ao soltar)</option>
+          <option value="toggle_click" ${rMode === "toggle_click" ? "selected" : ""}>Apertar para abrir e clicar no widget desejado</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="form-row">
+        <span class="form-label">Raio da Roda:</span>
+        <input id="sldGrpRad" type="range" min="65" max="240" value="${rad}" class="pxg-range form-grow"
+               oninput="document.getElementById('lblGrpRad').textContent=this.value+'px'"
+               onchange="saveGroupRadial('${esc(grp.id)}')" />
+        <span id="lblGrpRad" class="val-blue" style="width:48px; text-align:right">${rad}px</span>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Ícones na Roda:</span>
+        <input id="sldGrpRadItem" type="range" min="32" max="96" value="${itemSz}" class="pxg-range form-grow"
+               oninput="document.getElementById('lblGrpRadItem').textContent=this.value+'px'"
+               onchange="saveGroupRadial('${esc(grp.id)}')" />
+        <span id="lblGrpRadItem" class="val-blue" style="width:48px; text-align:right">${itemSz}px</span>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Botão da Pasta:</span>
+        <input id="sldGrpAncSz" type="range" min="32" max="100" value="${ancSz}" class="pxg-range form-grow"
+               oninput="document.getElementById('lblGrpAncSz').textContent=this.value+'px'"
+               onchange="saveGroupRadial('${esc(grp.id)}')" />
+        <span id="lblGrpAncSz" class="val-green" style="width:48px; text-align:right">${ancSz}px</span>
+      </div>
+
+      <div class="form-row">
+        <span class="form-label">Cor do Anel OPie:</span>
+        <div class="opie-swatches">
+          ${presets.map(([hex, title]) => `
+            <button class="opie-swatch ${rCol === hex ? "active" : ""}" style="background:#${hex}" title="${title}"
+                    onclick="saveGroupRadial('${esc(grp.id)}',{radialColor:'${hex}'})"></button>
+          `).join("")}
+        </div>
+      </div>
+
+      <div class="btn-group" style="padding-top:4px">
+        <button class="btn-primary" onclick="sendCmd('testGroupRadial',{groupId:'${esc(grp.id)}'})">▶ Testar Roda OPie Agora</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveGroupRadial(groupId, overrides = {}) {
+  sendCmd("saveGroupRadial", {
+    groupId,
+    radialTriggerMode: document.getElementById("ddlGrpRadialMode")?.value,
+    radialRadius: Number(document.getElementById("sldGrpRad")?.value || 115),
+    radialItemSize: Number(document.getElementById("sldGrpRadItem")?.value || 52),
+    radialAnchorSize: Number(document.getElementById("sldGrpAncSz")?.value || 52),
+    ...overrides
+  });
+}
+
+function startGroupRadialCapture(btn, groupId) {
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Aperte a tecla...";
+  }
+  sendCmd("captureGroupRadialTrigger", { groupId });
 }
 
 function nudgeGroup(groupId, dx, dy) {

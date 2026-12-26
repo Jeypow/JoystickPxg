@@ -233,7 +233,9 @@ JoystickPxg/
 │       ├── StepStyleDialog.ahk          # Per-item color, text, photo, shape & cooldown editor
 │       ├── WidgetPacksDialog.ahk        # Widget packs quick-switch modal
 │       ├── RotationWindow.ahk           # Layered HUD renderer (6 shapes, w×h, opacity & fade)
-│       ├── RotationManager.ahk          # Multi-widget/group manager, dragTogether, snap & restore
+│       ├── RadialRingWindow.ahk         # OPie-style radial ring menu (glowing ring, pointer & cooldowns)
+│       ├── GroupAnchorWindow.ahk        # Floating clickable Folder/Group button that opens the radial ring
+│       ├── RotationManager.ahk          # Multi-widget/group manager, radial rings, dragTogether & snap
 │       ├── GridOverlay.ahk              # Full-screen click-through alignment grid overlay
 │       └── DeviceMonitor.ahk            # Live device monitor & raw HID hex debugger
 └── tests/

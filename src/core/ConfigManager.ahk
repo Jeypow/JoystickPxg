@@ -995,6 +995,105 @@ class ConfigManager {
         return true
     }
 
+    static NormalizeRadialMode(mode) {
+        m := StrLower(Trim(String(mode)))
+        return (m = "toggle_click") ? "toggle_click" : "hold_release"
+    }
+
+    static NormalizeHexColor(hexVal, fallback := "38BDF8") {
+        c := RegExReplace(Trim(String(hexVal)), "^#", "")
+        if RegExMatch(c, "i)^[0-9a-f]{6}$")
+            return StrUpper(c)
+        return fallback
+    }
+
+    GetGroupRadialConfig(groupId) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return Map(
+                "radialEnabled", 0,
+                "radialTriggerKey", "",
+                "radialTriggerModifiers", [],
+                "radialTriggerMode", "hold_release",
+                "radialRadius", 115,
+                "radialItemSize", 52,
+                "radialAnchorSize", 52,
+                "radialColor", "38BDF8"
+            )
+        mods := (grp.Has("radialTriggerModifiers") && grp["radialTriggerModifiers"] is Array) ? grp["radialTriggerModifiers"] : []
+        return Map(
+            "radialEnabled", grp.Get("radialEnabled", 0) ? 1 : 0,
+            "radialTriggerKey", Trim(String(grp.Get("radialTriggerKey", ""))),
+            "radialTriggerModifiers", mods,
+            "radialTriggerMode", ConfigManager.NormalizeRadialMode(grp.Get("radialTriggerMode", "hold_release")),
+            "radialRadius", Max(65, Min(240, Integer(grp.Get("radialRadius", 115)))),
+            "radialItemSize", Max(32, Min(96, Integer(grp.Get("radialItemSize", 52)))),
+            "radialAnchorSize", Max(32, Min(100, Integer(grp.Get("radialAnchorSize", 52)))),
+            "radialColor", ConfigManager.NormalizeHexColor(grp.Get("radialColor", "38BDF8"), "38BDF8")
+        )
+    }
+
+    SetGroupRadialConfig(groupId, cfgMap) {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map) || !(cfgMap is Map)
+            return false
+        if (cfgMap.Has("radialEnabled"))
+            grp["radialEnabled"] := cfgMap["radialEnabled"] ? 1 : 0
+        if (cfgMap.Has("radialTriggerMode"))
+            grp["radialTriggerMode"] := ConfigManager.NormalizeRadialMode(cfgMap["radialTriggerMode"])
+        if (cfgMap.Has("radialRadius"))
+            grp["radialRadius"] := Max(65, Min(240, Integer(cfgMap["radialRadius"])))
+        if (cfgMap.Has("radialItemSize"))
+            grp["radialItemSize"] := Max(32, Min(96, Integer(cfgMap["radialItemSize"])))
+        if (cfgMap.Has("radialAnchorSize"))
+            grp["radialAnchorSize"] := Max(32, Min(100, Integer(cfgMap["radialAnchorSize"])))
+        if (cfgMap.Has("radialColor"))
+            grp["radialColor"] := ConfigManager.NormalizeHexColor(cfgMap["radialColor"], "38BDF8")
+        this.SaveProfile()
+        return true
+    }
+
+    SetGroupRadialTrigger(groupId, keyName, modifiers := "") {
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return false
+        cleanKey := Trim(String(keyName))
+        mods := []
+        if (modifiers is Array) {
+            for mod in modifiers {
+                cm := Trim(String(mod))
+                if (cm != "")
+                    mods.Push(cm)
+            }
+        }
+        grp["radialTriggerKey"] := cleanKey
+        grp["radialTriggerModifiers"] := (cleanKey != "") ? mods : []
+        this.SaveProfile()
+        return true
+    }
+
+    ClearGroupRadialTrigger(groupId) {
+        return this.SetGroupRadialTrigger(groupId, "", [])
+    }
+
+    static FormatGroupRadialTrigger(grp) {
+        if !(grp is Map)
+            return ""
+        k := Trim(String(grp.Get("radialTriggerKey", "")))
+        if (k = "")
+            return ""
+        mods := grp.Get("radialTriggerModifiers", [])
+        out := ""
+        if (mods is Array) {
+            for mod in mods {
+                cm := Trim(String(mod))
+                if (cm != "")
+                    out .= cm "+"
+            }
+        }
+        return out k
+    }
+
     SetWidgetVisible(mappingId, visible) {
         m := this.FindMappingById(mappingId)
         if !(m is Map)

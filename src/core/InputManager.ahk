@@ -21,6 +21,7 @@ class InputManager {
     rawPacketCallback := ""     ; Callback para dump hex ao vivo do HID
     uiHighlightCallback := ""   ; Callback(mappingIndex, isDown) para feedback na ListView
     mappingTriggerCallback := "" ; Callback(mapping) ao pressionar botão mapeado habilitado
+    groupRadialTriggerCallback := "" ; Callback(groupId, isDown) ao pressionar atalho radial de grupo
     _savedWinMMState := false
 
     __New(hwnd, config, executor) {
@@ -37,7 +38,8 @@ class InputManager {
             config,
             executor,
             ObjBindMethod(this, "_CanSyncKeyboard"),
-            ObjBindMethod(this, "_OnKeyboardTriggerHighlight")
+            ObjBindMethod(this, "_OnKeyboardTriggerHighlight"),
+            ObjBindMethod(this, "_OnGroupRadialTrigger")
         )
 
         this.ApplySettings()
@@ -209,6 +211,11 @@ class InputManager {
                 break
             }
         }
+    }
+
+    _OnGroupRadialTrigger(groupId, isDown) {
+        if (this.groupRadialTriggerCallback)
+            try this.groupRadialTriggerCallback.Call(groupId, isDown)
     }
 
     _CanSyncKeyboard() {
