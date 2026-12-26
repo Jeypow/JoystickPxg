@@ -22,6 +22,11 @@ class RotationManager {
     radialRing := ""
     gridOverlay := ""
     gridEnabled := false
+    _overlaysHiddenByTarget := false
+    _targetMonitorFn := ""
+    _targetMonitorRunning := false
+    targetActiveCheckFn := "" ; Hook opcional (targetWin) -> Bool para testes determinísticos
+    ownProcessCheckFn := ""   ; Hook opcional () -> Bool para testes determinísticos
 
     __New(config, executor, onChangeCallback := "", onNewWidgetCallback := "", onManagePacksCallback := "") {
         this.config := config
@@ -68,6 +73,106 @@ class RotationManager {
 
     ToggleLocked() {
         this.SetLocked(!this.IsLocked())
+    }
+
+    ; =========================================================================
+    ; VISIBILIDADE AUTOMÁTICA CONFORME JANELA ALVO (OCULTA NO ALT+TAB)
+    ; =========================================================================
+    IsOnlyShowOnTargetWindow() {
+        return this.config.IsOnlyShowWidgetsOnTargetWindow()
+    }
+
+    SetOnlyShowOnTargetWindow(enabled) {
+        this.config.SetOnlyShowWidgetsOnTargetWindow(!!enabled)
+        this.CheckTargetVisibility()
+        this._NotifyChanged()
+    }
+
+    ToggleOnlyShowOnTargetWindow() {
+        this.SetOnlyShowOnTargetWindow(!this.IsOnlyShowOnTargetWindow())
+    }
+
+    IsOverlaysHiddenByTarget() {
+        return this._overlaysHiddenByTarget
+    }
+
+    static ShouldDisplayOverlays(targetWindow, onlyOnTarget, isTargetActive, isOwnAppActive) {
+        if (!onlyOnTarget)
+            return true
+        if (Trim(String(targetWindow)) = "")
+            return true
+        return (!!isTargetActive || !!isOwnAppActive)
+    }
+
+    static IsTargetWindowActive(targetWindow) {
+        target := Trim(String(targetWindow))
+        if (target = "")
+            return true
+        try {
+            if WinActive(target)
+                return true
+            if !InStr(target, "ahk_") && RegExMatch(target, "i)\.exe$") {
+                if WinActive("ahk_exe " target)
+                    return true
+            }
+        }
+        return false
+    }
+
+    static IsOwnProcessActive() {
+        try return !!WinActive("ahk_pid " DllCall("GetCurrentProcessId", "UInt"))
+        return false
+    }
+
+    StartTargetMonitor(intervalMs := 120) {
+        if (!this._targetMonitorFn)
+            this._targetMonitorFn := ObjBindMethod(this, "CheckTargetVisibility")
+        SetTimer(this._targetMonitorFn, Max(50, Integer(intervalMs)))
+        this._targetMonitorRunning := true
+        this.CheckTargetVisibility()
+    }
+
+    StopTargetMonitor() {
+        if (this._targetMonitorFn)
+            SetTimer(this._targetMonitorFn, 0)
+        this._targetMonitorRunning := false
+    }
+
+    CheckTargetVisibility() {
+        target := Trim(String(this.config.currentProfile.Get("targetWindow", "")))
+        onlyOnTarget := this.config.IsOnlyShowWidgetsOnTargetWindow()
+        isTargetActive := this.targetActiveCheckFn
+            ? !!this.targetActiveCheckFn.Call(target)
+            : RotationManager.IsTargetWindowActive(target)
+        isOwnActive := this.ownProcessCheckFn
+            ? !!this.ownProcessCheckFn.Call()
+            : RotationManager.IsOwnProcessActive()
+
+        shouldShow := RotationManager.ShouldDisplayOverlays(target, onlyOnTarget, isTargetActive, isOwnActive)
+        wantHidden := !shouldShow
+        if (wantHidden != this._overlaysHiddenByTarget) {
+            this._overlaysHiddenByTarget := wantHidden
+            this._ApplyTargetHiddenToAll(wantHidden)
+        }
+        return shouldShow
+    }
+
+    _ApplyTargetHiddenToAll(hidden) {
+        hidden := !!hidden
+        if (hidden && this.radialRing && this.radialRing.IsOpen())
+            this.radialRing.Close(false)
+        if (this.gridOverlay && this.gridOverlay.IsOpen())
+            this.gridOverlay.SetTargetHidden(hidden)
+        for _, w in this.windows {
+            if (w.IsOpen())
+                w.SetTargetHidden(hidden)
+        }
+        for _, anc in this.groupAnchors {
+            if (anc.IsOpen())
+                anc.SetTargetHidden(hidden)
+        }
+        if (!hidden && this.gridEnabled)
+            this._RaiseAllWindowsAboveGrid()
     }
 
     ResetWidgetCooldown(mappingId) {
@@ -171,8 +276,11 @@ class RotationManager {
                         ObjBindMethod(this, "IsGridEnabled")
                     )
                     this.groupAnchors[gid] := anc
+                    if (this._overlaysHiddenByTarget)
+                        anc.SetTargetHidden(true)
                     anc.Show(120 + (col * 80), 120)
                 } else {
+                    this.groupAnchors[gid].SetTargetHidden(this._overlaysHiddenByTarget)
                     this.groupAnchors[gid].SyncFromConfig()
                 }
                 col += 1
@@ -209,8 +317,10 @@ class RotationManager {
         if (this.gridEnabled) {
             if (!this.gridOverlay)
                 this.gridOverlay := GridOverlay(this.config.GetGridSize())
+            this.gridOverlay.SetTargetHidden(this._overlaysHiddenByTarget)
             this.gridOverlay.Show(this.config.GetGridSize())
-            this._RaiseAllWindowsAboveGrid()
+            if (!this._overlaysHiddenByTarget)
+                this._RaiseAllWindowsAboveGrid()
         } else if (this.gridOverlay && this.gridOverlay.IsOpen()) {
             this.gridOverlay.Close()
         }
@@ -341,6 +451,7 @@ class RotationManager {
 
         if (this.windows.Has(mappingId)) {
             w := this.windows[mappingId]
+            w.SetTargetHidden(this._overlaysHiddenByTarget)
             w.Show(defaultX, defaultY)
             this._NotifyChanged()
             return true
@@ -363,6 +474,8 @@ class RotationManager {
             ObjBindMethod(this, "ToggleGroupDragTogether")
         )
         this.windows[mappingId] := w
+        if (this._overlaysHiddenByTarget)
+            w.SetTargetHidden(true)
         w.Show(defaultX, defaultY)
         this._NotifyChanged()
         return true
@@ -985,6 +1098,11 @@ class RotationManager {
         menuObj.Add(lblLock, (*) => this.ToggleLocked())
         if (this.IsLocked())
             menuObj.Check(lblLock)
+
+        lblOnlyTarget := "Exibir widgets só na janela alvo"
+        menuObj.Add(lblOnlyTarget, (*) => this.ToggleOnlyShowOnTargetWindow())
+        if (this.IsOnlyShowOnTargetWindow())
+            menuObj.Check(lblOnlyTarget)
 
         menuObj.Add()
 

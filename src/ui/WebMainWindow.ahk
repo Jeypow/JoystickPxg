@@ -64,6 +64,8 @@ class WebMainWindow {
             this._restoredOnce := true
             this.rotationMgr.RestoreVisibleWidgets()
         }
+        if (this.rotationMgr)
+            this.rotationMgr.StartTargetMonitor()
         if (!this._startupUpdateChecked && A_ScriptName = "JoystickPxg.ahk" && this.config.settings.Get("checkUpdatesOnStartup", 1)) {
             this._startupUpdateChecked := true
             SetTimer(ObjBindMethod(this, "_RunStartupUpdateCheck"), -2500)
@@ -329,6 +331,7 @@ class WebMainWindow {
             "uiTheme", this.config.GetUiTheme(),
             "gridEnabled", (this.rotationMgr && this.rotationMgr.IsGridEnabled()) ? 1 : 0,
             "locked", (this.rotationMgr && this.rotationMgr.IsLocked()) ? 1 : 0,
+            "onlyShowOnTargetWindow", this.config.IsOnlyShowWidgetsOnTargetWindow() ? 1 : 0,
             "checkUpdatesOnStartup", this.config.settings.Get("checkUpdatesOnStartup", 1) ? 1 : 0,
             "profiles", this.config.ListProfiles(),
             "currentProfile", this.config.currentProfileName,
@@ -444,6 +447,11 @@ class WebMainWindow {
             case "toggleLock":
                 if (this.rotationMgr)
                     this.rotationMgr.ToggleLocked()
+                this._PushState()
+
+            case "toggleOnlyOnTarget":
+                if (this.rotationMgr)
+                    this.rotationMgr.ToggleOnlyShowOnTargetWindow()
                 this._PushState()
 
             case "openMonitor":
@@ -860,6 +868,8 @@ class WebMainWindow {
 
         if (this.inputMgr)
             this.inputMgr.ApplySettings()
+        if (this.rotationMgr)
+            this.rotationMgr.CheckTargetVisibility()
         this._PushState()
     }
 
@@ -1344,8 +1354,10 @@ class WebMainWindow {
         this.config.LoadProfile(newName)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
-        if (this.rotationMgr)
+        if (this.rotationMgr) {
             this.rotationMgr.RestoreVisibleWidgets()
+            this.rotationMgr.CheckTargetVisibility()
+        }
         this.RefreshUI()
     }
 
@@ -1364,6 +1376,8 @@ class WebMainWindow {
         this.config.CreateProfile(name)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr)
+            this.rotationMgr.CheckTargetVisibility()
         this.RefreshUI()
     }
 
@@ -1382,8 +1396,10 @@ class WebMainWindow {
         this.config.DeleteProfile(cur)
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
-        if (this.rotationMgr)
+        if (this.rotationMgr) {
             this.rotationMgr.RestoreVisibleWidgets()
+            this.rotationMgr.CheckTargetVisibility()
+        }
         this.RefreshUI()
     }
 
@@ -1443,8 +1459,10 @@ class WebMainWindow {
         }
         if (this.inputMgr)
             this.inputMgr.SyncWatchedMappings()
-        if (this.rotationMgr)
+        if (this.rotationMgr) {
             this.rotationMgr.RestoreVisibleWidgets()
+            this.rotationMgr.CheckTargetVisibility()
+        }
         this.RefreshUI()
         MsgBox(
             "Perfil '" res["profileName"] "' importado e ativado com sucesso!`n`n"
@@ -1789,8 +1807,10 @@ class WebMainWindow {
             try this._monitorDlg.Close()
         if (this._packsDlg)
             try this._packsDlg.Close()
-        if (this.rotationMgr)
+        if (this.rotationMgr) {
+            this.rotationMgr.StopTargetMonitor()
             this.rotationMgr.CloseAll()
+        }
         if (this.inputMgr)
             this.inputMgr.Stop()
         else if (this.executor)

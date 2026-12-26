@@ -18,6 +18,7 @@ class GridOverlay {
     _gdipToken := 0
     _hGdipMod := 0
     _lastRenderOk := false
+    _targetHidden := false
 
     __New(gridSize := 20) {
         this.gridSize := Max(5, Min(100, Integer(gridSize)))
@@ -27,12 +28,35 @@ class GridOverlay {
         return (this.gui != "")
     }
 
+    IsTargetHidden() {
+        return this._targetHidden
+    }
+
+    SetTargetHidden(hidden) {
+        hidden := !!hidden
+        if (this._targetHidden = hidden)
+            return
+        this._targetHidden := hidden
+        if (!this.gui)
+            return
+        if (hidden) {
+            try this.gui.Hide()
+        } else {
+            try {
+                this.gui.Show("NA")
+                WinSetAlwaysOnTop(1, this.gui.Hwnd)
+            }
+            this.Render()
+        }
+    }
+
     Show(gridSize := "") {
         if (gridSize != "")
             this.gridSize := Max(5, Min(100, Integer(gridSize)))
 
         if (this.gui) {
-            this.Render()
+            if (!this._targetHidden)
+                this.Render()
             return
         }
 
@@ -46,12 +70,17 @@ class GridOverlay {
         ; +E0x80000 = WS_EX_LAYERED, +E0x08000000 = WS_EX_NOACTIVATE, +E0x20 = WS_EX_TRANSPARENT (click-through)
         g := Gui("+AlwaysOnTop -Caption -Border +ToolWindow -DPIScale +E0x80000 +E0x08000000 +E0x20", "Grid de Alinhamento")
         this.gui := g
-        g.Show("x" vx " y" vy " w" vw " h" vh " NA")
-        try WinSetAlwaysOnTop(1, g.Hwnd)
-        this.Render()
+        if (this._targetHidden) {
+            g.Show("x" vx " y" vy " w" vw " h" vh " Hide")
+        } else {
+            g.Show("x" vx " y" vy " w" vw " h" vh " NA")
+            try WinSetAlwaysOnTop(1, g.Hwnd)
+            this.Render()
+        }
     }
 
     Close() {
+        this._targetHidden := false
         if (this.gui) {
             try this.gui.Destroy()
             this.gui := ""
@@ -60,7 +89,7 @@ class GridOverlay {
     }
 
     Render() {
-        if (!this.gui || !this._gdipToken)
+        if (!this.gui || !this._gdipToken || this._targetHidden)
             return
 
         vx := SysGet(76)

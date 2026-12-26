@@ -1,6 +1,6 @@
 # Download do JoystickPxg
 
-Baixe a versão mais recente do **JoystickPxg** (`v1.4.1`) para Windows 10 e Windows 11.
+Baixe a versão mais recente do **JoystickPxg** (`v1.4.2`) para Windows 10 e Windows 11.
 
 ::: warning Pré-requisito obrigatório (antes de abrir o JoystickPxg)
 O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o AutoHotkey v2 instalado, instale-o primeiro (leva menos de 30 segundos):
@@ -13,16 +13,16 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
 
 ---
 
-## Escolha como baixar (v1.4.1)
+## Escolha como baixar (v1.4.2)
 
 <div class="dl-grid">
   <div class="dl-card dl-card-featured">
     <span class="cookbook-step">Recomendado</span>
     <h3>Instalador Windows (.exe)</h3>
     <p>Instala automaticamente em <code>%LOCALAPPDATA%\JoystickPxg</code> sem pedir senha de administrador, cria atalhos com o ícone oficial e preserva seus perfis e imagens em atualizações futuras.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.4.1.exe</code> • ~2,2 MB</div>
-    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.4.1.exe" download>
-      Baixar Instalador v1.4.1 (.exe)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.4.2.exe</code> • ~2,2 MB</div>
+    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.4.2.exe" download>
+      Baixar Instalador v1.4.2 (.exe)
     </a>
   </div>
 
@@ -30,9 +30,9 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
     <span class="cookbook-step">Portátil</span>
     <h3>Pacote Portátil (.zip)</h3>
     <p>Não precisa instalar: basta extrair o ZIP em qualquer pasta do computador (ex.: <code>Documentos\JoystickPxg</code>) e dar duplo clique em <code>JoystickPxg.ahk</code>.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.4.1-portable.zip</code> • ~410 KB</div>
-    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.4.1-portable.zip" download>
-      Baixar Portátil v1.4.1 (.zip)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.4.2-portable.zip</code> • ~410 KB</div>
+    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.4.2-portable.zip" download>
+      Baixar Portátil v1.4.2 (.zip)
     </a>
   </div>
 </div>
@@ -48,8 +48,8 @@ Se você recebeu este link de um amigo, siga exatamente esta ordem:
 2. Execute o arquivo `ahk-v2.exe` e clique em **Install** (pode manter todas as opções padrão).
 
 ### Passo 2 — Instalar o JoystickPxg
-1. Clique em **Baixar Instalador v1.4.1 (.exe)** acima.
-2. Execute o `JoystickPxg-Setup-v1.4.1.exe`.
+1. Clique em **Baixar Instalador v1.4.2 (.exe)** acima.
+2. Execute o `JoystickPxg-Setup-v1.4.2.exe`.
 3. Se o **Windows SmartScreen** exibir o aviso *"O Windows protegeu o computador"* (normal em programas independentes sem assinatura paga), clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Avance até concluir — marque **Criar atalho na Área de Trabalho** se quiser acesso rápido.
 
@@ -68,9 +68,9 @@ Depois de instalado, você **não precisa baixar o instalador toda vez** que sai
 
 ---
 
-## Novidades da versão v1.4.1
+## Novidades da versão v1.4.2
 
-- **Imagens e Ícones Embutidos na Exportação (`assets/`):** ao exportar um **Pacote (Pasta) de Widgets** ou um **Perfil completo**, todos os arquivos de imagem vinculados (fotos dos botões, fotos de passos de rotação, ícone da pasta e ícones dos widgets — inclusive arquivos fora de `assets/`) são embutidos em Base64 dentro do próprio `.json` e restaurados automaticamente em `assets/` no computador de destino, preservando os caminhos sem depender de copiar imagens à mão.
-- **Inclui tudo da `v1.4.0`:** Exportação e importação portátil de Pacotes de Widgets individuais com remapeamento de IDs, Roda OPie integrada às Pastas, reset manual de cooldowns, `XButton1`/`XButton2`, interface WebView2 e tema Escuro/Claro acessível.
+- **Widgets apenas na Janela Alvo (Ocultação automática no Alt+Tab):** quando você configura uma **Janela alvo** (ex.: `pxgme.exe`) e alterna para outro aplicativo (Chrome, Discord, área de trabalho), todos os widgets flutuantes, botões de pasta da Roda OPie e o Grid somem automaticamente da tela — voltando instantaneamente ao retornar para o jogo (ou ao focar o JoystickPxg para editar), sem perder posições nem cooldowns. Inclui botão rápido **`Só no alvo ✓`** ao lado da Janela alvo e opção no menu **`Widgets`**.
+- **Inclui tudo da `v1.4.1`:** Imagens e ícones (`assets/`) embutidos em Base64 na exportação/importação de Pacotes de Widgets e Perfis, Roda OPie integrada às Pastas, reset manual de cooldowns, `XButton1`/`XButton2`, interface WebView2 e tema Escuro/Claro acessível.
 
-> Código-fonte completo da tag `v1.4.1`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.4.1.zip)
+> Código-fonte completo da tag `v1.4.2`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.4.2.zip)
