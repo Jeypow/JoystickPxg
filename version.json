@@ -1,8 +1,8 @@
 {
-  "version": "1.4.1",
+  "version": "1.4.2",
   "channel": "main",
   "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
   "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.4.1: Exportação e importação com imagens/ícones embutidos em Base64 — Pacotes de Widgets e Perfis agora carregam os arquivos reais (fotos dos botões, fotos de passos, ícones de pastas e de widgets) dentro do próprio .json e recriam tudo automaticamente em assets/ no computador de destino."
+  "notes": "v1.4.2: Ocultação automática dos widgets fora da janela alvo — ao dar Alt+Tab para fora da janela configurada (ex.: pxgme.exe), todos os widgets, botões flutuantes de pasta, Roda OPie e Grid somem automaticamente e reaparecem ao voltar para o jogo (ou ao focar o JoystickPxg para editar)."
 }
