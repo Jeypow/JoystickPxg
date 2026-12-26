@@ -474,6 +474,12 @@ class WebMainWindow {
             case "importProfile":
                 this._OnImportProfile()
 
+            case "exportWidgetGroup":
+                this._OnExportWidgetGroup(data.Get("groupId", ""))
+
+            case "importWidgetGroup":
+                this._OnImportWidgetGroup()
+
             case "saveQuickSettings":
                 this._SaveQuickSettings(data)
 
@@ -1445,6 +1451,71 @@ class WebMainWindow {
             . "• Grupos: " res["groups"] "`n"
             . "• Posições na tela restauradas: " res["positions"],
             "Importar Perfil — JoystickPxg",
+            "Iconi"
+        )
+    }
+
+    _OnExportWidgetGroup(groupId) {
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return
+        if (this.rotationMgr)
+            this.rotationMgr.PersistAllOpenPositions()
+        safeName := ConfigManager.SanitizeName(grp.Get("name", "pacote"))
+        if (safeName = "")
+            safeName := "pacote"
+        defaultFile := safeName "_pacote.json"
+        destPath := FileSelect("S16", defaultFile, "Exportar Pacote de Widgets — JoystickPxg", "Pacote de Widgets (*.json)")
+        if (destPath = "")
+            return
+        if !RegExMatch(destPath, "i)\.json$")
+            destPath .= ".json"
+        res := this.config.ExportWidgetGroup(groupId, destPath)
+        if (res["ok"]) {
+            MsgBox(
+                "Pacote de widgets '" res["packageName"] "' exportado com sucesso!`n`n"
+                . "• Widgets incluídos: " res["widgets"] "`n"
+                . "• Posições na tela salvas: " res["positions"] "`n`n"
+                . "Você pode enviar este arquivo .json para outra pessoa importar direto no perfil dela (sem apagar os widgets dela).",
+                "Exportar Pacote de Widgets — JoystickPxg",
+                "Iconi"
+            )
+        } else {
+            MsgBox("Não foi possível exportar o pacote:`n" res["error"], "Exportar Pacote de Widgets — JoystickPxg", "Icon!")
+        }
+    }
+
+    _OnImportWidgetGroup() {
+        srcPath := FileSelect(3, "", "Importar Pacote de Widgets — JoystickPxg", "Pacote de Widgets (*.json)")
+        if (srcPath = "")
+            return
+        suggested := this.config.ReadExportedWidgetPackageName(srcPath)
+        if (suggested = "")
+            suggested := "Pacote Importado"
+        ib := InputBox("Nome da pasta para o pacote de widgets importado:", "Importar Pacote de Widgets — JoystickPxg", "w360 h130", suggested)
+        if (ib.Result != "OK")
+            return
+        targetName := Trim(ib.Value)
+        if (targetName = "")
+            targetName := suggested
+
+        res := this.config.ImportWidgetGroup(srcPath, targetName)
+        if (!res["ok"]) {
+            MsgBox("Não foi possível importar o pacote:`n" res["error"], "Importar Pacote de Widgets — JoystickPxg", "Icon!")
+            return
+        }
+        if (this.inputMgr)
+            this.inputMgr.SyncWatchedMappings()
+        if (this.rotationMgr) {
+            this.rotationMgr.RestoreVisibleWidgets()
+            this.rotationMgr.SyncGroupAnchors()
+        }
+        this.RefreshUI("group", res["groupId"])
+        MsgBox(
+            "Pacote '" res["groupName"] "' importado com sucesso para o perfil '" this.config.currentProfileName "'!`n`n"
+            . "• Widgets adicionados: " res["widgets"] "`n"
+            . "• Posições restauradas: " res["positions"],
+            "Importar Pacote de Widgets — JoystickPxg",
             "Iconi"
         )
     }
