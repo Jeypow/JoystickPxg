@@ -465,6 +465,12 @@ class RotationManager {
             if (win.IsOpen())
                 try win._SaveWindowPos()
         }
+        for _, anc in this.groupAnchors {
+            if (anc.IsOpen()) {
+                b := anc.GetBounds()
+                this.config.SetRotationWindowPos(anc._PosKey(), b.x, b.y)
+            }
+        }
     }
 
     OnMacroStepExecuted(mappingId, executedStepIdx) {
