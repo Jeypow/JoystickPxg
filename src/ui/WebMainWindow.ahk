@@ -163,6 +163,7 @@ class WebMainWindow {
         A_TrayMenu.Delete()
         A_TrayMenu.Add("Abrir JoystickPxg", (*) => this.Show())
         A_TrayMenu.Add("Pausar / Retomar (Ctrl+Alt+P)", (*) => this.ToggleActive())
+        A_TrayMenu.Add("Resetar todos os Cooldowns", (*) => this._ResetAllCooldowns())
         A_TrayMenu.Add("Verificar atualizações...", (*) => this.CheckForUpdates(false))
         A_TrayMenu.Add()
         A_TrayMenu.Add("Sair", (*) => this._OnExitApp())
@@ -749,6 +750,15 @@ class WebMainWindow {
             case "testCooldownFade":
                 this._TestCooldownFade(data.Get("mappingId", ""))
 
+            case "resetWidgetCooldown":
+                this._ResetWidgetCooldown(data.Get("mappingId", ""))
+
+            case "resetGroupCooldowns":
+                this._ResetGroupCooldowns(data.Get("groupId", ""))
+
+            case "resetAllCooldowns":
+                this._ResetAllCooldowns()
+
             case "renameWidget":
                 mid := data.Get("mappingId", "")
                 nm := Trim(String(data.Get("name", "")))
@@ -1231,6 +1241,29 @@ class WebMainWindow {
             w.StartVisualCooldownPreview(cdSec)
         }
         this._PushState()
+    }
+
+    _ResetWidgetCooldown(mappingId) {
+        if (mappingId = "")
+            return
+        if (this.rotationMgr)
+            this.rotationMgr.ResetWidgetCooldown(mappingId)
+        else if (this.executor)
+            this.executor.ClearMappingCooldowns(mappingId)
+    }
+
+    _ResetGroupCooldowns(groupId) {
+        if (groupId = "")
+            return
+        if (this.rotationMgr)
+            this.rotationMgr.ResetGroupCooldowns(groupId)
+    }
+
+    _ResetAllCooldowns() {
+        if (this.rotationMgr)
+            this.rotationMgr.ResetAllCooldowns()
+        else if (this.executor)
+            this.executor.ClearCooldowns()
     }
 
     ; =========================================================================

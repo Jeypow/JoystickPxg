@@ -66,6 +66,34 @@ class RotationManager {
         this.SetLocked(!this.IsLocked())
     }
 
+    ResetWidgetCooldown(mappingId) {
+        if (mappingId = "")
+            return
+        if (this.executor)
+            this.executor.ClearMappingCooldowns(mappingId)
+        if (this.windows.Has(mappingId) && this.windows[mappingId].IsOpen())
+            this.windows[mappingId].ResetCooldown()
+    }
+
+    ResetGroupCooldowns(groupId) {
+        if (groupId = "" || !this.config)
+            return
+        grp := this.config.GetWidgetGroup(groupId)
+        if !(grp is Map) || !grp.Has("widgetIds") || !(grp["widgetIds"] is Array)
+            return
+        for wid in grp["widgetIds"]
+            this.ResetWidgetCooldown(wid)
+    }
+
+    ResetAllCooldowns() {
+        if (this.executor)
+            this.executor.ClearCooldowns()
+        for _, w in this.windows {
+            if (w.IsOpen())
+                w.ResetCooldown()
+        }
+    }
+
     ; =========================================================================
     ; GRID DE ALINHAMENTO E SNAP MAGNÉTICO
     ; =========================================================================

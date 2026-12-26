@@ -162,6 +162,9 @@ function openContextMenu(evt, type, id) {
       <button class="ctx-item" onclick="ctxRun('setGroupHotkeys',{groupId:'${esc(grp.id)}', enabled:${grp.hotkeysEnabled ? 0 : 1}})">
         <span>${grp.hotkeysEnabled ? "Desativar Hotkeys do Grupo" : "Ativar Hotkeys do Grupo"}</span>
       </button>
+      <button class="ctx-item" onclick="ctxRun('resetGroupCooldowns',{groupId:'${esc(grp.id)}'})">
+        <span>Resetar Contadores (CD) do Grupo</span>
+      </button>
       <div class="ctx-sep"></div>
       <button class="ctx-item" onclick="ctxRun('newWidgetInGroup',{groupId:'${esc(grp.id)}'})">
         <span>+ Novo Widget neste Grupo</span>
@@ -187,6 +190,9 @@ function openContextMenu(evt, type, id) {
       <div class="ctx-header">Widget: ${esc(w.name)}</div>
       <button class="ctx-item primary-act" onclick="ctxRun('toggleWidgetVisible',{mappingId:'${esc(w.id)}'})">
         <span>${w.isOpen ? "Ocultar Widget da Tela" : "Exibir Widget na Tela"}</span>
+      </button>
+      <button class="ctx-item" onclick="ctxRun('resetWidgetCooldown',{mappingId:'${esc(w.id)}'})">
+        <span>Resetar Contador (Cooldown)</span>
       </button>
       <div class="ctx-sep"></div>
       <div class="ctx-section-lbl">Mover para Grupo</div>
@@ -952,8 +958,10 @@ function renderWidgetTabBody(w, act, steps) {
               ? "Ao acionar, o widget some e vai reaparecendo gradualmente em fade enquanto o cooldown carrega, exibindo também a contagem regressiva de segundos."
               : "O widget permanece sempre visível na tela e mostra a contagem regressiva com arco/barra de recarga durante o cooldown.")}
         </div>
-        <div style="padding-top:4px">
+        <div class="btn-group" style="padding-top:4px">
           <button class="btn-primary" onclick="sendCmd('testCooldownFade',{mappingId:'${esc(w.id)}'})">▶ Testar Temporizador / Fade na Tela</button>
+          <button class="btn-secondary" onclick="sendCmd('resetWidgetCooldown',{mappingId:'${esc(w.id)}'})">↺ Resetar Contador deste Widget</button>
+          <button class="btn-secondary" onclick="sendCmd('resetAllCooldowns')">Resetar Todos os CDs</button>
         </div>
       </div>
     `;
