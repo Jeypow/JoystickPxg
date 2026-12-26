@@ -1,8 +1,8 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "channel": "main",
   "manifestUrl": "https://raw.githubusercontent.com/Jeypow/JoystickPxg/main/version.json",
   "downloadUrl": "https://github.com/Jeypow/JoystickPxg/archive/refs/heads/main.zip",
   "releaseUrl": "https://github.com/Jeypow/JoystickPxg/releases",
-  "notes": "v1.2.1: Corrigido o bug onde os botões laterais do mouse (XButton1/XButton2) deixavam a tela do WebView2 em branco ao navegar no histórico, liberado o uso de XButton1, XButton2 e MButton como gatilhos de widgets/macros e adicionada captura direta dos botões laterais no botão Capturar."
+  "notes": "v1.2.2: Adicionada opção de resetar o contador (cooldown) de um widget específico, de um grupo inteiro ou de todos os widgets ao mesmo tempo — disponível na aba Temporizador & Fade, no menu de contexto da sidebar, no botão rápido 'Resetar CDs' no topo, no menu Widgets, no clique direito do widget flutuante e na bandeja do sistema."
 }

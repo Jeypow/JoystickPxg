@@ -209,6 +209,18 @@ class RotationWindow {
         }
     }
 
+    ResetCooldown() {
+        if (this.executor && this.mappingId != "")
+            this.executor.ClearMappingCooldowns(this.mappingId)
+        this._previewCdEndTick := 0
+        this._previewCdTotalMs := 0
+        this._slotWasOnCd := Map()
+        this._slotReadyTick := Map()
+        this._StopCooldownTimer()
+        if (this.gui)
+            this.Render()
+    }
+
     static ComputeCooldownVisualState(cdInfo, displayMode, baseOpacity, fadeDurationMs := 300, elapsedSinceReadyMs := 999999) {
         mode := ConfigManager.NormalizeCooldownDisplayMode(displayMode)
         rem := (cdInfo is Object) ? Max(0, cdInfo.remainingMs) : 0
@@ -1330,6 +1342,8 @@ class RotationWindow {
             ctx.Add(styleLbl, ((s, *) => this._OpenStepStyleDialog(s)).Bind(capturedSlot))
             ctx.Add()
         }
+        ctx.Add("Resetar contador (Cooldown)", (*) => this.ResetCooldown())
+        ctx.Add()
 
         ; Submenu de Forma geométrica do Widget
         shapeMenu := Menu()

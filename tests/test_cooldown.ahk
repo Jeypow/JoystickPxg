@@ -258,10 +258,87 @@ TestCooldownEditorsUI() {
     }
 }
 
+TestCooldownManualResetSingleGroupAndAll() {
+    tmp := CreateTempDir()
+    rm := ""
+    try {
+        cfg := ConfigManager(tmp)
+        exec := ClockMockExecutor()
+        exec.Configure("Event", 15)
+        rm := RotationManager(cfg, exec)
+
+        grp := cfg.CreateWidgetGroup("Buffs 1h")
+
+        w1 := ConfigManager.CreateStandaloneWidgetMapping("Buff 1h")
+        w1["id"] := "w_buff1"
+        w1["action"]["key"] := "F1"
+        w1["action"]["cooldownSec"] := 3600
+        cfg.AddMapping(w1)
+        cfg.MoveWidgetToGroup("w_buff1", grp["id"])
+
+        w2 := ConfigManager.CreateStandaloneWidgetMapping("Buff 2h")
+        w2["id"] := "w_buff2"
+        w2["action"]["key"] := "F2"
+        w2["action"]["cooldownSec"] := 3600
+        cfg.AddMapping(w2)
+        cfg.MoveWidgetToGroup("w_buff2", grp["id"])
+
+        w3 := ConfigManager.CreateStandaloneWidgetMapping("Skill Fora")
+        w3["id"] := "w_out"
+        w3["action"]["key"] := "F3"
+        w3["action"]["cooldownSec"] := 1800
+        cfg.AddMapping(w3)
+
+        rm.OpenWindow("w_buff1", 60, 60)
+        rm.OpenWindow("w_out", 140, 60)
+
+        ; Aciona os 3 widgets (todos entram em cooldown longo)
+        exec.HandleMapping(w1, true)
+        exec.HandleMapping(w2, true)
+        exec.HandleMapping(w3, true)
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff1"), 3600000, "w_buff1 starts 1h cooldown")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff2"), 3600000, "w_buff2 starts 1h cooldown")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_out"), 1800000, "w_out starts 30m cooldown")
+
+        ; Inicia preview visual na janela de w_buff1 tambem
+        win1 := rm.GetWindow("w_buff1")
+        win1.StartVisualCooldownPreview(10)
+        AssertTrue(win1._previewCdEndTick > 0, "Preview cooldown active before manual reset")
+
+        ; 1) Reset individual em w_buff1 limpa w_buff1 (executor + preview) sem afetar w_buff2 e w_out
+        rm.ResetWidgetCooldown("w_buff1")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff1"), 0, "ResetWidgetCooldown clears w_buff1 cooldown immediately")
+        AssertEq(win1._previewCdEndTick, 0, "ResetWidgetCooldown clears visual preview on RotationWindow")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff2"), 3600000, "ResetWidgetCooldown does not affect w_buff2")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_out"), 1800000, "ResetWidgetCooldown does not affect w_out")
+
+        ; w_buff1 ja pode ser acionado de novo imediatamente!
+        exec.HandleMapping(w1, true)
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff1"), 3600000, "w_buff1 can fire again right after reset")
+
+        ; 2) Reset por grupo limpa w_buff1 e w_buff2 sem afetar w_out
+        rm.ResetGroupCooldowns(grp["id"])
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff1"), 0, "ResetGroupCooldowns clears w_buff1")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff2"), 0, "ResetGroupCooldowns clears w_buff2")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_out"), 1800000, "ResetGroupCooldowns keeps w_out untouched")
+
+        ; 3) Reset geral limpa todos os cooldowns restantes
+        exec.HandleMapping(w1, true)
+        rm.ResetAllCooldowns()
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_buff1"), 0, "ResetAllCooldowns clears w_buff1")
+        AssertEq(exec.GetMappingCooldownRemainingMs("w_out"), 0, "ResetAllCooldowns clears w_out")
+    } finally {
+        if (rm)
+            rm.CloseAll()
+        try DirDelete(tmp, true)
+    }
+}
+
 TestCooldownFormatting()
 TestGeneralButtonCooldown()
 TestPerStepCooldownAndRotationWindowVisual()
 TestCooldownEditorsUI()
+TestCooldownManualResetSingleGroupAndAll()
 
 FileAppend("`nTotal: " gPassed " passed, " gFailed " failed`n", "*")
 ExitApp(gFailed > 0 ? 1 : 0)
