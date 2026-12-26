@@ -67,6 +67,7 @@ class RotationWindow {
     _previewCdTotalMs := 0
     _dragMovedGroup := false
     _styleDlg := ""
+    _targetHidden := false
 
     __New(config, mappingId := "", executor := "", onCloseCallback := "", onLockCallback := "") {
         this.config := config
@@ -128,6 +129,29 @@ class RotationWindow {
 
     IsOpen() {
         return (this.gui != "")
+    }
+
+    IsTargetHidden() {
+        return this._targetHidden
+    }
+
+    SetTargetHidden(hidden) {
+        hidden := !!hidden
+        if (this._targetHidden = hidden)
+            return
+        this._targetHidden := hidden
+        if (!this.gui)
+            return
+        if (hidden) {
+            try this.gui.Hide()
+        } else {
+            try {
+                this.gui.Show("NA")
+                WinSetAlwaysOnTop(1, this.gui.Hwnd)
+            }
+            this.Render()
+            this._EnsureCooldownTimer()
+        }
     }
 
     GetMapping() {
@@ -310,11 +334,13 @@ class RotationWindow {
 
     Show(defaultX := "", defaultY := "") {
         if (this.gui) {
-            try {
-                this.gui.Show("NA")
-                WinSetAlwaysOnTop(1, this.gui.Hwnd)
+            if (!this._targetHidden) {
+                try {
+                    this.gui.Show("NA")
+                    WinSetAlwaysOnTop(1, this.gui.Hwnd)
+                }
+                this.Render()
             }
-            this.Render()
             return
         }
 
@@ -331,13 +357,18 @@ class RotationWindow {
             this._posY := (defaultY != "") ? Integer(defaultY) : 80
         }
 
-        this.gui.Show("x" this._posX " y" this._posY " w" layout.width " h" layout.height " NA")
-        try WinSetAlwaysOnTop(1, this.gui.Hwnd)
-        this.Render()
+        if (this._targetHidden) {
+            this.gui.Show("x" this._posX " y" this._posY " w" layout.width " h" layout.height " Hide")
+        } else {
+            this.gui.Show("x" this._posX " y" this._posY " w" layout.width " h" layout.height " NA")
+            try WinSetAlwaysOnTop(1, this.gui.Hwnd)
+            this.Render()
+        }
         this._EnsureCooldownTimer()
     }
 
     Close() {
+        this._targetHidden := false
         this._StopCooldownTimer()
         if (this._styleDlg) {
             try this._styleDlg.Close()
@@ -465,6 +496,8 @@ class RotationWindow {
             this._StopCooldownTimer()
             return
         }
+        if (this._targetHidden)
+            return
         this.Render()
         this._EnsureCooldownTimer()
     }
@@ -967,7 +1000,7 @@ class RotationWindow {
      * círculos em 50% de opacidade) e atualiza a janela via UpdateLayeredWindow.
      */
     Render() {
-        if (!this.gui || !RotationWindow._gdipToken)
+        if (!this.gui || !RotationWindow._gdipToken || this._targetHidden)
             return
 
         layout := this.ComputeLayout()

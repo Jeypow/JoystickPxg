@@ -40,6 +40,7 @@ class ConfigManager {
             "enableWinMM", 0,
             "ignoreXInputHid", 1,
             "rotationLocked", 0,
+            "onlyShowWidgetsOnTargetWindow", 1,
             "gridSize", 20,
             "mainWindowOpacity", 88,
             "uiTheme", "dark",
@@ -59,6 +60,15 @@ class ConfigManager {
     SaveSettings() {
         this.settings["lastProfile"] := this.currentProfileName
         this._WriteUtf8(this.settingsPath, Json.Stringify(this.settings, 2))
+    }
+
+    IsOnlyShowWidgetsOnTargetWindow() {
+        return !!this.settings.Get("onlyShowWidgetsOnTargetWindow", 1)
+    }
+
+    SetOnlyShowWidgetsOnTargetWindow(enabled) {
+        this.settings["onlyShowWidgetsOnTargetWindow"] := enabled ? 1 : 0
+        this.SaveSettings()
     }
 
     ListProfiles() {

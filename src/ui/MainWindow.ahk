@@ -78,6 +78,8 @@ class MainWindow {
             this._restoredOnce := true
             this.rotationMgr.RestoreVisibleWidgets()
         }
+        if (this.rotationMgr)
+            this.rotationMgr.StartTargetMonitor()
         if (!this._startupUpdateChecked && A_ScriptName = "JoystickPxg.ahk" && this.config.settings.Get("checkUpdatesOnStartup", 1)) {
             this._startupUpdateChecked := true
             SetTimer(ObjBindMethod(this, "_RunStartupUpdateCheck"), -2500)
@@ -893,8 +895,10 @@ class MainWindow {
             this._monitorDlg.Close()
         if (this._packsDlg)
             this._packsDlg.Close()
-        if (this.rotationMgr)
+        if (this.rotationMgr) {
+            this.rotationMgr.StopTargetMonitor()
             this.rotationMgr.CloseAll()
+        }
         if (this.inputMgr)
             this.inputMgr.Stop()
         else if (this.executor)

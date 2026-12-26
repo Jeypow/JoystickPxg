@@ -369,6 +369,15 @@ function renderTopBars() {
   btnLock.textContent = s.locked ? "Travado" : "Destravado";
   btnLock.classList.toggle("active-gold", !!s.locked);
 
+  const onlyOnTarget = s.onlyShowOnTargetWindow !== undefined ? !!s.onlyShowOnTargetWindow : true;
+  const lblOnlyTarget = document.getElementById("lblOnlyOnTargetCheck");
+  if (lblOnlyTarget) lblOnlyTarget.textContent = onlyOnTarget ? "✓" : "";
+  const btnOnlyTarget = document.getElementById("btnOnlyOnTarget");
+  if (btnOnlyTarget) {
+    btnOnlyTarget.textContent = onlyOnTarget ? "Só no alvo ✓" : "Sempre visível";
+    btnOnlyTarget.classList.toggle("active-blue", onlyOnTarget && !!(s.targetWindow && s.targetWindow.trim()));
+  }
+
   // Profiles dropdown
   const ddl = document.getElementById("ddlProfile");
   ddl.innerHTML = (s.profiles || []).map(p =>

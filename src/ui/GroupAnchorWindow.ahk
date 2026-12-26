@@ -25,6 +25,7 @@ class GroupAnchorWindow {
     _ownsGdiRef := false
     _fnLButtonDown := ""
     _fnRButtonDown := ""
+    _targetHidden := false
 
     __New(config, groupId, onToggleRadialCb, onResetGroupCdCb := "", onCloseCb := "", onLockCb := "") {
         this.config := config
@@ -43,6 +44,28 @@ class GroupAnchorWindow {
 
     IsOpen() {
         return (this.gui != "")
+    }
+
+    IsTargetHidden() {
+        return this._targetHidden
+    }
+
+    SetTargetHidden(hidden) {
+        hidden := !!hidden
+        if (this._targetHidden = hidden)
+            return
+        this._targetHidden := hidden
+        if (!this.gui)
+            return
+        if (hidden) {
+            try this.gui.Hide()
+        } else {
+            try {
+                this.gui.Show("NA")
+                WinSetAlwaysOnTop(1, this.gui.Hwnd)
+            }
+            this.Render()
+        }
     }
 
     _PosKey() {
@@ -88,7 +111,10 @@ class GroupAnchorWindow {
 
         dim := this._size + 12
         g := Gui("-Caption +AlwaysOnTop +ToolWindow +E0x80000 +E0x08000000")
-        g.Show("x" this._posX " y" this._posY " w" dim " h" dim " NA")
+        if (this._targetHidden)
+            g.Show("x" this._posX " y" this._posY " w" dim " h" dim " Hide")
+        else
+            g.Show("x" this._posX " y" this._posY " w" dim " h" dim " NA")
         this.gui := g
 
         this._fnLButtonDown := ObjBindMethod(this, "_OnWmLButtonDown")
@@ -96,10 +122,12 @@ class GroupAnchorWindow {
         OnMessage(0x0201, this._fnLButtonDown)
         OnMessage(0x0204, this._fnRButtonDown)
 
-        this.Render()
+        if (!this._targetHidden)
+            this.Render()
     }
 
     Close() {
+        this._targetHidden := false
         if (!this.gui)
             return
         try {
@@ -128,7 +156,7 @@ class GroupAnchorWindow {
     }
 
     Render() {
-        if (!this.gui || !RotationWindow._gdipToken)
+        if (!this.gui || !RotationWindow._gdipToken || this._targetHidden)
             return
         grp := this.config.GetWidgetGroup(this.groupId)
         if !(grp is Map)
