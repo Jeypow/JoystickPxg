@@ -438,6 +438,143 @@ class ConfigManager {
         return p
     }
 
+    static _EncodeFileBase64(filePath) {
+        if (filePath = "" || !FileExist(filePath))
+            return ""
+        try {
+            f := FileOpen(filePath, "r")
+            if !f
+                return ""
+            sz := f.Length
+            if (sz <= 0 || sz > 8388608) {
+                f.Close()
+                return ""
+            }
+            buf := Buffer(sz)
+            f.RawRead(buf, sz)
+            f.Close()
+
+            ; CRYPT_STRING_BASE64 (0x1) | CRYPT_STRING_NOCRLF (0x40000000)
+            flags := 0x40000001
+            outChars := 0
+            DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf, "UInt", sz, "UInt", flags, "Ptr", 0, "UInt*", &outChars)
+            if (outChars <= 0)
+                return ""
+            strBuf := Buffer(outChars * 2, 0)
+            if !DllCall("crypt32\CryptBinaryToStringW", "Ptr", buf, "UInt", sz, "UInt", flags, "Ptr", strBuf, "UInt*", &outChars)
+                return ""
+            return StrGet(strBuf, "UTF-16")
+        } catch {
+            return ""
+        }
+    }
+
+    static _DecodeBase64ToFile(b64Str, destPath) {
+        s := Trim(String(b64Str))
+        if (s = "" || destPath = "")
+            return false
+        try {
+            outSize := 0
+            if !DllCall("crypt32\CryptStringToBinaryW", "WStr", s, "UInt", 0, "UInt", 0x1, "Ptr", 0, "UInt*", &outSize, "Ptr", 0, "Ptr", 0)
+                return false
+            if (outSize <= 0 || outSize > 8388608)
+                return false
+            buf := Buffer(outSize)
+            if !DllCall("crypt32\CryptStringToBinaryW", "WStr", s, "UInt", 0, "UInt", 0x1, "Ptr", buf, "UInt*", &outSize, "Ptr", 0, "Ptr", 0)
+                return false
+            SplitPath(destPath, , &parentDir)
+            if (parentDir != "" && !DirExist(parentDir))
+                DirCreate(parentDir)
+            f := FileOpen(destPath, "w")
+            if !f
+                return false
+            f.RawWrite(buf, outSize)
+            f.Close()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    _TryEmbedAssetField(targetMap, fieldName, fallbackSubdir, embeddedMap) {
+        if !(targetMap is Map) || !targetMap.Has(fieldName)
+            return
+        rawVal := Trim(String(targetMap[fieldName]))
+        if (rawVal = "")
+            return
+
+        fullPath := this.ResolveAssetPath(rawVal)
+        if !FileExist(fullPath)
+            return
+
+        portable := this.ToPortableAssetPath(fullPath)
+        normPort := StrReplace(portable, "/", "\")
+        if (StrLower(SubStr(normPort, 1, 7)) != "assets\") {
+            ; Imagem estava fora de assets/: normaliza para assets\<fallbackSubdir>\<arquivo>
+            SplitPath(fullPath, &fileName)
+            if (fileName = "")
+                return
+            normPort := "assets\" fallbackSubdir "\" fileName
+        }
+
+        targetMap[fieldName] := normPort
+        if (!embeddedMap.Has(normPort)) {
+            b64 := ConfigManager._EncodeFileBase64(fullPath)
+            if (b64 != "")
+                embeddedMap[normPort] := b64
+        }
+    }
+
+    _CollectEmbeddedAssets(holderMap) {
+        embedded := Map()
+        if !(holderMap is Map)
+            return embedded
+        if (holderMap.Has("mappings") && holderMap["mappings"] is Array) {
+            for m in holderMap["mappings"] {
+                if !(m is Map)
+                    continue
+                this._TryEmbedAssetField(m, "icon", "icons\widgets", embedded)
+                this._TryEmbedAssetField(m, "widgetIcon", "icons\widgets", embedded)
+                if (m.Has("action") && m["action"] is Map) {
+                    act := m["action"]
+                    this._TryEmbedAssetField(act, "circleImage", "buttons\custom", embedded)
+                    if (act.Has("steps") && act["steps"] is Array) {
+                        for st in act["steps"] {
+                            if (st is Map)
+                                this._TryEmbedAssetField(st, "circleImage", "buttons\custom", embedded)
+                        }
+                    }
+                }
+            }
+        }
+        if (holderMap.Has("widgetGroups") && holderMap["widgetGroups"] is Array) {
+            for grp in holderMap["widgetGroups"] {
+                if (grp is Map)
+                    this._TryEmbedAssetField(grp, "icon", "icons\groups", embedded)
+            }
+        }
+        return embedded
+    }
+
+    _RestoreEmbeddedAssets(embeddedMap) {
+        if !(embeddedMap is Map)
+            return 0
+        normBase := RTrim(StrReplace(this.baseDir, "/", "\"), "\")
+        restored := 0
+        for relKey, b64 in embeddedMap {
+            rel := LTrim(StrReplace(Trim(String(relKey)), "/", "\"), "\")
+            if (StrLower(SubStr(rel, 1, 7)) != "assets\")
+                continue
+            ; Bloqueia qualquer tentativa de path traversal
+            if (InStr(rel, "..") || InStr(rel, ":"))
+                continue
+            destPath := normBase "\" rel
+            if (ConfigManager._DecodeBase64ToFile(b64, destPath))
+                restored += 1
+        }
+        return restored
+    }
+
     _TransformProfileAssetPaths(profileMap, toPortable := true) {
         if !(profileMap is Map)
             return false
@@ -538,6 +675,12 @@ class ConfigManager {
         exportData["_exportFormat"] := "joystickpxg-profile-v1"
         exportData["_exportedAt"] := FormatTime(, "yyyy-MM-dd HH:mm:ss")
         this._TransformProfileAssetPaths(exportData, true)
+        embeddedAssets := this._CollectEmbeddedAssets(exportData)
+        assetCount := 0
+        for _, _ in embeddedAssets
+            assetCount += 1
+        if (assetCount > 0)
+            exportData["embeddedAssets"] := embeddedAssets
 
         try {
             SplitPath(path, , &parentDir)
@@ -560,7 +703,8 @@ class ConfigManager {
             "profileName", this.currentProfileName,
             "widgets", (exportData.Has("mappings") && exportData["mappings"] is Array) ? exportData["mappings"].Length : 0,
             "groups", (exportData.Has("widgetGroups") && exportData["widgetGroups"] is Array) ? exportData["widgetGroups"].Length : 0,
-            "positions", posCount
+            "positions", posCount,
+            "assets", assetCount
         )
     }
 
@@ -599,9 +743,13 @@ class ConfigManager {
         if (pWins.Has(anchorKey) && pWins[anchorKey] is Map)
             posOut[anchorKey] := ConfigManager.DeepClone(pWins[anchorKey])
 
-        ; Converte caminhos de assets/ para formato relativo portátil
+        ; Converte caminhos de assets/ para formato relativo portátil e embute os arquivos de imagem
         tempHolder := Map("mappings", widgetsOut, "widgetGroups", [grpClone])
         this._TransformProfileAssetPaths(tempHolder, true)
+        embeddedAssets := this._CollectEmbeddedAssets(tempHolder)
+        assetCount := 0
+        for _, _ in embeddedAssets
+            assetCount += 1
 
         pkgName := Trim(String(grpClone.Get("name", "Pacote")))
         pkg := Map(
@@ -610,7 +758,8 @@ class ConfigManager {
             "packageName", pkgName,
             "group", grpClone,
             "widgets", widgetsOut,
-            "widgetPositions", posOut
+            "widgetPositions", posOut,
+            "embeddedAssets", embeddedAssets
         )
 
         try {
@@ -632,7 +781,8 @@ class ConfigManager {
             "path", path,
             "packageName", pkgName,
             "widgets", widgetsOut.Length,
-            "positions", posCount
+            "positions", posCount,
+            "assets", assetCount
         )
     }
 
@@ -676,6 +826,11 @@ class ConfigManager {
         grpSrc := ConfigManager.DeepClone(parsed["group"])
         widgetsSrc := ConfigManager.DeepClone(parsed["widgets"])
         posSrc := (parsed.Has("widgetPositions") && parsed["widgetPositions"] is Map) ? parsed["widgetPositions"] : Map()
+
+        ; Restaura arquivos reais de imagem (assets/) embutidos no pacote
+        assetsRestored := 0
+        if (parsed.Has("embeddedAssets") && parsed["embeddedAssets"] is Map)
+            assetsRestored := this._RestoreEmbeddedAssets(parsed["embeddedAssets"])
 
         ; Resolve caminhos portáteis de assets/ para esta instalação
         tempHolder := Map("mappings", widgetsSrc, "widgetGroups", [grpSrc])
@@ -763,7 +918,8 @@ class ConfigManager {
             "groupId", newGid,
             "groupName", finalName,
             "widgets", newWidgetIds.Length,
-            "positions", posCount
+            "positions", posCount,
+            "assets", assetsRestored
         )
     }
 
@@ -804,6 +960,12 @@ class ConfigManager {
             return Map("ok", false, "error", "Já existe um perfil chamado '" cleanName "'.", "exists", true, "profileName", cleanName)
 
         imported := ConfigManager.DeepClone(parsed)
+        assetsRestored := 0
+        if imported.Has("embeddedAssets") {
+            if (imported["embeddedAssets"] is Map)
+                assetsRestored := this._RestoreEmbeddedAssets(imported["embeddedAssets"])
+            imported.Delete("embeddedAssets")
+        }
         if imported.Has("_exportFormat")
             imported.Delete("_exportFormat")
         if imported.Has("_exportedAt")
@@ -841,7 +1003,8 @@ class ConfigManager {
             "profileName", cleanName,
             "widgets", this.GetMappings().Length,
             "groups", this.ListWidgetGroups().Length,
-            "positions", posCount
+            "positions", posCount,
+            "assets", assetsRestored
         )
     }
 

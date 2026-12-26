@@ -1402,7 +1402,8 @@ class WebMainWindow {
                 "Perfil '" res["profileName"] "' exportado com sucesso!`n`n"
                 . "• Widgets / mapeamentos: " res["widgets"] "`n"
                 . "• Grupos: " res["groups"] "`n"
-                . "• Posições na tela salvas: " res["positions"],
+                . "• Posições na tela salvas: " res["positions"] "`n"
+                . "• Imagens e ícones embutidos: " res.Get("assets", 0),
                 "Exportar Perfil — JoystickPxg",
                 "Iconi"
             )
@@ -1449,7 +1450,8 @@ class WebMainWindow {
             "Perfil '" res["profileName"] "' importado e ativado com sucesso!`n`n"
             . "• Widgets / mapeamentos: " res["widgets"] "`n"
             . "• Grupos: " res["groups"] "`n"
-            . "• Posições na tela restauradas: " res["positions"],
+            . "• Posições na tela restauradas: " res["positions"] "`n"
+            . "• Imagens e ícones restaurados em assets/: " res.Get("assets", 0),
             "Importar Perfil — JoystickPxg",
             "Iconi"
         )
@@ -1475,8 +1477,9 @@ class WebMainWindow {
             MsgBox(
                 "Pacote de widgets '" res["packageName"] "' exportado com sucesso!`n`n"
                 . "• Widgets incluídos: " res["widgets"] "`n"
-                . "• Posições na tela salvas: " res["positions"] "`n`n"
-                . "Você pode enviar este arquivo .json para outra pessoa importar direto no perfil dela (sem apagar os widgets dela).",
+                . "• Posições na tela salvas: " res["positions"] "`n"
+                . "• Imagens e ícones embutidos (assets/): " res.Get("assets", 0) "`n`n"
+                . "Você pode enviar este arquivo .json para outra pessoa importar direto no perfil dela (com todas as imagens incluídas).",
                 "Exportar Pacote de Widgets — JoystickPxg",
                 "Iconi"
             )
@@ -1514,7 +1517,8 @@ class WebMainWindow {
         MsgBox(
             "Pacote '" res["groupName"] "' importado com sucesso para o perfil '" this.config.currentProfileName "'!`n`n"
             . "• Widgets adicionados: " res["widgets"] "`n"
-            . "• Posições restauradas: " res["positions"],
+            . "• Posições restauradas: " res["positions"] "`n"
+            . "• Imagens e ícones restaurados em assets/: " res.Get("assets", 0),
             "Importar Pacote de Widgets — JoystickPxg",
             "Iconi"
         )
