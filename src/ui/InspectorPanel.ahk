@@ -1300,7 +1300,7 @@ class InspectorPanel {
                     continue
                 }
             }
-            mainKey := p
+            mainKey := KeyboardSync.NormalizeKeyName(p)
         }
         return { key: mainKey, modifiers: mods }
     }

@@ -15,15 +15,43 @@
  *    sincronizando destaque de rotação, overrides e cooldowns quando pressionadas fisicamente.
  */
 class KeyboardSync {
+    ; Botões de mouse bloqueados por segurança (evita travar clique esquerdo/direito/scroll).
+    ; Botões laterais (XButton1, XButton2) e do meio (MButton) são permitidos como gatilhos e sync!
     static MOUSE_KEYS := Map(
         "lbutton", 1,
         "rbutton", 1,
-        "mbutton", 1,
-        "xbutton1", 1,
-        "xbutton2", 1,
         "wheelup", 1,
         "wheeldown", 1
     )
+
+    static SIDE_MOUSE_KEYS := Map(
+        "xbutton1", "XButton1",
+        "x1", "XButton1",
+        "mx1", "XButton1",
+        "mb4", "XButton1",
+        "mouse4", "XButton1",
+        "xbutton2", "XButton2",
+        "x2", "XButton2",
+        "mx2", "XButton2",
+        "mb5", "XButton2",
+        "mouse5", "XButton2",
+        "mbutton", "MButton",
+        "mx3", "MButton",
+        "mb3", "MButton",
+        "mouse3", "MButton"
+    )
+
+    static NormalizeKeyName(rawKey) {
+        k := Trim(String(rawKey))
+        if (SubStr(k, 1, 1) = "{" && SubStr(k, -1) = "}" && StrLen(k) >= 3)
+            k := Trim(SubStr(k, 2, StrLen(k) - 2))
+        if (k = "")
+            return ""
+        low := StrLower(k)
+        if (KeyboardSync.SIDE_MOUSE_KEYS.Has(low))
+            return KeyboardSync.SIDE_MOUSE_KEYS[low]
+        return k
+    }
 
     config := ""
     executor := ""
@@ -86,15 +114,23 @@ class KeyboardSync {
                 actionable := ConfigManager.GetActionableSteps(act.Get("steps", []))
                 for stepIdx, step in actionable {
                     kind := step.Get("kind", "tap")
-                    if (kind != "tap" && kind != "keydown")
+                    if (kind = "mouse") {
+                        hk := KeyboardSync.BuildHotkeyString(step.Get("mouseButton", ""), [])
+                    } else if (kind = "tap" || kind = "keydown") {
+                        hk := KeyboardSync.BuildHotkeyString(step.Get("key", ""), step.Get("modifiers", []))
+                    } else {
                         continue
-                    hk := KeyboardSync.BuildHotkeyString(step.Get("key", ""), step.Get("modifiers", []))
+                    }
                     if (hk != "" && !blockedBases.Has(StrLower(SubStr(hk, 2))))
                         this._AddBinding(hk, { kind: "macro_step", mappingId: mid, stepIndex: stepIdx })
                 }
-            } else if ((actType = "key" || actType = "combo") && (Max(0, Integer(act.Get("cooldownSec", 0))) > 0 || act.Get("syncRotation", 0))) {
-                mods := (actType = "combo") ? act.Get("modifiers", []) : []
-                hk := KeyboardSync.BuildHotkeyString(act.Get("key", ""), mods)
+            } else if ((actType = "key" || actType = "combo" || actType = "mouse") && (Max(0, Integer(act.Get("cooldownSec", 0))) > 0 || act.Get("syncRotation", 0))) {
+                if (actType = "mouse") {
+                    hk := KeyboardSync.BuildHotkeyString(act.Get("mouseButton", ""), [])
+                } else {
+                    mods := (actType = "combo") ? act.Get("modifiers", []) : []
+                    hk := KeyboardSync.BuildHotkeyString(act.Get("key", ""), mods)
+                }
                 if (hk != "" && !blockedBases.Has(StrLower(SubStr(hk, 2))))
                     this._AddBinding(hk, { kind: "mapping_cd", mappingId: mid, stepIndex: 0 })
             }
@@ -250,11 +286,7 @@ class KeyboardSync {
     }
 
     static _BuildPrefixedHotkey(basePrefix, keyName, modifiers := "") {
-        k := Trim(String(keyName))
-        if (k = "")
-            return ""
-        if (SubStr(k, 1, 1) = "{" && SubStr(k, -1) = "}" && StrLen(k) >= 3)
-            k := Trim(SubStr(k, 2, StrLen(k) - 2))
+        k := KeyboardSync.NormalizeKeyName(keyName)
         if (k = "")
             return ""
         if KeyboardSync.MOUSE_KEYS.Has(StrLower(k))
