@@ -454,6 +454,14 @@ class ConfigManager {
                         changed := true
                     }
                 }
+                if (m.Has("widgetIcon") && Trim(String(m["widgetIcon"])) != "") {
+                    oldV := String(m["widgetIcon"])
+                    newV := toPortable ? this.ToPortableAssetPath(oldV) : this.ResolveAssetPath(oldV)
+                    if (newV != oldV) {
+                        m["widgetIcon"] := newV
+                        changed := true
+                    }
+                }
                 if (m.Has("action") && m["action"] is Map) {
                     act := m["action"]
                     if (act.Has("circleImage") && Trim(String(act["circleImage"])) != "") {
@@ -552,6 +560,209 @@ class ConfigManager {
             "profileName", this.currentProfileName,
             "widgets", (exportData.Has("mappings") && exportData["mappings"] is Array) ? exportData["mappings"].Length : 0,
             "groups", (exportData.Has("widgetGroups") && exportData["widgetGroups"] is Array) ? exportData["widgetGroups"].Length : 0,
+            "positions", posCount
+        )
+    }
+
+    /**
+     * Exporta um único Grupo (Pasta) de Widgets como um pacote portátil autocontido (.json),
+     * incluindo todos os widgets do grupo, estilos, macros, overrides, configurações da Roda OPie,
+     * posições exatas na tela (inclusive o botão da pasta) e caminhos portáteis de assets/.
+     */
+    ExportWidgetGroup(groupId, destPath) {
+        path := Trim(String(destPath))
+        if (path = "")
+            return Map("ok", false, "error", "Caminho de destino não informado.")
+        grp := this.GetWidgetGroup(groupId)
+        if !(grp is Map)
+            return Map("ok", false, "error", "Grupo de widgets não encontrado.")
+
+        this._EnsureRotationConfig()
+        this._MigrateLegacyPositionsToProfile()
+
+        grpClone := ConfigManager.DeepClone(grp)
+        widgetsOut := []
+        posOut := Map()
+        pWins := this.currentProfile["widgetPositions"]
+
+        wids := (grpClone.Has("widgetIds") && grpClone["widgetIds"] is Array) ? grpClone["widgetIds"] : []
+        for wid in wids {
+            m := this.FindMappingById(wid)
+            if !(m is Map)
+                continue
+            widgetsOut.Push(ConfigManager.DeepClone(m))
+            if (pWins.Has(wid) && pWins[wid] is Map)
+                posOut[wid] := ConfigManager.DeepClone(pWins[wid])
+        }
+
+        anchorKey := "grp_anchor_" groupId
+        if (pWins.Has(anchorKey) && pWins[anchorKey] is Map)
+            posOut[anchorKey] := ConfigManager.DeepClone(pWins[anchorKey])
+
+        ; Converte caminhos de assets/ para formato relativo portátil
+        tempHolder := Map("mappings", widgetsOut, "widgetGroups", [grpClone])
+        this._TransformProfileAssetPaths(tempHolder, true)
+
+        pkgName := Trim(String(grpClone.Get("name", "Pacote")))
+        pkg := Map(
+            "_exportFormat", "joystickpxg-widget-package-v1",
+            "_exportedAt", FormatTime(, "yyyy-MM-dd HH:mm:ss"),
+            "packageName", pkgName,
+            "group", grpClone,
+            "widgets", widgetsOut,
+            "widgetPositions", posOut
+        )
+
+        try {
+            SplitPath(path, , &parentDir)
+            if (parentDir != "" && !DirExist(parentDir))
+                DirCreate(parentDir)
+            this._WriteUtf8(path, Json.Stringify(pkg, 2))
+        } catch as err {
+            return Map("ok", false, "error", "Erro ao gravar pacote: " err.Message)
+        }
+
+        posCount := 0
+        for _, _ in posOut
+            posCount += 1
+
+        return Map(
+            "ok", true,
+            "error", "",
+            "path", path,
+            "packageName", pkgName,
+            "widgets", widgetsOut.Length,
+            "positions", posCount
+        )
+    }
+
+    ReadExportedWidgetPackageName(srcPath) {
+        if !FileExist(srcPath)
+            return ""
+        try {
+            parsed := Json.Parse(FileRead(srcPath, "UTF-8"))
+            if (parsed is Map) {
+                if (parsed.Has("packageName") && Trim(String(parsed["packageName"])) != "")
+                    return Trim(String(parsed["packageName"]))
+                if (parsed.Has("group") && parsed["group"] is Map && parsed["group"].Has("name"))
+                    return Trim(String(parsed["group"]["name"]))
+            }
+        }
+        SplitPath(srcPath, , , , &baseName)
+        return RegExReplace(baseName, "i)[_-]?(pacote|package|pack)$", "")
+    }
+
+    /**
+     * Importa um pacote de widgets (.json) para dentro do perfil atual sem apagar grupos ou
+     * widgets existentes. Gera novos IDs únicos para evitar colisões e remapeia posições na tela,
+     * botão âncora OPie e trocas de botão (overrides) internas ao pacote.
+     */
+    ImportWidgetGroup(srcPath, customGroupName := "") {
+        path := Trim(String(srcPath))
+        if (path = "" || !FileExist(path))
+            return Map("ok", false, "error", "Arquivo de pacote não encontrado.")
+
+        try {
+            parsed := Json.Parse(FileRead(path, "UTF-8"))
+        } catch as err {
+            return Map("ok", false, "error", "Arquivo JSON inválido: " err.Message)
+        }
+
+        if !(parsed is Map) || !parsed.Has("group") || !(parsed["group"] is Map) || !parsed.Has("widgets") || !(parsed["widgets"] is Array)
+            return Map("ok", false, "error", "Este arquivo não é um pacote de widgets válido do JoystickPxg.")
+
+        this._EnsureRotationConfig()
+
+        grpSrc := ConfigManager.DeepClone(parsed["group"])
+        widgetsSrc := ConfigManager.DeepClone(parsed["widgets"])
+        posSrc := (parsed.Has("widgetPositions") && parsed["widgetPositions"] is Map) ? parsed["widgetPositions"] : Map()
+
+        ; Resolve caminhos portáteis de assets/ para esta instalação
+        tempHolder := Map("mappings", widgetsSrc, "widgetGroups", [grpSrc])
+        this._TransformProfileAssetPaths(tempHolder, false)
+
+        oldGid := grpSrc.Get("id", "")
+        newGid := "grp_" A_TickCount "_" Random(10000, 99999)
+        while (this.GetWidgetGroup(newGid) is Map)
+            newGid := "grp_" A_TickCount "_" Random(10000, 99999)
+
+        finalName := Trim(String(customGroupName))
+        if (finalName = "")
+            finalName := Trim(String(parsed.Get("packageName", grpSrc.Get("name", "Pacote Importado"))))
+        if (finalName = "")
+            finalName := "Pacote Importado"
+
+        ; Mapeia IDs antigos -> novos IDs únicos
+        idMap := Map()
+        newWidgetIds := []
+        for idx, m in widgetsSrc {
+            if !(m is Map)
+                continue
+            oldWid := m.Get("id", "")
+            newWid := "m_" A_TickCount "_" Random(10000, 99999) "_" idx
+            while (this.FindMappingById(newWid) is Map)
+                newWid := "m_" A_TickCount "_" Random(10000, 99999) "_" idx
+            if (oldWid != "")
+                idMap[oldWid] := newWid
+            m["id"] := newWid
+            newWidgetIds.Push(newWid)
+        }
+
+        ; Remapeia referências internas de overrides entre widgets do próprio pacote
+        for m in widgetsSrc {
+            if !(m is Map) || !m.Has("action") || !(m["action"] is Map)
+                continue
+            steps := m["action"].Get("steps", [])
+            if !(steps is Array)
+                continue
+            for st in steps {
+                if !(st is Map) || !st.Has("overrides") || !(st["overrides"] is Array)
+                    continue
+                for ov in st["overrides"] {
+                    if (ov is Map && ov.Has("targetMappingId")) {
+                        oldTid := ov["targetMappingId"]
+                        if (idMap.Has(oldTid))
+                            ov["targetMappingId"] := idMap[oldTid]
+                    }
+                }
+            }
+        }
+
+        ; Restaura posições na tela dos widgets importados e do botão da pasta (OPie)
+        pWins := this.currentProfile["widgetPositions"]
+        posCount := 0
+        for oldWid, newWid in idMap {
+            if (posSrc.Has(oldWid) && posSrc[oldWid] is Map && posSrc[oldWid].Has("x") && posSrc[oldWid].Has("y")) {
+                pWins[newWid] := Map("x", Integer(posSrc[oldWid]["x"]), "y", Integer(posSrc[oldWid]["y"]))
+                posCount += 1
+            }
+        }
+        oldAnchorKey := "grp_anchor_" oldGid
+        if (oldGid != "" && posSrc.Has(oldAnchorKey) && posSrc[oldAnchorKey] is Map && posSrc[oldAnchorKey].Has("x") && posSrc[oldAnchorKey].Has("y")) {
+            pWins["grp_anchor_" newGid] := Map("x", Integer(posSrc[oldAnchorKey]["x"]), "y", Integer(posSrc[oldAnchorKey]["y"]))
+            posCount += 1
+        }
+
+        ; Monta novo grupo preservando todas as configurações (escala, hotkeys, dragTogether, ícone, Roda OPie)
+        grpSrc["id"] := newGid
+        grpSrc["name"] := finalName
+        grpSrc["expanded"] := 1
+        grpSrc["widgetIds"] := newWidgetIds
+
+        for m in widgetsSrc {
+            if (m is Map)
+                this.currentProfile["mappings"].Push(m)
+        }
+        this.currentProfile["widgetGroups"].Push(grpSrc)
+        this._EnsureRotationConfig()
+        this.SaveProfile()
+
+        return Map(
+            "ok", true,
+            "error", "",
+            "groupId", newGid,
+            "groupName", finalName,
+            "widgets", newWidgetIds.Length,
             "positions", posCount
         )
     }

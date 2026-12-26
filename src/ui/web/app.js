@@ -181,6 +181,9 @@ function openContextMenu(evt, type, id) {
       <button class="ctx-item" onclick="ctxRun('promptRenameGroup',{groupId:'${esc(grp.id)}'})">
         <span>Renomear Grupo...</span>
       </button>
+      <button class="ctx-item" onclick="ctxRun('exportWidgetGroup',{groupId:'${esc(grp.id)}'})">
+        <span>Exportar Pacote de Widgets...</span>
+      </button>
       <div class="ctx-sep"></div>
       <button class="ctx-item danger" onclick="ctxRun('deleteGroup',{groupId:'${esc(grp.id)}'})">
         <span>Excluir Grupo</span>
@@ -621,7 +624,11 @@ function renderGroupInspector(el, grp) {
       </div>
 
       <div class="form-row" style="justify-content:space-between">
-        <button class="btn-primary" onclick="sendCmd('newWidgetInGroup',{groupId:'${esc(grp.id)}'})">+ Novo Widget neste Grupo</button>
+        <div class="btn-group">
+          <button class="btn-primary" onclick="sendCmd('newWidgetInGroup',{groupId:'${esc(grp.id)}'})">+ Novo Widget neste Grupo</button>
+          <button class="btn-secondary" onclick="sendCmd('exportWidgetGroup',{groupId:'${esc(grp.id)}'})">Exportar Pacote...</button>
+          <button class="btn-secondary" onclick="sendCmd('importWidgetGroup')">Importar Pacote...</button>
+        </div>
         <button class="btn-danger" onclick="sendCmd('deleteGroup',{groupId:'${esc(grp.id)}'})">Excluir Grupo</button>
       </div>
     ` : activeGroupTab === 3 ? renderGroupRadialTab(grp) : `
