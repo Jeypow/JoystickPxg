@@ -105,6 +105,21 @@ class ActionExecutor {
         this._stepCooldowns := Map()
     }
 
+    ClearMappingCooldowns(mappingId) {
+        if (mappingId = "")
+            return
+        if (this._mappingCooldowns.Has(mappingId))
+            this._mappingCooldowns.Delete(mappingId)
+        prefix := mappingId ":"
+        toDelete := []
+        for k, _ in this._stepCooldowns {
+            if (SubStr(k, 1, StrLen(prefix)) = prefix)
+                toDelete.Push(k)
+        }
+        for k in toDelete
+            this._stepCooldowns.Delete(k)
+    }
+
     GetMappingCooldownInfo(mappingId) {
         if (mappingId = "" || !this._mappingCooldowns.Has(mappingId))
             return { remainingMs: 0, totalMs: 0 }

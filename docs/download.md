@@ -1,6 +1,6 @@
 # Download do JoystickPxg
 
-Baixe a versão mais recente do **JoystickPxg** (`v1.2.1`) para Windows 10 e Windows 11.
+Baixe a versão mais recente do **JoystickPxg** (`v1.2.2`) para Windows 10 e Windows 11.
 
 ::: warning Pré-requisito obrigatório (antes de abrir o JoystickPxg)
 O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o AutoHotkey v2 instalado, instale-o primeiro (leva menos de 30 segundos):
@@ -13,16 +13,16 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
 
 ---
 
-## Escolha como baixar (v1.2.1)
+## Escolha como baixar (v1.2.2)
 
 <div class="dl-grid">
   <div class="dl-card dl-card-featured">
     <span class="cookbook-step">Recomendado</span>
     <h3>Instalador Windows (.exe)</h3>
     <p>Instala automaticamente em <code>%LOCALAPPDATA%\JoystickPxg</code> sem pedir senha de administrador, cria atalhos com o ícone oficial e preserva seus perfis e imagens em atualizações futuras.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.2.1.exe</code> • ~2,2 MB</div>
-    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.2.1.exe" download>
-      Baixar Instalador v1.2.1 (.exe)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-Setup-v1.2.2.exe</code> • ~2,2 MB</div>
+    <a class="dl-btn-primary" href="/JoystickPxg/downloads/JoystickPxg-Setup-v1.2.2.exe" download>
+      Baixar Instalador v1.2.2 (.exe)
     </a>
   </div>
 
@@ -30,9 +30,9 @@ O JoystickPxg roda em **AutoHotkey v2.0+**. Se o computador ainda não tem o Aut
     <span class="cookbook-step">Portátil</span>
     <h3>Pacote Portátil (.zip)</h3>
     <p>Não precisa instalar: basta extrair o ZIP em qualquer pasta do computador (ex.: <code>Documentos\JoystickPxg</code>) e dar duplo clique em <code>JoystickPxg.ahk</code>.</p>
-    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.2.1-portable.zip</code> • ~390 KB</div>
-    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.2.1-portable.zip" download>
-      Baixar Portátil v1.2.1 (.zip)
+    <div class="dl-meta">Arquivo: <code>JoystickPxg-v1.2.2-portable.zip</code> • ~390 KB</div>
+    <a class="dl-btn-outline" href="/JoystickPxg/downloads/JoystickPxg-v1.2.2-portable.zip" download>
+      Baixar Portátil v1.2.2 (.zip)
     </a>
   </div>
 </div>
@@ -48,8 +48,8 @@ Se você recebeu este link de um amigo, siga exatamente esta ordem:
 2. Execute o arquivo `ahk-v2.exe` e clique em **Install** (pode manter todas as opções padrão).
 
 ### Passo 2 — Instalar o JoystickPxg
-1. Clique em **Baixar Instalador v1.2.1 (.exe)** acima.
-2. Execute o `JoystickPxg-Setup-v1.2.1.exe`.
+1. Clique em **Baixar Instalador v1.2.2 (.exe)** acima.
+2. Execute o `JoystickPxg-Setup-v1.2.2.exe`.
 3. Se o **Windows SmartScreen** exibir o aviso *"O Windows protegeu o computador"* (normal em programas independentes sem assinatura paga), clique em **Mais informações** e depois em **Executar assim mesmo**.
 4. Avance até concluir — marque **Criar atalho na Área de Trabalho** se quiser acesso rápido.
 
@@ -68,10 +68,9 @@ Depois de instalado, você **não precisa baixar o instalador toda vez** que sai
 
 ---
 
-## Novidades da versão v1.2.1
+## Novidades da versão v1.2.2
 
-- **Correção dos botões laterais do mouse (`XButton1` / `XButton2`):** bloqueada a navegação Back/Forward do WebView2 para impedir que a tela fique branca ou suma ao apertar os botões laterais do mouse.
-- **Botões laterais em gatilhos e macros:** agora `XButton1`, `XButton2` e `MButton` (ou apelidos `MX1`/`MX2`/`Mouse4`/`Mouse5`) podem ser usados e capturados diretamente pelo botão **Capturar** tanto como gatilho de widgets/macros quanto como passos de macro.
-- **Inclui tudo da `v1.2.0`:** nova interface moderna em WebView2 inspirada no PokeXGames, tema Escuro/Claro acessível e menu de contexto nas pastas e widgets.
+- **Reset manual de Cooldowns (individual, por grupo ou global):** zere imediatamente contadores longos (como buffs de 60 minutos) pelo botão **`Resetar CDs`** no topo, na aba **Temporizador & Fade**, no menu de contexto da sidebar, no clique direito do widget na tela ou pela bandeja do Windows.
+- **Inclui tudo da `v1.2.1` e `v1.2.0`:** bloqueio de Back/Forward no WebView2, suporte completo a `XButton1`/`XButton2`/`MButton` em gatilhos e captura, interface moderna WebView2 estilo PokeXGames e tema Escuro/Claro acessível.
 
-> Código-fonte completo da tag `v1.2.1`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.2.1.zip)
+> Código-fonte completo da tag `v1.2.2`: [Baixar código-fonte no GitHub (.zip)](https://github.com/Jeypow/JoystickPxg/archive/refs/tags/v1.2.2.zip)

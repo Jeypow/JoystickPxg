@@ -38,6 +38,7 @@
               <button class="menu-item" onclick="menuAction('alignAllGrid')">Alinhar todos ao Grid</button>
               <button class="menu-item" onclick="menuAction('saveLayout')">Salvar layout atual...</button>
               <div class="menu-sep"></div>
+              <button class="menu-item" onclick="menuAction('resetAllCooldowns')">Resetar todos os contadores (CD)</button>
               <button class="menu-item" onclick="menuAction('toggleLock')">Travar / Destravar widgets</button>
             </div>
           </div>
@@ -92,6 +93,7 @@
         <button id="btnToggleActive" class="btn-secondary" onclick="sendCmd('toggleActive')">Pausar</button>
         <button id="btnGrid" class="btn-secondary" onclick="sendCmd('toggleGrid')">Grid: OFF</button>
         <button id="btnLock" class="btn-secondary" onclick="sendCmd('toggleLock')">Destravado</button>
+        <button id="btnResetAllCd" class="btn-secondary" title="Zerar imediatamente o contador (cooldown) de todos os widgets" onclick="sendCmd('resetAllCooldowns')">Resetar CDs</button>
         <button class="btn-secondary" onclick="sendCmd('openMonitor')">Monitor HID</button>
         <button class="btn-primary" onclick="sendCmd('hideToTray')">Ocultar Bandeja</button>
       </div>

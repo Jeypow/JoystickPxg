@@ -279,6 +279,7 @@ class MainWindow {
         A_TrayMenu.Delete()
         A_TrayMenu.Add("Abrir JoystickPxg", (*) => this.Show())
         A_TrayMenu.Add("Pausar / Retomar (Ctrl+Alt+P)", (*) => this.ToggleActive())
+        A_TrayMenu.Add("Resetar todos os Cooldowns", (*) => (this.rotationMgr ? this.rotationMgr.ResetAllCooldowns() : this.executor.ClearCooldowns()))
         A_TrayMenu.Add("Verificar atualizações...", (*) => this.CheckForUpdates(false))
         A_TrayMenu.Add()
         A_TrayMenu.Add("Sair", (*) => this._OnExitApp())
