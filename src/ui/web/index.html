@@ -41,6 +41,10 @@
               <div class="menu-sep"></div>
               <button class="menu-item" onclick="menuAction('resetAllCooldowns')">Resetar todos os contadores (CD)</button>
               <button class="menu-item" onclick="menuAction('toggleLock')">Travar / Destravar widgets</button>
+              <button class="menu-item" onclick="menuAction('toggleOnlyOnTarget')">
+                <span>Exibir só na janela alvo</span>
+                <span id="lblOnlyOnTargetCheck">✓</span>
+              </button>
             </div>
           </div>
 
@@ -113,6 +117,7 @@
         <span>Janela alvo:</span>
         <input id="edtTargetWin" class="pxg-input" style="width:128px" placeholder="Global" />
         <button class="btn-secondary btn-sm" onclick="saveQuickSettings()">OK</button>
+        <button id="btnOnlyOnTarget" class="btn-secondary btn-sm" title="Quando ativado, oculta automaticamente os widgets da tela ao dar Alt+Tab para fora da janela alvo" onclick="sendCmd('toggleOnlyOnTarget')">Só no alvo</button>
       </div>
 
       <div class="qb-field">

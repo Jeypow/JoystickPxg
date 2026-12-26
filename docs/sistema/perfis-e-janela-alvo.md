@@ -52,8 +52,9 @@ Se você já tinha widgets posicionados em versões antigas (onde as posições 
 
 O campo **`Janela alvo`** no topo da tela evita que suas macros e gatilhos de teclado atrapalhem enquanto você conversa no Discord ou usa o navegador:
 
-- **Vazio (Global):** os atalhos funcionam em qualquer janela do Windows.
+- **Vazio (Global):** os atalhos e widgets ficam visíveis e funcionam em qualquer janela do Windows.
 - **Preenchido (ex.: `pxgme.exe` ou parte do título da janela):** os atalhos do controle, os gatilhos bloqueadores de teclado e a sincronização só atuam quando aquela janela estiver ativa.
+- **Ocultar widgets fora da janela alvo (`Só no alvo ✓`):** ativado por padrão! Quando você dá `Alt+Tab` para outro aplicativo (navegador, Discord, área de trabalho), todos os widgets flutuantes, botões de pasta da Roda OPie e o Grid somem automaticamente da tela — e reaparecem instantaneamente ao voltar para o jogo (ou ao focar a janela do JoystickPxg para editar). Você pode alternar esse comportamento no botão **`Só no alvo ✓`** ao lado da Janela alvo ou em **`Widgets → Exibir só na janela alvo`**.
 
 ::: tip Lembre-se de clicar em `OK`
 Após digitar o nome do executável ou título em **Janela alvo**, clique em **`OK`** (ou saia do campo). O indicador colorido no topo mudará de `Global` para o nome da janela configurada.
